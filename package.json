@@ -1,0 +1,33 @@
+{
+  "name": "argus",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Argus: a post-quantum multisig treasury for QoreChain that signers can't be tricked into signing.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "pnpm -r test",
+    "keys": "tsx scripts/01-make-keys.ts",
+    "status": "tsx scripts/02-status.ts",
+    "fund": "tsx scripts/03-fund-members.ts",
+    "register-keys": "tsx scripts/04-register-member-keys.ts",
+    "register-set": "tsx scripts/05-register-member-set.ts",
+    "send": "tsx scripts/06-pq-multisig-send.ts",
+    "attack:qday": "tsx scripts/attack-01-qday.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@cosmjs/amino": "0.39.0",
+    "@cosmjs/encoding": "0.39.0",
+    "@cosmjs/proto-signing": "0.39.0",
+    "@qorechain/sdk": "0.14.0",
+    "cosmjs-types": "0.11.0",
+    "dotenv": "^18.0.10"
+  }
+}
