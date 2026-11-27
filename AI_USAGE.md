@@ -244,3 +244,7 @@ Mistakes the AI made, and the fixes:
   chain's answer (`mlkem1024`).
 - Its first forged-card test used a broken card format, so it did not test the real check. The second forgery was
   refused with `CLASSICAL_SIGNATURE_INVALID`.
+- The phone app's offline copy (service worker) cached files one at a time and never changed its version. After a
+  new deploy it served an old page that asked for code that no longer existed: a blank screen. Maverick found it in
+  the sealed-proposal test. Now each build writes its exact file list and a content version, caches it as one set,
+  and never caches a wrong response.
