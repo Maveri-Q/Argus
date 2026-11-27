@@ -1,0 +1,357 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ChainSocket, RelayClient, reviewProposal, approveRound1, approveRound2, CRITICAL_PHRASE,
+  type MemberKeys, type Review,
+} from "@argus/core";
+import { loadVault, saveVault, unlockVault, wipeVault } from "./vault.ts";
+import { deriveMember, newMnemonic, isValidMnemonic } from "./keys.ts";
+import { loadSettings, saveSettings, isDefaultNode, CHAIN_ID, EXPLORER, type Settings } from "./settings.ts";
+
+type View = { name: "loading" } | { name: "setup" } | { name: "unlock" } | { name: "home" } | { name: "review"; id: string } | { name: "settings" };
+
+/** The proposal id from a scanned link (…#/p/<64 hex>) or a pasted id. */
+export function idFromText(t: string): string | null {
+  const m = t.trim().match(/(?:#\/p\/)?([0-9a-f]{64})\s*$/i);
+  return m ? m[1].toLowerCase() : null;
+}
+
+export function App() {
+  const [view, setView] = useState<View>({ name: "loading" });
+  const [me, setMe] = useState<MemberKeys | null>(null);
+  const [settings, setSettings] = useState<Settings>(loadSettings());
+  const [pendingId, setPendingId] = useState<string | null>(idFromText(location.hash));
+
+  useEffect(() => {
+    loadVault().then((v) => setView(v ? { name: "unlock" } : { name: "setup" }), () => setView({ name: "setup" }));
+    const onHash = () => setPendingId(idFromText(location.hash));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  useEffect(() => {
+    if (me && pendingId) setView({ name: "review", id: pendingId });
+  }, [me, pendingId]);
+
+  const unlocked = (k: MemberKeys) => {
+    setMe(k);
+    setView(pendingId ? { name: "review", id: pendingId } : { name: "home" });
+  };
+
+  return (
+    <main>
+      <header>
+        <strong>Argus Eye</strong>
+        <span className="muted">testnet · {CHAIN_ID}</span>
+      </header>
+      {view.name === "loading" && <p>Loading…</p>}
+      {view.name === "setup" && <Setup onDone={unlocked} />}
+      {view.name === "unlock" && <Unlock onDone={unlocked} onReset={() => setView({ name: "setup" })} />}
+      {view.name === "home" && me && (
+        <Home me={me} settings={settings} onOpen={(id) => { location.hash = `#/p/${id}`; setPendingId(id); }} onSettings={() => setView({ name: "settings" })} />
+      )}
+      {view.name === "review" && me && (
+        <ReviewView key={view.id} id={view.id} me={me} settings={settings} onClose={() => { history.replaceState(null, "", location.pathname); setPendingId(null); setView({ name: "home" }); }} />
+      )}
+      {view.name === "settings" && (
+        <SettingsView settings={settings} onSave={(s) => { saveSettings(s); setSettings(s); setView({ name: "home" }); }} onBack={() => setView({ name: "home" })} />
+      )}
+    </main>
+  );
+}
+
+// ---------- setup / unlock
+
+function Setup({ onDone }: { onDone: (k: MemberKeys) => void }) {
+  const [mode, setMode] = useState<"choose" | "new" | "import">("choose");
+  const [phrase, setPhrase] = useState("");
+  const [pass, setPass] = useState("");
+  const [pass2, setPass2] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const finish = async () => {
+    setErr("");
+    if (!isValidMnemonic(phrase)) return setErr("That recovery phrase is not valid.");
+    if (pass !== pass2) return setErr("The passphrases do not match.");
+    setBusy(true);
+    try {
+      const k = await deriveMember(phrase);
+      await saveVault(phrase, k.address, pass);
+      onDone(k);
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (mode === "choose")
+    return (
+      <section>
+        <h1>Set up this phone</h1>
+        <p>This phone will hold your keys for one treasury. They never leave the phone.</p>
+        <button onClick={() => { setPhrase(newMnemonic()); setMode("new"); }}>Create a new key</button>
+        <button className="secondary" onClick={() => setMode("import")}>I have a recovery phrase</button>
+      </section>
+    );
+  return (
+    <section>
+      <h1>{mode === "new" ? "Your recovery phrase" : "Enter your recovery phrase"}</h1>
+      {mode === "new" ? (
+        <>
+          <p>Write these 24 words on paper. Anyone with them can sign for you. Argus cannot recover them.</p>
+          <ol className="words">{phrase.split(" ").map((w, i) => <li key={i}>{w}</li>)}</ol>
+          <label className="row"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} /> I wrote them down</label>
+        </>
+      ) : (
+        <textarea rows={4} value={phrase} onChange={(e) => setPhrase(e.target.value)} placeholder="24 words, separated by spaces" autoCapitalize="none" autoComplete="off" spellCheck={false} />
+      )}
+      <label>Passphrase for this phone (10+ characters)
+        <input type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
+      </label>
+      <label>Type it again
+        <input type="password" value={pass2} onChange={(e) => setPass2(e.target.value)} autoComplete="new-password" />
+      </label>
+      {err && <p className="bad">{err}</p>}
+      <button disabled={busy || (mode === "new" && !saved)} onClick={finish}>{busy ? "Encrypting…" : "Save on this phone"}</button>
+      <button className="secondary" onClick={() => setMode("choose")}>Back</button>
+    </section>
+  );
+}
+
+function Unlock({ onDone, onReset }: { onDone: (k: MemberKeys) => void; onReset: () => void }) {
+  const [pass, setPass] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      onDone(await deriveMember(await unlockVault(pass)));
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section>
+      <h1>Unlock</h1>
+      <input type="password" value={pass} onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} placeholder="Passphrase" autoFocus />
+      {err && <p className="bad">{err}</p>}
+      <button disabled={busy} onClick={go}>{busy ? "Unlocking…" : "Unlock"}</button>
+      <details>
+        <summary>Forgot the passphrase?</summary>
+        <p>Remove the key from this phone and set it up again from your recovery phrase.</p>
+        <button className="danger" onClick={async () => { if (confirm("Remove the key from this phone? You need your recovery phrase to set it up again.")) { await wipeVault(); onReset(); } }}>Remove key from this phone</button>
+      </details>
+    </section>
+  );
+}
+
+// ---------- home
+
+function Home({ me, settings, onOpen, onSettings }: { me: MemberKeys; settings: Settings; onOpen: (id: string) => void; onSettings: () => void }) {
+  const [text, setText] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [err, setErr] = useState("");
+  const open = (t: string) => {
+    const id = idFromText(t);
+    if (!id) return setErr("That is not an Argus proposal link.");
+    onOpen(id);
+  };
+  return (
+    <section>
+      <h1>Ready to sign</h1>
+      <p className="muted">Your address</p>
+      <p className="mono">{me.address}</p>
+      <button onClick={() => setScanning(true)}>Scan a proposal QR</button>
+      {scanning && <Scanner onResult={(t) => { setScanning(false); open(t); }} onCancel={() => setScanning(false)} />}
+      <label>Or paste the proposal link
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="https://…#/p/…" autoCapitalize="none" />
+      </label>
+      <button className="secondary" onClick={() => open(text)}>Open</button>
+      {err && <p className="bad">{err}</p>}
+      <p className="muted small">Chain: {isDefaultNode(settings) ? "QoreChain public node" : settings.node}. Relay: {settings.relay}</p>
+      <button className="link" onClick={onSettings}>Settings</button>
+    </section>
+  );
+}
+
+function Scanner({ onResult, onCancel }: { onResult: (t: string) => void; onCancel: () => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    let stream: MediaStream | undefined;
+    let stop = false;
+    (async () => {
+      const BD = (window as any).BarcodeDetector;
+      if (!BD) return setErr("This browser cannot scan codes. Paste the link instead.");
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        video.current!.srcObject = stream;
+        await video.current!.play();
+        const det = new BD({ formats: ["qr_code"] });
+        while (!stop) {
+          const codes = await det.detect(video.current!).catch(() => []);
+          if (codes.length) return onResult(codes[0].rawValue);
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      } catch (e: any) {
+        setErr("Camera not available: " + e.message);
+      }
+    })();
+    return () => {
+      stop = true;
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
+  return (
+    <div className="scanner">
+      <video ref={video} playsInline muted />
+      {err && <p className="bad">{err}</p>}
+      <button className="secondary" onClick={onCancel}>Cancel</button>
+    </div>
+  );
+}
+
+// ---------- review and sign
+
+function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys; settings: Settings; onClose: () => void }) {
+  const [review, setReview] = useState<Review | null>(null);
+  const [err, setErr] = useState("");
+  const [phrase, setPhrase] = useState("");
+  const [stage, setStage] = useState<"review" | "signing" | "waiting" | "round2" | "done">("review");
+  const [note, setNote] = useState("");
+  const chainRef = useRef<ChainSocket | null>(null);
+  const relay = new RelayClient(settings.relay);
+
+  useEffect(() => {
+    let cancelled = false;
+    const chain = new ChainSocket(settings.node);
+    chainRef.current = chain;
+    reviewProposal({ id, relay, chain, chainId: CHAIN_ID, me })
+      .then((r) => {
+        if (cancelled) return;
+        setReview(r);
+        if (r.alreadySignedRound1) setStage("waiting");
+      })
+      .catch((e) => !cancelled && setErr(e.message));
+    return () => {
+      cancelled = true;
+      chain.close();
+    };
+  }, [id]);
+
+  // after round 1: wait for the other members, then do round 2 (after checking the final body)
+  useEffect(() => {
+    if (stage !== "waiting" || !review) return;
+    let stop = false;
+    (async () => {
+      while (!stop) {
+        try {
+          const r = await approveRound2(review, me, relay);
+          if (r.done || !review.inRound2Set) {
+            setStage("done");
+            setNote(r.done ? "Your final signature is in." : "Your post-quantum signature is in. You are not in the round-2 set, so you are done.");
+            return;
+          }
+          setNote(r.why ?? "");
+        } catch (e: any) {
+          setErr(e.message);
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 4000));
+      }
+    })();
+    return () => { stop = true; };
+  }, [stage, review]);
+
+  const sign = async () => {
+    if (!review) return;
+    setErr("");
+    setStage("signing");
+    try {
+      await approveRound1(review, me, relay, phrase);
+      setStage("waiting");
+    } catch (e: any) {
+      setErr(e.message);
+      setStage("review");
+    }
+  };
+
+  if (err && !review) return <section><h1>Cannot open this proposal</h1><p className="bad">{err}</p><button className="secondary" onClick={onClose}>Back</button></section>;
+  if (!review) return <section><p>Checking the proposal with the chain…</p></section>;
+  const r = review;
+  return (
+    <section>
+      <h1>{r.ok ? "Check before you sign" : "Do not sign"}</h1>
+      {!r.ok && <div className="box bad">{r.refusals.map((x, i) => <p key={i}>{x}</p>)}</div>}
+
+      <h2>What it does</h2>
+      <ul className="facts">{r.english.map((e, i) => <li key={i}>{e}</li>)}</ul>
+      {r.summary.memo && <p className="muted">Memo: {r.summary.memo}</p>}
+      <p className="muted">Fee: {r.fee}</p>
+
+      {r.flags.length > 0 && (
+        <div className={`box ${r.critical ? "bad" : "warn"}`}>
+          {r.flags.map((f, i) => <p key={i}><strong>{f.level}: {f.title}.</strong> {f.why}</p>)}
+        </div>
+      )}
+
+      <h2>Second opinion</h2>
+      <p className={r.chainAgrees ? "good" : "bad"}>
+        {r.chainAgrees ? "QoreChain reads these exact bytes the same way." : "QoreChain reads this differently. Do not sign."}
+      </p>
+      <details><summary>What the chain shows ({r.chainLines.filter((s) => !s.expert).length} lines)</summary>
+        <pre className="chainlines">{r.chainLines.filter((s) => !s.expert).map((s) => `${"  ".repeat(s.indent)}${s.title}${s.title ? ": " : ""}${s.content}`).join("\n")}</pre>
+      </details>
+
+      <h2>Compare these words with the other signers</h2>
+      <p className="fingerprint">{r.fingerprint.words.join(" ")}</p>
+      <p className="muted mono small">{r.fingerprint.shortHex}</p>
+
+      <p className="muted small">Treasury {r.proposal.treasury}, transaction #{r.proposal.sequence}. {r.slot >= 0 ? `You are member ${r.slot + 1} of ${r.memberSet.publicKeys.length}; ` : ""}{r.memberSet.threshold} of {r.memberSet.publicKeys.length} must sign. Post-quantum signatures so far: {Object.keys(r.record.pq).length}.</p>
+
+      {stage === "review" && r.ok && (
+        <>
+          {r.critical && (
+            <label>Type <strong>{CRITICAL_PHRASE}</strong> to sign anyway
+              <input value={phrase} onChange={(e) => setPhrase(e.target.value)} autoCapitalize="none" autoComplete="off" />
+            </label>
+          )}
+          <button onClick={sign} disabled={r.critical && phrase.trim() !== CRITICAL_PHRASE}>Sign with my post-quantum key</button>
+        </>
+      )}
+      {stage === "signing" && <p>Signing (ML-DSA-87)…</p>}
+      {stage === "waiting" && <p className="good">Signed. Waiting for the others… {note}</p>}
+      {stage === "done" && (
+        <p className="good">{note}{" "}
+          {r.record.broadcast?.hash && <a href={`${EXPLORER}/tx/${r.record.broadcast.hash}`} target="_blank" rel="noreferrer">View on explorer</a>}
+        </p>
+      )}
+      {err && <p className="bad">{err}</p>}
+      <button className="secondary" onClick={onClose}>Close</button>
+    </section>
+  );
+}
+
+// ---------- settings
+
+function SettingsView({ settings, onSave, onBack }: { settings: Settings; onSave: (s: Settings) => void; onBack: () => void }) {
+  const [s, setS] = useState(settings);
+  return (
+    <section>
+      <h1>Settings</h1>
+      <label>Relay (where proposals and signatures wait)
+        <input value={s.relay} onChange={(e) => setS({ ...s, relay: e.target.value })} autoCapitalize="none" />
+      </label>
+      <label>QoreChain node (RPC WebSocket)
+        <input value={s.node} onChange={(e) => setS({ ...s, node: e.target.value })} autoCapitalize="none" />
+      </label>
+      <p className="muted small">The phone checks every proposal with this node directly. Use your own node if you run one. It must be a CometBFT RPC WebSocket, for example wss://your-node/websocket.</p>
+      <button onClick={() => onSave(s)}>Save</button>
+      <button className="secondary" onClick={onBack}>Back</button>
+    </section>
+  );
+}

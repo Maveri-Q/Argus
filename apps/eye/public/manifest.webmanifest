@@ -1,0 +1,10 @@
+{
+  "name": "Argus Eye",
+  "short_name": "Argus Eye",
+  "description": "Check and sign Argus treasury transactions with your post-quantum key.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f4fd8",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
