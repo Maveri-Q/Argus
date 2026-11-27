@@ -1,8 +1,8 @@
-// Risk flags for a decoded transaction. Day 3 has the core rules; the Hack Replay (Day 4) adds more.
+// Risk flags for a decoded QoreChain transaction. Ethereum Safe transactions use the same call rules (safe-xray.ts).
 // CRITICAL means the phone makes the signer type a confirmation phrase before it will sign.
 import type { Intent, TxSummary } from "./decode.ts";
 
-export type Level = "CRITICAL" | "HIGH" | "INFO";
+export type Level = "CRITICAL" | "HIGH" | "MEDIUM" | "INFO";
 export interface Flag {
   level: Level;
   message: number; // index of the message, -1 for the whole tx
@@ -12,13 +12,13 @@ export interface Flag {
 
 const MAX_UINT256 = (1n << 256n) - 1n;
 
-const CRITICAL_CALLS: Record<string, string> = {
-  transferOwnership: "Hands control of this contract to another address.",
+export const CRITICAL_CALLS: Record<string, string> = {
+  transferOwnership: "Hands control of this contract to another address. This is how Radiant lost its lending pools.",
   acceptOwnership: "Makes the treasury the owner of another contract. Check you meant to take it over.",
   renounceOwnership: "Leaves the contract with no owner. Nobody can ever run its admin functions again.",
-  upgradeTo: "Replaces the contract's code. This is how the Radiant and Bybit attacks took over.",
+  upgradeTo: "Replaces the contract's code. Whoever wrote the new code controls the contract.",
   upgradeToAndCall: "Replaces the contract's code and runs new code at once.",
-  changeMasterCopy: "Replaces a Safe's code. This is exactly the Bybit attack.",
+  changeMasterCopy: "Replaces a Safe's code. Bybit lost its Safe this way (done through a delegatecall).",
   addOwnerWithThreshold: "Adds a new signer to a Safe.",
   removeOwner: "Removes a signer from a Safe.",
   changeThreshold: "Changes how many signers a Safe needs.",
@@ -69,4 +69,5 @@ export function assessRisk(s: TxSummary, treasury: string): Flag[] {
   return flags;
 }
 
+export const MAX_UINT = MAX_UINT256;
 export const hasCritical = (flags: Flag[]) => flags.some((f) => f.level === "CRITICAL");
