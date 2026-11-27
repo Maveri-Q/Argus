@@ -248,3 +248,23 @@ Mistakes the AI made, and the fixes:
   new deploy it served an old page that asked for code that no longer existed: a blank screen. Maverick found it in
   the sealed-proposal test. Now each build writes its exact file list and a content version, caches it as one set,
   and never caches a wrong response.
+
+## 27 Nov 2026: Day 5, proof pack
+
+What the AI did: wrote `npm run verify` (27 read-only checks, re-verifies every ML-DSA-87 signature from the raw
+bytes on chain), ran Slither, Foundry and QoreScan, wrote AUDIT.md, JUDGES.md and the full README, added relay
+tests, and ran every README step on a fresh clone.
+
+What Maverick decided: to start Day 5, and which tests to run on his own devices.
+
+Mistakes the AI made, and the fixes:
+- The verify script's vault-owner check grabbed the first address in the CLI output, which was the vault's own
+  address. It failed, which is how we caught it. It now reads the decoded result field.
+- Slither first ran through Foundry and said "0 results", but it had printed parse errors, so that run proved
+  nothing. Re-run on the source with solc 0.8.28 directly: clean compile, 0 findings.
+- AUDIT.md first said "14 unit tests + 6 invariants". The real split is 19 unit tests plus 1 suite of 6
+  invariants. Fixed before committing.
+- `pnpm test` at the root failed, because the relay and Eye had a test command but no tests. Added 7 relay tests;
+  Eye's logic is tested in argus-core.
+- The replay attack, run again on a fresh clone, was refused with code 324 instead of the code 19 in our docs.
+  Both are refusals; the docs now record both.
