@@ -16,7 +16,7 @@
     "register-keys": "tsx scripts/04-register-member-keys.ts",
     "register-set": "tsx scripts/05-register-member-set.ts",
     "send": "tsx scripts/06-pq-multisig-send.ts",
-    "attack:qday": "tsx scripts/attack-01-qday.ts",
+    "attack:qday": "tsx scripts/attack-02-qday.ts",
     "compile": "tsx scripts/compile.ts",
     "deploy:vault": "tsx scripts/07-deploy-vault.ts",
     "vault:admin": "tsx scripts/08-treasury-admin-call.ts",
@@ -25,7 +25,12 @@
     "relay:flow": "tsx scripts/10-relay-flow.ts",
     "textual:check": "tsx scripts/11-textual-check.ts",
     "phone:flow": "tsx scripts/12-phone-flow.ts",
-    "relay": "pnpm --filter @argus/relay dev"
+    "relay": "pnpm --filter @argus/relay dev",
+    "attack:tamper": "tsx scripts/attack-01-tampered-proposal.ts",
+    "attack:threshold": "tsx scripts/attack-03-below-threshold.ts",
+    "attack:replay": "tsx scripts/attack-04-replay.ts",
+    "attack:member-swap": "tsx scripts/attack-05-member-swap.ts",
+    "attack:hacks": "tsx scripts/attack-06-hack-replay.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

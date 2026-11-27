@@ -204,3 +204,23 @@ Tx `B1B1E245…` (height 10832701, code 0) set the vault note to "first phone te
 chain and read the note back with `cast call`. Two problems found during the test, both fixed: an ad-blocking
 extension stopped the dashboard reaching the relay (now a plain error message; the test used a private window),
 and the Eye link under the QR was plain text (now a link).
+
+## 27 Nov 2026: Day 4, Hack Replay, Safe X-Ray and attack lab
+
+**What Claude Code did**
+- Fetched the real attack transactions from public mainnet nodes (Ethereum, Arbitrum, BSC), not from articles:
+  Bybit (hash from the brief), WazirX and Radiant (hashes found on rekt.news by a web-fetch subagent, then checked on
+  chain). The fixtures hold the raw input bytes; the Safe fields are pulled out by code.
+- Wrote the Safe X-Ray rules (`argus-core/src/safe-xray.ts`) and a dashboard page. Result: DO NOT SIGN for 4 of 4.
+  Bybit and WazirX: delegatecall. Radiant: transferOwnership to an unknown contract.
+- Attack lab: tampered proposal (3 of 3 checks catch it), below threshold (code 323), replay (sequence mismatch),
+  member swap with no PQ signature (code 325) and with 1 of 2 (code 323). Q-Day was recorded on Day 1. All attacks
+  were built so that an unexpected "accepted" could not harm the treasury (self-send, same member set).
+
+**Where the AI was wrong**
+- Two risk notes from Day 3 said Bybit was `changeMasterCopy` and Radiant was `upgradeTo`. The chain data shows a
+  delegatecall (Bybit) and `transferOwnership` (Radiant). Fixed.
+- First dollar figures for the losses were from memory ($1.5B, $230M, $50M). rekt.news says $1.43B, $235M and
+  over $53M. Replaced, with links.
+- rekt.news links WazirX's "multisig" to 0x09b33e…, but the attack tx was sent to the Safe 0x27fd43ba…. The fixture
+  uses the on-chain address.

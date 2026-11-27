@@ -1,4 +1,4 @@
-// Attack lab 1 - "Q-Day" (TESTNET): an attacker holds every classical secp256k1 key of the treasury
+// Attack lab 2 - "Q-Day" (TESTNET): an attacker holds every classical secp256k1 key of the treasury
 // and sends a valid 2-of-3 classical multisig tx with NO post-quantum signatures.
 // Expected: the chain refuses it. A CheckTx refusal charges no fee.
 import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
