@@ -1,0 +1,14 @@
+{
+  "ArgusVault": {
+    "network": "qorechain-diana",
+    "evmChainId": 9800,
+    "address": "0x9b5a797e9ed298f808e32912ed77516d67b238b7",
+    "owner": "0x7c9b9BFD12B42EaAe40f8fEEb4eC547e19Fd98cc",
+    "deployTx": "0x73a7e230986fefb50d6f4feefd532f08875b09322e52cdae0a32f7ea012b2dc0",
+    "deployer": {
+      "cosmos": "qor1z3wgux3us5tjraluraptwn00039wtt368z236v",
+      "evm": "0x145c8e1a3c851721f7FC1F42B74dEF7C4Ae5ae3a"
+    },
+    "block": "10813768"
+  }
+}

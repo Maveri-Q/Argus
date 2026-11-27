@@ -9,6 +9,13 @@ List every address below on the project page.
 | Member 0 (alice) | `qor1p4a8enhdepf3c6nsakjl8rn79wp6gpzd5sjusm` | |
 | Member 1 (carol) | `qor1363lkyqztapj4ncf8wp8cp9vn3s5eflwgyxtuy` | |
 | Member 2 (bob) | `qor1ll2h8u6yakfymch60xsl8eulaq3kezen3q29sj` | |
+| Deployer (eth_secp256k1 unified account, no power after deploy) | `qor1z3wgux3us5tjraluraptwn00039wtt368z236v` | `0x145c8e1a3c851721f7FC1F42B74dEF7C4Ae5ae3a` |
+
+## Contracts
+
+| Contract | EVM address | Owner |
+|---|---|---|
+| ArgusVault (Ownable2Step) | `0x9b5a797e9ed298f808e32912ed77516d67b238b7` | treasury `0x7c9b9bfd12b42eaae40f8feeb4ec547e19fd98cc` |
 
 Member numbers follow the multisig's own order (sorted by address).
 
@@ -22,6 +29,11 @@ Member numbers follow the multisig's own order (sorted by address).
 | 26 Nov 22:2x | carol registers her ML-DSA-87 key (proof of possession) | `B3D8AE38459B51E981318FE9E258217130739172AE254AB14407136A0439194C` |
 | 26 Nov, h 10813442 | Treasury registers its PQ member set, 2-of-3 ML-DSA-87 (`MsgRegisterPQCMultisig`, classical bootstrap) | `B49F49E8912DD29B05CCF468C7F3A2C2A8D943C237D74DAF771F056787CE13B5` |
 | 26 Nov 22:25, h 10813460 | **Day-1 gate:** treasury sends 1 QOR to alice, approved by alice + bob with 2 ML-DSA-87 signatures (`PQCMultisigSignature`, bitmap 0x05) + classical 2-of-3 DIRECT | `4C77110C0778FB7C77849C5186516EE035D482E0508D752740B17A49CF75E267` |
+| 26 Nov | alice funds the deployer 8 QOR (hybrid) | `4453F0DC5251EAEB78CCEAB17FDA4A476F191252B8D240D241104F67538E9B81` |
+| 26 Nov | deployer registers its ML-DSA-87 key | `7313B320D63DCD6D31607044CA77F91A2CEF3FC880342CBE7D43D2FE0835D059` |
+| 26 Nov | deployer opens an EVM window (300 blocks, 2 txs, hybrid-signed) | `43AD1573DCB9D98425EA9BEF2FC12253DE49D79062A1EE9422AB8D0D7E56C63A` |
+| 26 Nov, EVM block 10813768 | deploy ArgusVault, owner = treasury | `0x73a7e230986fefb50d6f4feefd532f08875b09322e52cdae0a32f7ea012b2dc0` |
+| 26 Nov, h 10813803 | **Day-2 gate:** treasury calls `ArgusVault.setNote(...)` via `MsgCrossVMCall`, approved by alice + carol with 2 ML-DSA-87 signatures | `B3D282635D9F6C540AC78E2F92751C6786723BAF39CA63A0682ED32690B03444` |
 
 ## Refused attempts (attack lab)
 

@@ -1,0 +1,441 @@
+{
+  "generator": "test-vectors/go (go run .), calling qorechain-core x/pqc/types",
+  "qorechainCoreCommit": "dbd55d11c125de066cd6958bd57c76023bd5bd93",
+  "signBytesDomain": "qorechain-pqc-multisig-v1",
+  "hybridSigTypeUrl": "/qorechain.pqc.v1.PQCHybridSignature",
+  "multisigSigTypeUrl": "/qorechain.pqc.v1.PQCMultisigSignature",
+  "signBytes": [
+    {
+      "name": "plain send, no extensions",
+      "chainId": "qorechain-diana",
+      "accountNumber": "42",
+      "sequence": "0",
+      "addressHex": "01080f161d242b323940474e555c636a71787f86",
+      "tx": {
+        "messages": [
+          {
+            "typeUrl": "/cosmos.bank.v1beta1.MsgSend",
+            "valueHex": "0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b7279"
+          }
+        ],
+        "memo": "argus",
+        "timeoutHeight": "0",
+        "extensionOptions": null,
+        "nonCriticalExtensionOptions": null,
+        "signerInfos": null,
+        "feeAmount": [
+          {
+            "denom": "uqor",
+            "amount": "150000"
+          }
+        ],
+        "gasLimit": "200000",
+        "payer": "",
+        "granter": ""
+      },
+      "bodyHex": "0a7a0a1c2f636f736d6f732e62616e6b2e763162657461312e4d736753656e64125a0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727912056172677573",
+      "authInfoHex": "12140a0e0a0475716f72120631353030303010c09a0c",
+      "b0Hex": "0a7a0a1c2f636f736d6f732e62616e6b2e763162657461312e4d736753656e64125a0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727912056172677573",
+      "a0Hex": "12140a0e0a0475716f72120631353030303010c09a0c",
+      "signBytesHex": "716f7265636861696e2d7071632d6d756c74697369672d7631000000000000000f716f7265636861696e2d6469616e61000000000000002a00000000000000000000001401080f161d242b323940474e555c636a71787f86000000830a7a0a1c2f636f736d6f732e62616e6b2e763162657461312e4d736753656e64125a0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b7279120561726775730000001612140a0e0a0475716f72120631353030303010c09a0c"
+    },
+    {
+      "name": "multisig + hybrid extensions stripped, others kept in order, signer info dropped",
+      "chainId": "qorechain-diana",
+      "accountNumber": "1234567",
+      "sequence": "9",
+      "addressHex": "7c9b9bfd12b42eaae40f8feeb4ec547e19fd98cc",
+      "tx": {
+        "messages": [
+          {
+            "typeUrl": "/cosmos.bank.v1beta1.MsgSend",
+            "valueHex": "0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b7279"
+          },
+          {
+            "typeUrl": "/qorechain.crossvm.v1.MsgCrossVMCall",
+            "valueHex": "333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c"
+          }
+        ],
+        "memo": "argus: treasury admin call",
+        "timeoutHeight": "0",
+        "extensionOptions": [
+          {
+            "typeUrl": "/example.v1.OtherExtension",
+            "valueHex": "90979ea5acb3bac1c8cfd6dd"
+          },
+          {
+            "typeUrl": "/qorechain.pqc.v1.PQCMultisigSignature",
+            "valueHex": "777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8"
+          },
+          {
+            "typeUrl": "/qorechain.pqc.v1.PQCHybridSignature",
+            "valueHex": "51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a"
+          },
+          {
+            "typeUrl": "/example.v1.SecondExtension",
+            "valueHex": "a0a7aeb5bc"
+          }
+        ],
+        "nonCriticalExtensionOptions": [
+          {
+            "typeUrl": "/example.v1.OtherExtension",
+            "valueHex": "90979ea5acb3bac1c8cfd6dd"
+          }
+        ],
+        "signerInfos": [
+          {
+            "pubKey": {
+              "typeUrl": "/cosmos.crypto.multisig.LegacyAminoPubKey",
+              "valueHex": "050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f46"
+            },
+            "sequence": "9"
+          }
+        ],
+        "feeAmount": [
+          {
+            "denom": "uqor",
+            "amount": "150000"
+          }
+        ],
+        "gasLimit": "1300000",
+        "payer": "qor1payer",
+        "granter": "qor1granter"
+      },
+      "bodyHex": "0a7a0a1c2f636f736d6f732e62616e6b2e763162657461312e4d736753656e64125a0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b72790ac9010a242f716f7265636861696e2e63726f7373766d2e76312e4d736743726f7373564d43616c6c12a001333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c121a61726775733a2074726561737572792061646d696e2063616c6cfa3f2a0a1a2f6578616d706c652e76312e4f74686572457874656e73696f6e120c90979ea5acb3bac1c8cfd6ddfa3ff3010a262f716f7265636861696e2e7071632e76312e5051434d756c74697369675369676e617475726512c801777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8fa3f680a242f716f7265636861696e2e7071632e76312e5051434879627269645369676e6174757265124051585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030afa3f240a1b2f6578616d706c652e76312e5365636f6e64457874656e73696f6e1205a0a7aeb5bcfa7f2a0a1a2f6578616d706c652e76312e4f74686572457874656e73696f6e120c90979ea5acb3bac1c8cfd6dd",
+      "authInfoHex": "0ab0010aa5010a292f636f736d6f732e63727970746f2e6d756c74697369672e4c6567616379416d696e6f5075624b65791278050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f4612040a0208011809122c0a0e0a0475716f72120631353030303010a0ac4f1a09716f72317061796572220b716f72316772616e746572",
+      "b0Hex": "0a7a0a1c2f636f736d6f732e62616e6b2e763162657461312e4d736753656e64125a0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b72790ac9010a242f716f7265636861696e2e63726f7373766d2e76312e4d736743726f7373564d43616c6c12a001333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c121a61726775733a2074726561737572792061646d696e2063616c6cfa3f2a0a1a2f6578616d706c652e76312e4f74686572457874656e73696f6e120c90979ea5acb3bac1c8cfd6ddfa3f240a1b2f6578616d706c652e76312e5365636f6e64457874656e73696f6e1205a0a7aeb5bcfa7f2a0a1a2f6578616d706c652e76312e4f74686572457874656e73696f6e120c90979ea5acb3bac1c8cfd6dd",
+      "a0Hex": "122c0a0e0a0475716f72120631353030303010a0ac4f1a09716f72317061796572220b716f72316772616e746572",
+      "signBytesHex": "716f7265636861696e2d7071632d6d756c74697369672d7631000000000000000f716f7265636861696e2d6469616e61000000000012d6870000000000000009000000147c9b9bfd12b42eaae40f8feeb4ec547e19fd98cc000001e50a7a0a1c2f636f736d6f732e62616e6b2e763162657461312e4d736753656e64125a0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b72790ac9010a242f716f7265636861696e2e63726f7373766d2e76312e4d736743726f7373564d43616c6c12a001333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c121a61726775733a2074726561737572792061646d696e2063616c6cfa3f2a0a1a2f6578616d706c652e76312e4f74686572457874656e73696f6e120c90979ea5acb3bac1c8cfd6ddfa3f240a1b2f6578616d706c652e76312e5365636f6e64457874656e73696f6e1205a0a7aeb5bcfa7f2a0a1a2f6578616d706c652e76312e4f74686572457874656e73696f6e120c90979ea5acb3bac1c8cfd6dd0000002e122c0a0e0a0475716f72120631353030303010a0ac4f1a09716f72317061796572220b716f72316772616e746572"
+    },
+    {
+      "name": "tip, timeout height, unicode memo, big numbers",
+      "chainId": "qorechain-diana",
+      "accountNumber": "9223372036854775813",
+      "sequence": "1099511627779",
+      "addressHex": "f0f7fe050c131a21282f363d444b525960676e75",
+      "tx": {
+        "messages": [
+          {
+            "typeUrl": "/cosmos.bank.v1beta1.MsgSend",
+            "valueHex": "0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b7279"
+          }
+        ],
+        "memo": "Q-Day ✓ 量子",
+        "timeoutHeight": "10813999",
+        "extensionOptions": [
+          {
+            "typeUrl": "/qorechain.pqc.v1.PQCMultisigSignature",
+            "valueHex": "777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8"
+          }
+        ],
+        "nonCriticalExtensionOptions": null,
+        "signerInfos": [
+          {
+            "pubKey": {
+              "typeUrl": "/cosmos.crypto.multisig.LegacyAminoPubKey",
+              "valueHex": "050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f46"
+            },
+            "sequence": "1"
+          },
+          {
+            "pubKey": {
+              "typeUrl": "/cosmos.crypto.multisig.LegacyAminoPubKey",
+              "valueHex": "050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f46"
+            },
+            "sequence": "2"
+          }
+        ],
+        "feeAmount": [
+          {
+            "denom": "uqor",
+            "amount": "1"
+          },
+          {
+            "denom": "uzzz",
+            "amount": "99999999999999999999"
+          }
+        ],
+        "gasLimit": "1",
+        "payer": "",
+        "granter": "",
+        "tip": {
+          "amount": [
+            {
+              "denom": "uqor",
+              "amount": "7"
+            }
+          ],
+          "tipper": "qor1tipper"
+        }
+      },
+      "bodyHex": "0a7a0a1c2f636f736d6f732e62616e6b2e763162657461312e4d736753656e64125a0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b72791210512d44617920e29c9320e9878fe5ad9018af849405fa3ff3010a262f716f7265636861696e2e7071632e76312e5051434d756c74697369675369676e617475726512c801777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8",
+      "authInfoHex": "0ab0010aa5010a292f636f736d6f732e63727970746f2e6d756c74697369672e4c6567616379416d696e6f5075624b65791278050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f4612040a02080118010ab0010aa5010a292f636f736d6f732e63727970746f2e6d756c74697369672e4c6567616379416d696e6f5075624b65791278050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f4612040a0208011802122b0a090a0475716f721201310a1c0a04757a7a7a1214393939393939393939393939393939393939393910011a170a090a0475716f72120137120a716f7231746970706572",
+      "b0Hex": "0a7a0a1c2f636f736d6f732e62616e6b2e763162657461312e4d736753656e64125a0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b72791210512d44617920e29c9320e9878fe5ad9018af849405",
+      "a0Hex": "122b0a090a0475716f721201310a1c0a04757a7a7a1214393939393939393939393939393939393939393910011a170a090a0475716f72120137120a716f7231746970706572",
+      "signBytesHex": "716f7265636861696e2d7071632d6d756c74697369672d7631000000000000000f716f7265636861696e2d6469616e618000000000000005000001000000000300000014f0f7fe050c131a21282f363d444b525960676e75000000930a7a0a1c2f636f736d6f732e62616e6b2e763162657461312e4d736753656e64125a0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b72791210512d44617920e29c9320e9878fe5ad9018af84940500000046122b0a090a0475716f721201310a1c0a04757a7a7a1214393939393939393939393939393939393939393910011a170a090a0475716f72120137120a716f7231746970706572"
+    },
+    {
+      "name": "empty body, empty fee, 32-byte address, other chain",
+      "chainId": "qorechain-vladi",
+      "accountNumber": "0",
+      "sequence": "0",
+      "addressHex": "40474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b1219",
+      "tx": {
+        "messages": null,
+        "memo": "",
+        "timeoutHeight": "0",
+        "extensionOptions": null,
+        "nonCriticalExtensionOptions": null,
+        "signerInfos": null,
+        "feeAmount": null,
+        "gasLimit": "0",
+        "payer": "",
+        "granter": ""
+      },
+      "bodyHex": "",
+      "authInfoHex": "1200",
+      "b0Hex": "",
+      "a0Hex": "1200",
+      "signBytesHex": "716f7265636861696e2d7071632d6d756c74697369672d7631000000000000000f716f7265636861696e2d766c616469000000000000000000000000000000000000002040474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121900000000000000021200"
+    },
+    {
+      "name": "only stripped extensions",
+      "chainId": "qorechain-diana",
+      "accountNumber": "7",
+      "sequence": "3",
+      "addressHex": "11181f262d343b424950575e656c737a81888f96",
+      "tx": {
+        "messages": [
+          {
+            "typeUrl": "/cosmos.bank.v1beta1.MsgSend",
+            "valueHex": "0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b7279"
+          }
+        ],
+        "memo": "",
+        "timeoutHeight": "0",
+        "extensionOptions": [
+          {
+            "typeUrl": "/qorechain.pqc.v1.PQCHybridSignature",
+            "valueHex": "51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a"
+          },
+          {
+            "typeUrl": "/qorechain.pqc.v1.PQCMultisigSignature",
+            "valueHex": "777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8"
+          }
+        ],
+        "nonCriticalExtensionOptions": null,
+        "signerInfos": null,
+        "feeAmount": [
+          {
+            "denom": "uqor",
+            "amount": "150000"
+          }
+        ],
+        "gasLimit": "5",
+        "payer": "",
+        "granter": ""
+      },
+      "bodyHex": "0a7a0a1c2f636f736d6f732e62616e6b2e763162657461312e4d736753656e64125a0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b7279fa3f680a242f716f7265636861696e2e7071632e76312e5051434879627269645369676e6174757265124051585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030afa3ff3010a262f716f7265636861696e2e7071632e76312e5051434d756c74697369675369676e617475726512c801777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8",
+      "authInfoHex": "12120a0e0a0475716f7212063135303030301005",
+      "b0Hex": "0a7a0a1c2f636f736d6f732e62616e6b2e763162657461312e4d736753656e64125a0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b7279",
+      "a0Hex": "12120a0e0a0475716f7212063135303030301005",
+      "signBytesHex": "716f7265636861696e2d7071632d6d756c74697369672d7631000000000000000f716f7265636861696e2d6469616e61000000000000000700000000000000030000001411181f262d343b424950575e656c737a81888f960000007c0a7a0a1c2f636f736d6f732e62616e6b2e763162657461312e4d736753656e64125a0a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b72790000001412120a0e0a0475716f7212063135303030301005"
+    }
+  ],
+  "bitmaps": [
+    {
+      "n": 1,
+      "members": [
+        0
+      ],
+      "bitmapHex": "01",
+      "error": false
+    },
+    {
+      "n": 3,
+      "members": [
+        0,
+        2
+      ],
+      "bitmapHex": "05",
+      "error": false
+    },
+    {
+      "n": 3,
+      "members": [
+        2,
+        0
+      ],
+      "bitmapHex": "05",
+      "error": false
+    },
+    {
+      "n": 3,
+      "members": [
+        1
+      ],
+      "bitmapHex": "02",
+      "error": false
+    },
+    {
+      "n": 3,
+      "members": [],
+      "bitmapHex": "00",
+      "error": false
+    },
+    {
+      "n": 8,
+      "members": [
+        0,
+        7
+      ],
+      "bitmapHex": "81",
+      "error": false
+    },
+    {
+      "n": 9,
+      "members": [
+        8
+      ],
+      "bitmapHex": "0001",
+      "error": false
+    },
+    {
+      "n": 16,
+      "members": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "bitmapHex": "ffff",
+      "error": false
+    },
+    {
+      "n": 3,
+      "members": [
+        3
+      ],
+      "error": true
+    },
+    {
+      "n": 3,
+      "members": [
+        -1
+      ],
+      "error": true
+    },
+    {
+      "n": 3,
+      "members": [
+        1,
+        1
+      ],
+      "error": true
+    }
+  ],
+  "signers": [
+    {
+      "n": 3,
+      "bitmapHex": "05",
+      "signers": [
+        0,
+        2
+      ],
+      "error": false
+    },
+    {
+      "n": 3,
+      "bitmapHex": "07",
+      "signers": [
+        0,
+        1,
+        2
+      ],
+      "error": false
+    },
+    {
+      "n": 3,
+      "bitmapHex": "00",
+      "signers": [],
+      "error": false
+    },
+    {
+      "n": 9,
+      "bitmapHex": "0101",
+      "signers": [
+        0,
+        8
+      ],
+      "error": false
+    },
+    {
+      "n": 16,
+      "bitmapHex": "ffff",
+      "signers": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "error": false
+    },
+    {
+      "n": 3,
+      "bitmapHex": "08",
+      "signers": null,
+      "error": true
+    },
+    {
+      "n": 3,
+      "bitmapHex": "0500",
+      "signers": null,
+      "error": true
+    },
+    {
+      "n": 9,
+      "bitmapHex": "01",
+      "signers": null,
+      "error": true
+    },
+    {
+      "n": 9,
+      "bitmapHex": "0102",
+      "signers": null,
+      "error": true
+    }
+  ],
+  "memberPossession": [
+    {
+      "chainId": "qorechain-diana",
+      "algorithmId": 1,
+      "account": "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg",
+      "pubHex": "21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3da",
+      "outHex": "716f7265636861696e2d7071632d6d756c74697369672d706f702d76317c716f7265636861696e2d6469616e617c000000017c716f7231306a6465686c676a6b73683234657130336c6874666d7a353063766c6d7878767333727868677c21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3da"
+    }
+  ]
+}

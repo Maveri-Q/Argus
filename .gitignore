@@ -8,3 +8,4 @@ secrets/
 _ref/
 .DS_Store
 coverage/
+contracts/out/

@@ -238,3 +238,26 @@ export function pqMultisigSigningPayload(opts: {
   const signBytes = multisigSignBytes(opts.chainId, opts.accountNumber, opts.sequence, opts.address, b0, a0);
   return { b0, a0, signBytes };
 }
+
+/**
+ * Go: types.MultisigMemberPossessionSignBytes. What a member key signs to consent to membership:
+ *   "qorechain-pqc-multisig-pop-v1|" ‖ chainID ‖ "|" ‖ BE32(algorithmID) ‖ "|" ‖ account ‖ "|" ‖ pub
+ */
+export function multisigMemberPossessionSignBytes(
+  chainId: string,
+  algorithmId: number,
+  account: string,
+  pub: Uint8Array,
+): Uint8Array {
+  const bar = enc.encode("|");
+  return concat([
+    enc.encode("qorechain-pqc-multisig-pop-v1|"),
+    enc.encode(chainId),
+    bar,
+    be32(algorithmId),
+    bar,
+    enc.encode(account),
+    bar,
+    pub,
+  ]);
+}
