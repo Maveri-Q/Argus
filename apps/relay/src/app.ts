@@ -21,6 +21,7 @@ import {
   assembleProposal,
   ML_DSA_87_SIGNATURE_SIZE,
   type Proposal,
+  type SealedProposal,
 } from "@argus/core";
 import type { Chain } from "./chain.ts";
 import { CHAIN_ID } from "./chain.ts";
@@ -32,7 +33,10 @@ export interface Store {
 
 export interface Record {
   id: string;
-  proposal: Proposal;
+  proposal?: Proposal; // plain proposals
+  sealed?: SealedProposal; // sealed proposals: the relay cannot read these, phones check everything
+  treasury: string;
+  sequence: string;
   createdAt: string;
   pq: { [slot: string]: string }; // base64 ML-DSA-87 signatures
   finalBody?: string; // base64, frozen once enough PQ signatures exist
@@ -42,6 +46,8 @@ export interface Record {
 }
 
 const MAX_BODY = 64 * 1024;
+const ML_DSA_87_SIG = 4627;
+const HEX64 = /^[0-9a-f]{64}$/;
 
 export function createApp(opts: { store: Store; chain: Chain; origins?: string[] }) {
   const { store, chain } = opts;
@@ -87,7 +93,7 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     const id = proposalId(p);
     await locked(`t:${p.treasury}`, async () => {
       if (await load(id)) return;
-      await save({ id, proposal: p, createdAt: new Date().toISOString(), pq: {}, classical: {} });
+      await save({ id, proposal: p, treasury: p.treasury, sequence: p.sequence, createdAt: new Date().toISOString(), pq: {}, classical: {} });
       const listKey = `t:${p.treasury}`;
       const list: string[] = JSON.parse((await store.get(listKey)) ?? "[]");
       if (!list.includes(id)) await store.put(listKey, JSON.stringify([id, ...list].slice(0, 200)));
@@ -103,13 +109,97 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
   app.get("/treasuries/:addr/proposals", async (c) => {
     const ids: string[] = JSON.parse((await store.get(`t:${c.req.param("addr")}`)) ?? "[]");
     const recs = (await Promise.all(ids.map(load))).filter(Boolean) as Record[];
-    return c.json(recs.map((r) => ({ id: r.id, title: r.proposal.title, sequence: r.proposal.sequence, createdAt: r.createdAt, pq: Object.keys(r.pq).length, classical: Object.keys(r.classical).length, broadcast: r.broadcast ?? null })));
+    return c.json(recs.map((r) => ({ id: r.id, sealed: Boolean(r.sealed), title: r.proposal?.title ?? null, sequence: r.sequence ?? r.proposal?.sequence, createdAt: r.createdAt, pq: Object.keys(r.pq).length, classical: Object.keys(r.classical).length, broadcast: r.broadcast ?? null })));
   });
+
+  // ---- recipient cards (QoreSeal). Public. Checked here against the chain to refuse junk; phones check again.
+  app.put("/cards/:addr", async (c) => {
+    const addr = c.req.param("addr");
+    let card: any;
+    try {
+      card = (await readJson(c)).card;
+      fromBech32(addr, 90);
+    } catch (e: any) {
+      return bad(c, "bad card: " + e.message);
+    }
+    const why = await chain.checkCard(addr, card).catch((e) => e.message as string);
+    if (why) return bad(c, "card refused: " + why);
+    await store.put(`c:${addr}`, JSON.stringify(card));
+    return c.json({ ok: true });
+  });
+  app.get("/cards/:addr", async (c) => {
+    const s = await store.get(`c:${c.req.param("addr")}`);
+    return s ? c.json({ card: JSON.parse(s) }) : bad(c, "no card", 404);
+  });
+
+  // ---- sealed proposals: ciphertext only. The relay checks the outside (treasury, sequence, sizes).
+  app.post("/sealed", async (c) => {
+    let s: SealedProposal;
+    try {
+      s = (await readJson(c)).sealed;
+      fromBech32(s.treasury, 90);
+      if (s.v !== 1 || !HEX64.test(s.id) || !/^\d+$/.test(s.sequence) || typeof s.envelope !== "string") throw new Error("malformed");
+    } catch (e: any) {
+      return bad(c, "bad sealed proposal: " + e.message);
+    }
+    const t = await chain.treasury(s.treasury).catch((e) => e as Error);
+    if (t instanceof Error) return bad(c, t.message);
+    if (BigInt(s.sequence) !== t.sequence) return bad(c, `stale: the treasury is at transaction #${t.sequence}`);
+    await locked(`t:${s.treasury}`, async () => {
+      if (await load(s.id)) return;
+      await save({ id: s.id, sealed: s, treasury: s.treasury, sequence: s.sequence, createdAt: new Date().toISOString(), pq: {}, classical: {} });
+      const listKey = `t:${s.treasury}`;
+      const list: string[] = JSON.parse((await store.get(listKey)) ?? "[]");
+      if (!list.includes(s.id)) await store.put(listKey, JSON.stringify([s.id, ...list].slice(0, 200)));
+    });
+    return c.json({ id: s.id });
+  });
+
+  // For sealed proposals the relay cannot verify signatures (it cannot see what was signed). It keeps one
+  // signature per member slot; a newer one replaces an older one. Phones verify each before using it.
+  const postSealedSig = async (c: any, r: Record, kind: "pq" | "classical") => {
+    let slot: number, sig: Uint8Array;
+    try {
+      const j = await readJson(c);
+      slot = Number(j.slot);
+      sig = fromBase64(j.signature);
+    } catch (e: any) {
+      return bad(c, "bad request: " + e.message);
+    }
+    const t = await chain.treasury(r.treasury);
+    if (!Number.isInteger(slot) || slot < 0 || slot >= t.memberPqKeys.length) return bad(c, "no such member");
+    if (kind === "pq" && sig.length !== ML_DSA_87_SIG) return bad(c, "not an ML-DSA-87 signature");
+    if (kind === "classical" && sig.length !== 64) return bad(c, "not a 64-byte secp256k1 signature");
+    r[kind][String(slot)] = toBase64(sig);
+    await save(r);
+    return c.json({ ok: true, [kind]: Object.keys(r[kind]).length });
+  };
+
+  // A phone broadcasts a sealed proposal itself and reports the hash. The relay records it only if the chain has it.
+  app.post("/proposals/:id/broadcasted", (c) => locked(c.req.param("id"), async () => {
+    const r = await load(c.req.param("id"));
+    if (!r) return bad(c, "no such proposal", 404);
+    let hash: string;
+    try {
+      hash = String((await readJson(c)).hash).toUpperCase();
+      if (!/^[0-9A-F]{64}$/.test(hash)) throw new Error("hash must be 64 hex characters");
+    } catch (e: any) {
+      return bad(c, "bad request: " + e.message);
+    }
+    const tx = await chain.txResult(hash);
+    if (!tx) return bad(c, "the chain does not have this transaction (yet)", 404);
+    if (tx.sender !== r.treasury) return bad(c, "that transaction is not from this treasury");
+    r.broadcast = { hash, code: tx.code, rawLog: tx.rawLog };
+    await save(r);
+    return c.json(r.broadcast);
+  }));
 
   // ---- round 1: post-quantum signatures
   app.post("/proposals/:id/pq", (c) => locked(c.req.param("id"), async () => {
     const r = await load(c.req.param("id"));
     if (!r) return bad(c, "no such proposal", 404);
+    if (r.sealed) return postSealedSig(c, r, "pq");
+    const proposal = r.proposal!;
     if (r.finalBody) return bad(c, "enough post-quantum signatures already; the final body is fixed", 409);
     let slot: number, sig: Uint8Array;
     try {
@@ -119,14 +209,14 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     } catch (e: any) {
       return bad(c, "bad request: " + e.message);
     }
-    const t = await chain.treasury(r.proposal.treasury);
+    const t = await chain.treasury(proposal.treasury);
     if (!Number.isInteger(slot) || slot < 0 || slot >= t.memberPqKeys.length) return bad(c, "no such member");
     if (sig.length !== ML_DSA_87_SIGNATURE_SIZE) return bad(c, "not an ML-DSA-87 signature");
-    if (!verifyRound1(r.proposal, t.memberPqKeys[slot], sig)) return bad(c, "signature does not verify for this member");
+    if (!verifyRound1(proposal, t.memberPqKeys[slot], sig)) return bad(c, "signature does not verify for this member");
     r.pq[String(slot)] = toBase64(sig);
     if (Object.keys(r.pq).length >= t.threshold) {
       const sigs = new Map(Object.entries(r.pq).map(([s, b]) => [Number(s), fromBase64(b)] as const));
-      r.finalBody = toBase64(finalBodyBytes(r.proposal, t.memberPqKeys.length, sigs));
+      r.finalBody = toBase64(finalBodyBytes(proposal, t.memberPqKeys.length, sigs));
     }
     await save(r);
     return c.json({ ok: true, pq: Object.keys(r.pq).length, threshold: t.threshold, finalBody: r.finalBody ?? null });
@@ -136,6 +226,8 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
   app.post("/proposals/:id/classical", (c) => locked(c.req.param("id"), async () => {
     const r = await load(c.req.param("id"));
     if (!r) return bad(c, "no such proposal", 404);
+    if (r.sealed) return postSealedSig(c, r, "classical");
+    const proposal = r.proposal!;
     if (!r.finalBody) return bad(c, "round 1 is not finished", 409);
     let slot: number, sig: Uint8Array;
     try {
@@ -145,9 +237,9 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     } catch (e: any) {
       return bad(c, "bad request: " + e.message);
     }
-    if (!r.proposal.classicalSigners.includes(slot)) return bad(c, "this member is not in the agreed round-2 set");
-    const t = await chain.treasury(r.proposal.treasury);
-    const doc = SignDoc.encode(round2SignDoc(r.proposal, fromBase64(r.finalBody))).finish();
+    if (!proposal.classicalSigners.includes(slot)) return bad(c, "this member is not in the agreed round-2 set");
+    const t = await chain.treasury(proposal.treasury);
+    const doc = SignDoc.encode(round2SignDoc(proposal, fromBase64(r.finalBody))).finish();
     let ok = false;
     try {
       ok = await Secp256k1.verifySignature(Secp256k1Signature.fromFixedLength(sig), sha256(doc), t.memberClassicalKeys[slot]);
@@ -156,9 +248,9 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     }
     if (!ok) return bad(c, "signature does not verify for this member");
     r.classical[String(slot)] = toBase64(sig);
-    if (r.proposal.classicalSigners.every((s) => r.classical[String(s)])) {
+    if (proposal.classicalSigners.every((s) => r.classical[String(s)])) {
       const m = new Map(Object.entries(r.classical).map(([s, b]) => [Number(s), fromBase64(b)] as const));
-      r.txBytes = toBase64(assembleProposal(r.proposal, fromBase64(r.finalBody), m));
+      r.txBytes = toBase64(assembleProposal(proposal, fromBase64(r.finalBody), m));
     }
     await save(r);
     return c.json({ ok: true, classical: Object.keys(r.classical).length, ready: Boolean(r.txBytes) });
@@ -168,6 +260,7 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
   app.post("/proposals/:id/broadcast", (c) => locked(c.req.param("id"), async () => {
     const r = await load(c.req.param("id"));
     if (!r) return bad(c, "no such proposal", 404);
+    if (r.sealed) return bad(c, "sealed proposals are broadcast by a member's phone", 409);
     if (!r.txBytes) return bad(c, "not fully signed yet", 409);
     if (r.broadcast?.code === 0) return c.json(r.broadcast);
     const res = await chain.broadcast(r.txBytes);

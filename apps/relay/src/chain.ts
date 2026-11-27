@@ -2,6 +2,9 @@
 // broadcast. Server-side code is not limited by CORS. The apps do NOT go through here.
 import { fromBase64, toBase64 } from "@cosmjs/encoding";
 import { createMultisigThresholdPubkey, type MultisigThresholdPubkey } from "@cosmjs/amino";
+import { verifyRecipientCard } from "@qorechain/qoreseal";
+import { fetchKemKey } from "@qorechain/qoreseal/network";
+import { fetchPqKeyStatus } from "@qorechain/qoresign/network";
 
 export const NODE_REST = "https://api-testnet.qore.host";
 export const CHAIN_ID = "qorechain-diana";
@@ -20,6 +23,10 @@ export interface Chain {
   treasury(address: string): Promise<TreasuryOnChain>;
   /** Broadcast fully signed tx bytes (base64). Returns the node's JSON answer. */
   broadcast(txBase64: string): Promise<{ status: number; body: string }>;
+  /** "" if the QoreSeal recipient card matches the account's ML-KEM and ML-DSA keys on chain, else why not. */
+  checkCard(address: string, card: unknown): Promise<string>;
+  /** A committed tx, or null. sender = the first message's sender. */
+  txResult(hash: string): Promise<{ code: number; rawLog: string; sender: string } | null>;
 }
 
 export function liveChain(rest = NODE_REST, f: typeof fetch = fetch): Chain {
@@ -51,6 +58,24 @@ export function liveChain(rest = NODE_REST, f: typeof fetch = fetch): Chain {
         memberPqKeys: ms.multisig.public_keys.map((k: string) => fromBase64(k)),
         threshold: Number(ms.multisig.threshold),
       };
+    },
+    async checkCard(address, card) {
+      const [kem, pq] = await Promise.all([fetchKemKey({ rest, address, fetch: f }), fetchPqKeyStatus({ rest, address, fetch: f })]);
+      if (!kem.registered || !kem.publicKey) return "no ML-KEM-1024 key on chain for this address";
+      if (!pq.registered || !pq.publicKey) return "no ML-DSA-87 key on chain for this address";
+      try {
+        verifyRecipientCard({ card: card as any, chainId: CHAIN_ID, address, pqPublicKey: pq.publicKey, mlkemPublicKey: kem.publicKey });
+        return "";
+      } catch (e: any) {
+        return e.message;
+      }
+    },
+    async txResult(hash) {
+      const r = await f(`${rest}/cosmos/tx/v1beta1/txs/${hash}`);
+      if (!r.ok) return null;
+      const j: any = await r.json();
+      const m = j.tx?.body?.messages?.[0] ?? {};
+      return { code: Number(j.tx_response.code), rawLog: j.tx_response.raw_log ?? "", sender: m.from_address ?? m.sender ?? "" };
     },
     async broadcast(txBase64) {
       const r = await f(rest + "/cosmos/tx/v1beta1/txs", {

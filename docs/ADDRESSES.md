@@ -36,6 +36,9 @@ Member numbers follow the multisig's own order (sorted by address).
 | 26 Nov, h 10813803 | **Day-2 gate:** treasury calls `ArgusVault.setNote(...)` via `MsgCrossVMCall`, approved by alice + carol with 2 ML-DSA-87 signatures | `B3D282635D9F6C540AC78E2F92751C6786723BAF39CA63A0682ED32690B03444` |
 | 27 Nov, h 10827552 | First tx through argus-core's two-round **proposal flow** (`scripts/09-proposal-flow.ts`): chain decode checked, PQ by alice + carol, classical by alice + bob, final body checked. Treasury sends 0.1 QOR to alice. Fingerprint `quantum horse crowd moment` | `322D408E18365DC7661E936CC76FCCAB2C6EB9CD77DC91EDE1A2327C726E65D2` |
 | 27 Nov, h 10832701 | **Day 3 gate: first real two-device signing.** Proposal made on the live dashboard; alice signed on an Android phone (Argus Eye, QR scan), carol on a laptop browser. Both phones checked the chain's own reading and the final body, then the dashboard broadcast. MsgCrossVMCall sets the vault note to "first phone test" (read back with `cast call`). Gas 352,325 of 700,000. Fingerprint `interest juice nut path` | `B1B1E24549FCF35EC773605C8E2749542E0D83CBD3D464928AEDAFE3884EA46A` |
+| 27 Nov, h 10867124 | alice registers her ML-KEM-1024 encryption key (QoreSeal, `MsgRegisterKEMKey`, hybrid-signed from her own account) for sealed proposals (`scripts/15-register-kem-keys.ts`). Card in `cards/` | `0BCC99F8FF0FC3F037E3D0242C24CD71B8C4ADCF3BA21EA216569AD92F566A0C` |
+| 27 Nov, h 10867144 | bob registers his ML-KEM-1024 key (same script) | `FE9278FA98A27FC1ABE9204ED443C240D7BE74C60D033F0CBE45E567C8BE38B6` |
+| 27 Nov, h 10867150 | carol registers her ML-KEM-1024 key (same script) | `8BEF402DA6D88A3B19AD1BA2078067028989B4D66E37E2A1D3D757CF1D41015C` |
 
 ## Refused attempts (attack lab)
 
