@@ -1,0 +1,86 @@
+# Judges: Argus in 5 minutes
+
+Argus is a 2-of-3 post-quantum multisig treasury on QoreChain testnet. Each member approves on their phone
+with ML-DSA-87. Each phone checks what it signs against the chain's own reading of the bytes. That stops the
+trick behind the Bybit, WazirX and Radiant hacks: what signers saw was not what they signed.
+
+No wallet or sign-up is needed for anything below.
+
+## 1. Look at it live (1 minute)
+
+Open the [dashboard](https://argus-dashboard.argus-qday.workers.dev).
+
+- **Treasury:** 2 of 3 members must sign with ML-DSA-87. This is read from the chain, not from our server.
+- **Owned EVM contract:** the treasury owns an EVM contract (ArgusVault). The note on it was last set by a
+  sealed proposal, approved on a phone.
+- **Proposals:** the list at the bottom. The one marked "sealed" was encrypted to the members' keys. Open it: the
+  dashboard cannot read it, only members' phones can.
+
+## 2. Hack Replay (1 minute)
+
+Click **Safe X-Ray & Hack Replay**. Scroll down.
+
+Each card is a real attack transaction, with its bytes fetched from mainnet. The top line shows what the
+signers saw. Below it is what Argus says about the bytes they actually signed. **DO NOT SIGN for 4 of 4.**
+
+Try your own: paste the input data of any Ethereum Safe `execTransaction` into the box at the top.
+We tested this on 51 real, normal Safe transactions too (results in the [README](README.md#safe-x-ray-tested-on-real-attacks-and-on-real-normal-transactions)).
+
+## 3. See a phone's checks (2 minutes)
+
+You cannot sign (you are not a member), but you can see exactly what a member's phone checks.
+
+1. On the dashboard, make a proposal: **Vault note**, type anything, tick members 1 and 2.
+   **Untick "Seal it"** (a sealed one only opens on members' phones). Click **Create proposal**.
+2. Open [Argus Eye](https://argus-eye.argus-qday.workers.dev) on your phone (or in another tab), choose
+   **Create a new key** and set a passphrase. This makes a throwaway testnet key on your device.
+3. Scan the QR code, or paste the link under it.
+
+What you will see on the phone:
+- what the transaction does, in plain words, decoded from the bytes on the phone;
+- **"QoreChain reads these exact bytes the same way."**: the phone asked the chain to describe the same bytes
+  and compared;
+- the 4 check words. They match the dashboard's, because they come from the exact bytes;
+- a refusal: "You are not a member of this treasury." So no signature.
+
+Your proposal does nothing on chain. It needs 2 members.
+
+## 4. Check our claims yourself (1 minute, needs Node 20+ and pnpm)
+
+```
+git clone https://github.com/Maveri-Q/Argus && cd Argus
+pnpm install
+npm run verify
+```
+
+27 read-only checks against the live chain. Among them: every treasury transaction carries a
+`PQCMultisigSignature`, and **each ML-DSA-87 signature in it is verified again** from the raw bytes on chain,
+against the member keys the chain holds. The refused attacks are in no block. The vault's owner is the treasury.
+
+Also, no keys needed:
+```
+pnpm test                    # 104 TypeScript tests (multisig bytes vs QoreChain's Go code, decoder, X-Ray, sealing, relay)
+npm run attack:tamper        # a hacked dashboard swaps the recipient: 3 of 3 checks catch it
+npm run attack:hacks         # Bybit, WazirX, Radiant x2: DO NOT SIGN for 4 of 4
+```
+
+## What to look for on chain
+
+| What | Transaction |
+|---|---|
+| First PQ multisig send (2 ML-DSA-87 signatures) | [4C77110C…](https://explore.qore.network/tx/4C77110C0778FB7C77849C5186516EE035D482E0508D752740B17A49CF75E267) |
+| Treasury calls its EVM contract (cross-VM) | [B3D28263…](https://explore.qore.network/tx/B3D282635D9F6C540AC78E2F92751C6786723BAF39CA63A0682ED32690B03444) |
+| Two devices, signed on a real phone | [B1B1E245…](https://explore.qore.network/tx/B1B1E24549FCF35EC773605C8E2749542E0D83CBD3D464928AEDAFE3884EA46A) |
+| Sealed proposal (QoreSeal), sent by the phone itself | [35683B9B…](https://explore.qore.network/tx/35683B9BE1913955512369DA401E67818AA32C7378F85C3291214BAA1CECB7AE) |
+
+Refused attacks (Q-Day, below threshold, member swap) and every address: [docs/ADDRESSES.md](docs/ADDRESSES.md).
+
+## Where things are
+
+| You want | Read |
+|---|---|
+| How it works and what it uses | [README.md](README.md) |
+| What can still go wrong | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) |
+| Slither, Foundry, CBOM, advisories | [docs/AUDIT.md](docs/AUDIT.md) |
+| Every address and transaction | [docs/ADDRESSES.md](docs/ADDRESSES.md) |
+| How AI was used, and where it was wrong | [AI_USAGE.md](AI_USAGE.md) |

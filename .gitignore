@@ -14,3 +14,4 @@ contracts/forge-cache/
 contracts/cache/
 apps/relay/.data/
 apps/*/dist/
+!apps/*/.env.production

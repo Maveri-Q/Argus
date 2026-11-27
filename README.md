@@ -1,15 +1,98 @@
 # Argus
 
-A post-quantum multisig treasury on QoreChain. Every approval is signed with ML-DSA-87 by the members' phones,
-and every phone checks what it signs against the chain's own reading of the bytes.
-Built for the "Build Before Q-Day" hackathon. Testnet only (`qorechain-diana`).
+**A post-quantum multisig treasury that signers can't be tricked into signing.**
 
-Live apps: [dashboard](https://argus-dashboard.argus-qday.workers.dev) ·
+Each member approves on their own phone with ML-DSA-87. Before signing, each phone decodes the raw bytes itself and asks
+QoreChain to read the same bytes. If the two readings differ, the phone refuses. Then 2 of 3 members must agree, and
+the chain checks every post-quantum signature.
+
+Built for the "Build Before Q-Day" hackathon. Testnet only (`qorechain-diana`). Apache-2.0.
+
+**Live:** [dashboard](https://argus-dashboard.argus-qday.workers.dev) ·
 [phone signer (Argus Eye)](https://argus-eye.argus-qday.workers.dev) ·
-[Safe X-Ray](https://argus-dashboard.argus-qday.workers.dev/#/xray).
-On-chain record: [docs/ADDRESSES.md](docs/ADDRESSES.md). Threat model: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+[Safe X-Ray and Hack Replay](https://argus-dashboard.argus-qday.workers.dev/#/xray)
 
-> The full README (setup, architecture, judge route) is being written. The sections below are final.
+**Judges:** start with [JUDGES.md](JUDGES.md), a 5-minute route. **Check us:** `npm run verify` (27 of 27 PASS).
+
+| | |
+|---|---|
+| Treasury (2 of 3, ML-DSA-87) | `qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg` |
+| ArgusVault, an EVM contract the treasury owns | `0x9b5a797e9ed298f808e32912ed77516d67b238b7` |
+| Every address and transaction | [docs/ADDRESSES.md](docs/ADDRESSES.md) |
+
+## The problem
+
+The three biggest multisig thefts had one thing in common: **what the signers saw was not what they signed.**
+
+- **Bybit, Feb 2025, $1.43B.** The Safe website the signers used had been tampered with. It showed a normal
+  transfer. The signers approved a `delegatecall` that handed the wallet to the attacker.
+- **WazirX, Jul 2024, $235M.** The screen showed a normal USDT transfer. The signed data replaced the wallet's code.
+- **Radiant Capital, Oct 2024, over $53M.** Malware on three developers' laptops showed normal transactions in the
+  Safe app. The hardware wallets signed `transferOwnership` of the lending pools to the attacker.
+
+Figures from rekt.news ([Bybit](https://rekt.news/bybit-rekt), [WazirX](https://rekt.news/wazirx-rekt),
+[Radiant](https://rekt.news/radiant-capital-rekt2)). The real transactions are in [`fixtures/hacks/`](fixtures/hacks).
+
+The signers' devices could not show them what the transaction really did, so they approved what they could not
+read. And every one of those signer keys is ECDSA, which a large enough quantum computer can break.
+
+## How Argus works
+
+```
+ Dashboard (laptop)            Relay (Cloudflare)              Members' phones (Argus Eye)          QoreChain
+ holds no keys                 stores public data only         hold the keys
+ ─────────────────             ───────────────────────         ───────────────────────────          ─────────
+ 1. builds the unsigned tx ──► stores it ───────────────────► 2. decode the bytes on the phone
+    shows a QR code                                              3. ask the chain to read the  ◄────► Textual sign doc
+                                                                    same bytes; must match
+                                                                 4. show 4 check words from the
+                                                                    exact bytes; members compare
+                               ◄── ML-DSA-87 signature ─────── 5. round 1: sign with ML-DSA-87
+                               builds the final body
+                               ◄── secp256k1 signature ─────── 6. round 2: check the final body is
+                                                                    the approved one + signatures,
+                                                                    then sign it
+ 7. sends the tx ─────────────────────────────────────────────────────────────────────────────────► checks 2 of 3
+                                                                                                      ML-DSA-87 + 2 of 3
+                                                                                                      secp256k1
+```
+
+For a sealed proposal, step 7 is done by the last phone to sign, because only phones can read it.
+
+- **No trust in the dashboard or relay.** The phone works from the raw bytes and the chain's own reading.
+  A hacked dashboard can only show a different QR code, and then the words do not match
+  ([attack 1](#attack-lab-what-we-tried-to-break)).
+- **Post-quantum on chain.** The treasury has a registered member set: 3 ML-DSA-87 keys, threshold 2
+  (`MsgRegisterPQCMultisig`). Every transaction must carry a `PQCMultisigSignature` with 2 valid ML-DSA-87
+  signatures, or the chain refuses it. Holding every classical key is not enough (attack 2, code 325).
+- **Two rounds, because of how QoreChain multisig works.** Round 1: each member signs QoreChain's
+  `MultisigSignBytes` with ML-DSA-87. Round 2: the chain also needs a classical 2-of-3 signature over the final
+  body. The phone only signs round 2 if the final body is the approved body plus the multisig extension, with
+  every signature in it verified.
+- **Danger is spelled out.** Member changes, ownership transfers, upgrades, unknown messages and calls Argus
+  cannot read are flagged CRITICAL in plain words. The member must type "I understand the risk" before signing.
+- **Owns EVM contracts.** The treasury owns ArgusVault through `MsgCrossVMCall`. An admin call on the EVM side
+  needs the same 2-of-3 ML-DSA-87 approval. This is the Radiant setup, a multisig owning admin keys, made
+  quantum-safe.
+- **Sealed proposals.** Proposals can be encrypted to every member's ML-KEM-1024 key, so the relay stores only
+  scrambled data ([below](#sealed-proposals-qoreseal)).
+
+Byte formats are checked against QoreChain's own Go code: [`test-vectors/`](test-vectors) holds 19 vectors made by
+`qorechain-core`'s `x/pqc/types`, and the TypeScript must match every byte.
+
+## Attack lab: what we tried to break
+
+| # | Attack | Result | Run |
+|---|---|---|---|
+| 1 | A hacked dashboard swaps the recipient | Caught 3 of 3 ways: different words, the chain reads it differently, round 2 refuses a swapped body | `npm run attack:tamper` |
+| 2 | Q-Day: the attacker has all 3 classical keys | Refused on chain, code 325 | `npm run attack:qday` (needs member keys) |
+| 3 | Only 1 of 2 post-quantum signatures | Refused on chain, code 323 | `npm run attack:threshold` (needs member keys) |
+| 4 | Replay an old approved transaction | Refused: sequence mismatch | `npm run attack:replay` |
+| 5 | Swap a member with classical keys, then with 1 of 2 PQ signatures | Both refused (325, 323). Member set unchanged | `npm run attack:member-swap` (needs member keys) |
+| 6 | Replay the real Bybit, WazirX and Radiant transactions | DO NOT SIGN for 4 of 4 | `npm run attack:hacks` |
+
+Hashes of the refused transactions: [docs/ADDRESSES.md](docs/ADDRESSES.md#refused-attempts-attack-lab).
+`npm run verify` checks they are in no block.
 
 ## Safe X-Ray: tested on real attacks and on real normal transactions
 
@@ -82,3 +165,106 @@ Tick "Seal it" when making a proposal. It is encrypted with ML-KEM-1024 to every
 stores scrambled data. Each member's key is checked against the chain before sealing. Only the phones can read it,
 check it and sign. The last phone sends it. What sealing hides and what it does not:
 [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md#sealed-proposals-qoreseal). Check the keys: `npx tsx scripts/16-check-seal.mts`.
+
+## Proof
+
+- `npm run verify`: 27 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every
+  treasury transaction again, from the raw bytes on chain.
+- `pnpm test`: 104 TypeScript tests. `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
+- [docs/AUDIT.md](docs/AUDIT.md): Slither (0 findings), Foundry, a QoreScan CBOM, dependency advisories, a
+  self-review checklist and known limits.
+- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): what each defence stops and what it does not.
+
+## Run it yourself
+
+Needs Node 20+ and pnpm (we used 12). Windows, macOS or Linux.
+
+```
+git clone https://github.com/Maveri-Q/Argus && cd Argus
+pnpm install
+npm run verify          # read-only checks against the live testnet
+pnpm test               # unit tests and Go byte vectors
+```
+
+Run the apps locally (each in its own terminal):
+
+```
+pnpm --filter @argus/relay dev        # relay on http://localhost:8787
+pnpm --filter @argus/dashboard dev    # dashboard on http://localhost:5174
+pnpm --filter @argus/eye dev          # phone app on http://localhost:5173
+```
+
+Make your own treasury (spends testnet QOR from the [faucet](https://dashboard.qorechain.io/faucet)):
+`npm run keys` makes 3 member keys in `secrets/` (never committed), then `npm run fund`, `npm run register-keys`
+and `npm run register-set`. The scripts in [`scripts/`](scripts) are numbered in the order we ran them.
+
+Contract tests need [Foundry](https://getfoundry.sh): `npm run test:contracts`.
+
+## Repo map
+
+```
+packages/argus-core   multisig bytes, proposals, decoder, chain check, risk rules, X-Ray, sealing (the library)
+apps/eye              phone signer (React PWA). Holds the keys
+apps/dashboard        treasury view, proposals, X-Ray (React). Holds no keys
+apps/relay            stores proposals and signatures (Hono on a Cloudflare Worker + Durable Object)
+contracts             ArgusVault (Solidity, Foundry tests and invariants)
+scripts               setup, attack lab, verify, fixture fetchers
+fixtures              real hack and normal Safe transactions from mainnet, chain responses
+test-vectors          byte vectors made by QoreChain's Go code
+docs                  addresses, threat model, audit
+```
+
+## QoreChain kits used
+
+All are real dependencies in `package.json`.
+
+| Kit | What Argus uses it for |
+|---|---|
+| `@qorechain/sdk` 0.14.0 | Key derivation (classical + ML-DSA-87 from one phrase), ML-DSA-87 sign and verify, `MsgCrossVMCall` encoding, chain registry |
+| `@qorechain/pqc` 0.2.3 | ML-DSA-87 and ML-KEM-1024. Argus reaches it through `@qorechain/sdk`, `qoreseal` and `qoresign` |
+| `@qorechain/qoreseal` 0.1.0 | Sealed proposals: ML-KEM-1024 + X25519 envelopes, recipient cards, seal keys |
+| `@qorechain/qoresign` 0.1.0 | Checking members' cards against their key status on chain |
+| `@qorechain/evm` 0.14.0 | Deploying ArgusVault and the EVM window for the deployer |
+| `@qorechain/qore-cli` 0.1.1 | `npm run verify`: feature switches, members' key status, the vault owner read |
+| `@qorechain/qorescan` 0.1.0 | The CBOM in [`docs/audit/`](docs/audit) |
+
+QoreChain chain features used: PQ multisig member sets (`MsgRegisterPQCMultisig`, `PQCMultisigSignature`),
+ML-DSA-87 key registration with proof of possession, the ML-KEM key registry (`MsgRegisterKEMKey`), cross-VM calls
+(`MsgCrossVMCall`), and the textual sign-doc query the phones use as a second opinion.
+
+Reference code we read and learned from (not copied): [qorechain-core](https://github.com/qorechain/qorechain-core)
+(`x/pqc` multisig rules, which also generate our test vectors), [qorechain-sdk](https://github.com/qorechain/qorechain-sdk),
+[build-before-qday](https://github.com/qorechain/build-before-qday) workshops (QoreSeal, the two-stage audit).
+No template or scaffold was used.
+
+## Open-source credits
+
+| Library | License | Used for |
+|---|---|---|
+| [CosmJS](https://github.com/cosmos/cosmjs) (`@cosmjs/*`) | Apache-2.0 | Amino and protobuf signing types, secp256k1, encoding |
+| [cosmjs-types](https://github.com/confio/cosmjs-types) | Apache-2.0 | Cosmos SDK protobuf types |
+| [@bufbuild/protobuf](https://github.com/bufbuild/protobuf-es) | Apache-2.0 | Encoding QoreChain's multisig messages |
+| [viem](https://github.com/wevm/viem) | MIT | EVM calls, ABI decoding for the X-Ray |
+| [@noble/hashes](https://github.com/paulmillr/noble-hashes), [@scure/bip39](https://github.com/paulmillr/scure-bip39) | MIT | SHA-256; the word list for the check words |
+| [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) 5.4.0 | MIT | `Ownable2Step`, `SafeERC20` in ArgusVault |
+| [forge-std](https://github.com/foundry-rs/forge-std) | MIT / Apache-2.0 | Contract tests |
+| [Hono](https://github.com/honojs/hono) | MIT | The relay |
+| [React](https://github.com/facebook/react), [Vite](https://github.com/vitejs/vite) | MIT | The two apps |
+| [qrcode](https://github.com/soldair/node-qrcode) | MIT | QR codes on the dashboard |
+| [Vitest](https://github.com/vitest-dev/vitest), [tsx](https://github.com/privatenumber/tsx), [TypeScript](https://github.com/microsoft/TypeScript) | MIT / Apache-2.0 | Tests and scripts |
+| [solc-js](https://github.com/ethereum/solc-js) | MIT | Compiling the contract |
+| [Wrangler](https://github.com/cloudflare/workers-sdk) | MIT / Apache-2.0 | Deploying to Cloudflare |
+| [safe-deployments](https://github.com/safe-global/safe-deployments) | LGPL-3.0 | Data only: official Safe library addresses, fetched by `scripts/fetch-safe-libs.mts` |
+
+Tools used outside the code: [Foundry](https://github.com/foundry-rs/foundry),
+[Slither](https://github.com/crytic/slither) (AGPL-3.0, run separately, not bundled).
+
+## How this was built
+
+Built during the event by Maverick, with Claude Code (Anthropic) writing much of the code under his direction.
+What the AI did, what Maverick decided, and every mistake the AI made and how it was caught:
+[AI_USAGE.md](AI_USAGE.md).
+
+## License
+
+[Apache-2.0](LICENSE).
