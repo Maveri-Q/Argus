@@ -34,6 +34,7 @@ Member numbers follow the multisig's own order (sorted by address).
 | 26 Nov | deployer opens an EVM window (300 blocks, 2 txs, hybrid-signed) | `43AD1573DCB9D98425EA9BEF2FC12253DE49D79062A1EE9422AB8D0D7E56C63A` |
 | 26 Nov, EVM block 10813768 | deploy ArgusVault, owner = treasury | `0x73a7e230986fefb50d6f4feefd532f08875b09322e52cdae0a32f7ea012b2dc0` |
 | 26 Nov, h 10813803 | **Day-2 gate:** treasury calls `ArgusVault.setNote(...)` via `MsgCrossVMCall`, approved by alice + carol with 2 ML-DSA-87 signatures | `B3D282635D9F6C540AC78E2F92751C6786723BAF39CA63A0682ED32690B03444` |
+| 27 Nov, h 10827552 | First tx through argus-core's two-round **proposal flow** (`scripts/09-proposal-flow.ts`): chain decode checked, PQ by alice + carol, classical by alice + bob, final body checked. Treasury sends 0.1 QOR to alice. Fingerprint `quantum horse crowd moment` | `322D408E18365DC7661E936CC76FCCAB2C6EB9CD77DC91EDE1A2327C726E65D2` |
 
 ## Refused attempts (attack lab)
 
