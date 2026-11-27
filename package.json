@@ -9,6 +9,7 @@
   },
   "scripts": {
     "test": "pnpm -r test",
+    "test:contracts": "forge test --root contracts",
     "keys": "tsx scripts/01-make-keys.ts",
     "status": "tsx scripts/02-status.ts",
     "fund": "tsx scripts/03-fund-members.ts",

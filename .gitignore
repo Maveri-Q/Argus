@@ -9,3 +9,6 @@ _ref/
 .DS_Store
 coverage/
 contracts/out/
+contracts/forge-out/
+contracts/forge-cache/
+contracts/cache/

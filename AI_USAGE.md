@@ -84,3 +84,26 @@ This log records what the AI did, what the human decided, and where the AI was w
 
 **Where the AI was wrong or hit problems**
 - The test helper first crashed on Go's `null` for empty lists. Fixed in the test, not the library.
+
+## 27 Nov 2026: Foundry tests for ArgusVault
+
+**What Claude Code did**
+- Set up Foundry in `contracts/` (forge-std v1.10.0 vendored in `contracts/lib`, OpenZeppelin from
+  `node_modules`, same solc 0.8.28 / cancun / optimizer 200 as the deployed build).
+- 19 unit and fuzz tests: owner is the treasury from block one, the deployer has no power, every admin
+  function refuses any other caller (fuzzed), two-step ownership transfer, pause, zero address,
+  per-release limit (fuzzed), a token that returns `false` (must revert), a token that returns nothing.
+- 6 invariants over 16,384 random calls per run (treasury actions mixed with strangers trying
+  everything): the owner stays the treasury, no stranger call ever succeeds, tokens only leave by
+  releases, no release breaks pause or limit, and no tokens appear from nowhere.
+- Checked the tests can fail: removing the pause check, or making the limit off by one, fails exactly the
+  tests that should fail.
+- Wrote down a real risk as a test: `renounceOwnership` (from OpenZeppelin) still exists. If 2 of 3
+  members approve it, the vault is locked for good. The deployed vault keeps it, so the Argus risk
+  engine must flag that call loudly.
+
+**Where the AI was wrong or hit problems**
+- Typed the treasury address with the wrong letter case. Solidity refuses addresses with a bad checksum.
+- The first invariant run passed, but later seeds failed: the fuzzer used `address(0)` as a "stranger", and
+  with no pending owner `acceptOwnership` lets `address(0)` in. No one can send from `address(0)`,
+  so this was a hole in the test, not the vault. Excluded it and added a test that records the behaviour.
