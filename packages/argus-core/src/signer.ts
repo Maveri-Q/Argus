@@ -37,11 +37,16 @@ export interface RelayRecord {
 export class RelayClient {
   constructor(readonly base: string) {}
   private async req(method: string, path: string, body?: unknown) {
-    const r = await fetch(this.base.replace(/\/$/, "") + path, {
-      method,
-      headers: body ? { "content-type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    let r: Response;
+    try {
+      r = await fetch(this.base.replace(/\/$/, "") + path, {
+        method,
+        headers: body ? { "content-type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch {
+      throw new Error(`Cannot reach the relay at ${this.base}. Check your connection. An ad blocker or privacy extension may be blocking it: allow this site or try a private window.`);
+    }
     const j = (await r.json().catch(() => ({}))) as any;
     if (!r.ok) throw new Error(j.error ?? `relay: HTTP ${r.status}`);
     return j;
