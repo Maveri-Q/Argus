@@ -4,6 +4,9 @@
 // It still checks every signature against the keys registered on chain, so junk is refused early.
 // It cannot forge an approval: the chain checks the signatures again, and each phone checks the
 // final body (round 2) before it signs.
+// It does NOT pass chain requests through for the apps: phones and the dashboard talk to the chain
+// themselves over the CometBFT RPC WebSocket (see packages/argus-core/src/chain.ts), so a hacked relay
+// cannot fake the chain's answers.
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { fromBase64, toBase64, fromBech32 } from "@cosmjs/encoding";
@@ -157,26 +160,12 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     if (!r) return bad(c, "no such proposal", 404);
     if (!r.txBytes) return bad(c, "not fully signed yet", 409);
     if (r.broadcast?.code === 0) return c.json(r.broadcast);
-    const res = await chain.proxy("POST", "/cosmos/tx/v1beta1/txs", JSON.stringify({ tx_bytes: r.txBytes, mode: "BROADCAST_MODE_SYNC" }));
+    const res = await chain.broadcast(r.txBytes);
     const tr = JSON.parse(res.body).tx_response;
     if (!tr) return bad(c, "broadcast failed: " + res.body.slice(0, 300), 502);
     r.broadcast = { hash: tr.txhash, code: tr.code, rawLog: tr.raw_log };
     await save(r);
     return c.json(r.broadcast);
-  });
-
-  // ---- chain pass-through (allow-listed paths only)
-  app.get("/chain/*", async (c) => {
-    const path = c.req.path.slice("/chain".length);
-    const r = await chain.proxy("GET", path);
-    return new Response(r.body, { status: r.status, headers: { "content-type": "application/json" } });
-  });
-  app.post("/chain/*", async (c) => {
-    const path = c.req.path.slice("/chain".length);
-    const body = await c.req.text();
-    if (body.length > MAX_BODY) return bad(c, "request too large", 413);
-    const r = await chain.proxy("POST", path, body);
-    return new Response(r.body, { status: r.status, headers: { "content-type": "application/json" } });
   });
 
   app.onError((e, c) => c.json({ error: e.message }, 500));

@@ -1,5 +1,5 @@
-// The relay's only way to reach QoreChain: a fixed public node and a short list of paths.
-// Browsers cannot call the node themselves (it sends no CORS headers), so the apps go through here.
+// The relay's own, server-side reads of QoreChain (to check signatures before storing them) and its
+// broadcast. Server-side code is not limited by CORS. The apps do NOT go through here.
 import { fromBase64 } from "@cosmjs/encoding";
 import { createMultisigThresholdPubkey, type MultisigThresholdPubkey } from "@cosmjs/amino";
 
@@ -18,21 +18,8 @@ export interface TreasuryOnChain {
 
 export interface Chain {
   treasury(address: string): Promise<TreasuryOnChain>;
-  /** Raw pass-through for the apps (GET or POST JSON). Only allow-listed paths. */
-  proxy(method: "GET" | "POST", path: string, body?: string): Promise<{ status: number; body: string }>;
-}
-
-const GET_PATHS = [
-  /^\/cosmos\/auth\/v1beta1\/accounts\/qor1[0-9a-z]{38,58}$/,
-  /^\/cosmos\/bank\/v1beta1\/balances\/qor1[0-9a-z]{38,58}$/,
-  /^\/qorechain\/pqc\/v1\/multisig\/qor1[0-9a-z]{38,58}$/,
-  /^\/qorechain\/pqc\/v1\/(account|key|status)\/qor1[0-9a-z]{38,58}$/,
-  /^\/cosmos\/tx\/v1beta1\/txs\/[0-9A-F]{64}$/,
-];
-const POST_PATHS = ["/cosmos/tx/v1beta1/decode", "/cosmos/tx/v1beta1/simulate", "/cosmos/tx/v1beta1/txs"];
-
-export function isAllowed(method: string, path: string): boolean {
-  return method === "GET" ? GET_PATHS.some((r) => r.test(path)) : method === "POST" && POST_PATHS.includes(path);
+  /** Broadcast fully signed tx bytes (base64). Returns the node's JSON answer. */
+  broadcast(txBase64: string): Promise<{ status: number; body: string }>;
 }
 
 export function liveChain(rest = NODE_REST, f: typeof fetch = fetch): Chain {
@@ -65,9 +52,12 @@ export function liveChain(rest = NODE_REST, f: typeof fetch = fetch): Chain {
         threshold: Number(ms.multisig.threshold),
       };
     },
-    async proxy(method, path, body) {
-      if (!isAllowed(method, path)) return { status: 403, body: JSON.stringify({ error: "path not allowed" }) };
-      const r = await f(rest + path, method === "POST" ? { method, headers: { "content-type": "application/json" }, body } : undefined);
+    async broadcast(txBase64) {
+      const r = await f(rest + "/cosmos/tx/v1beta1/txs", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ tx_bytes: txBase64, mode: "BROADCAST_MODE_SYNC" }),
+      });
       return { status: r.status, body: await r.text() };
     },
   };

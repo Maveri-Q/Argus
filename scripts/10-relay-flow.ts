@@ -15,6 +15,7 @@ import {
 } from "../packages/argus-core/src/index.ts";
 import { createApp, type Store } from "../apps/relay/src/app.ts";
 import { liveChain } from "../apps/relay/src/chain.ts";
+import { ChainSocket, simulateTx } from "../packages/argus-core/src/chain.ts";
 import { NET, loadMembersFile, loadMember } from "./lib/env.ts";
 import { accountInfo, GAS_PRICE_UQOR } from "./lib/multisig-tx.ts";
 
@@ -99,11 +100,14 @@ for (const s of [1, 2]) {
 const ready = (await call("GET", `/proposals/${id}`)).j;
 expect("tx assembled", Boolean(ready.txBytes), ready);
 
-const sim = await call("POST", "/chain/cosmos/tx/v1beta1/simulate", { tx_bytes: ready.txBytes });
-expect("chain simulates the relay's tx", sim.status === 200, sim.j);
-console.log(`   gas used ${sim.j.gas_info?.gas_used}`);
-const blocked = await call("GET", "/chain/cosmos/staking/v1beta1/validators");
-expect("non-allow-listed chain path refused", blocked.status === 403, blocked.j);
+// simulate the way the dashboard will: straight to the chain over the RPC WebSocket
+const sock = new ChainSocket();
+const sim = await simulateTx(sock, fromBase64(ready.txBytes)).catch((e) => e as Error);
+sock.close();
+expect("chain simulates the relay's tx (direct WebSocket)", !(sim instanceof Error), sim);
+if (!(sim instanceof Error)) console.log(`   gas used ${sim.gasUsed}`);
+const gone = await app.request("/chain/cosmos/auth/v1beta1/accounts/" + treasury.address);
+expect("relay has no chain pass-through", gone.status === 404, gone.status);
 
 if (broadcast && failures === 0) {
   const b = await call("POST", `/proposals/${id}/broadcast`);
