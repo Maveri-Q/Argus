@@ -12,3 +12,4 @@ contracts/out/
 contracts/forge-out/
 contracts/forge-cache/
 contracts/cache/
+apps/relay/.data/
