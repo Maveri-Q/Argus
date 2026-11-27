@@ -44,3 +44,11 @@ node computed for the refused bytes.
 | Date (UTC) | Attack | Chain answer | Hash of refused tx |
 |---|---|---|---|
 | 26 Nov | Q-Day: all 3 classical keys, no PQ signatures (`scripts/attack-01-qday.ts`) | code 325 "PQC multisig signature required" | `E6C41EA8306AC85B9C8ABB62BEA193F19D01D54D68BFAA73D4640D78BB48676B` |
+
+## Deployed apps (Cloudflare, free plan, deployed 27 Nov 2026)
+
+| What | URL | Notes |
+|---|---|---|
+| Relay | https://argus-relay.argus-qday.workers.dev | Worker + one Durable Object. Stores only public data. CORS limited to the two apps below and localhost. |
+| Argus Eye (phone) | https://argus-eye.argus-qday.workers.dev | Static files only. Talks to the chain directly over wss://rpc-testnet.qore.host/websocket. |
+| Dashboard | https://argus-dashboard.argus-qday.workers.dev | Static files only. Holds no keys. |

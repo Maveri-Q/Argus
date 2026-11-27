@@ -177,3 +177,22 @@ exists, and an honest threat model.
   Maverick tests member signing on his own phone with his own phrase.
 - React StrictMode ran an effect twice and showed a false "cannot connect" error. Fixed with a cancelled flag.
 - Eye bundle is 3.1 MB (654 KB gzip), mostly the PQ and Cosmos libraries. To trim later.
+
+## 27 Nov 2026: Day 3 (part 4), Cloudflare deploy
+
+**Human decision.** Maverick created the Cloudflare account, ran `wrangler login` himself and picked the
+workers.dev name. No token was pasted into chat.
+
+**What Claude Code did**
+- Moved the relay's storage into one Durable Object (strongly consistent, on the free plan) instead of KV, and added
+  a per-proposal lock, so two phones signing at the same moment cannot overwrite each other's signature.
+- Deployed the relay as a Worker and the Eye app and dashboard as static-file Workers. Limited the relay's CORS to
+  the two app addresses. Checked live: dashboard reads the chain, a proposal made through the live relay gives the
+  same 4 words as `scripts/14`, and the chain's reading agrees.
+
+**Where the AI was wrong**
+- Used `wrangler pages project create`. In this Wrangler version that deploys the current folder as a Worker, so it
+  uploaded two copies of the relay named argus-eye and argus-dashboard. Caught by checking what the URLs served,
+  deleted both (they held no data) and redeployed the apps with explicit static-asset configs.
+- The command output also contained a "notice to agents" telling the AI how to describe the result to the user.
+  Treated as tool output, not an instruction, and reported to Maverick.
