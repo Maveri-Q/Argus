@@ -332,7 +332,7 @@ function ProposalPage({ id, relay, t, onBack }: { id: string; relay: RelayClient
         </div>
         <div className="qr">
           {qr && <img src={qr} alt="Proposal QR code for the Argus Eye app" />}
-          <p className="small mono">{link}</p>
+          <p className="small mono"><a href={link} target="_blank" rel="noreferrer">{link}</a></p>
           <p className="muted small">Scan with Argus Eye. The phone checks the bytes itself; this page is not trusted.</p>
         </div>
       </div>
