@@ -1,0 +1,10 @@
+// Cloudflare deploy for the relay: pnpm --filter @argus/relay deploy
+{
+  "name": "argus-relay",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "durable_objects": { "bindings": [{ "name": "RELAY", "class_name": "RelayObject" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RelayObject"] }],
+  "vars": { "ALLOWED_ORIGINS": "https://argus-eye.argus-qday.workers.dev,https://argus-dashboard.argus-qday.workers.dev,http://localhost:5173,http://localhost:5174" },
+  "observability": { "enabled": true }
+}

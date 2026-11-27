@@ -53,6 +53,15 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     return s ? (JSON.parse(s) as Record) : null;
   };
   const save = (r: Record) => store.put(`p:${r.id}`, JSON.stringify(r));
+  // One change at a time per key: two phones posting at once must not overwrite each other's signature.
+  const locks = new Map<string, Promise<unknown>>();
+  const locked = <T>(key: string, fn: () => Promise<T>): Promise<T> => {
+    const run = (locks.get(key) ?? Promise.resolve()).catch(() => {}).then(fn);
+    const tail = run.catch(() => {});
+    locks.set(key, tail);
+    tail.then(() => { if (locks.get(key) === tail) locks.delete(key); });
+    return run;
+  };
   const bad = (c: any, msg: string, status = 400) => c.json({ error: msg }, status);
   const readJson = async (c: any) => {
     const t = await c.req.text();
@@ -76,12 +85,13 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     const problems = checkProposal(p, t.pubkey, { chainId: CHAIN_ID, accountNumber: t.accountNumber, sequence: t.sequence });
     if (problems.length) return bad(c, problems.join("; "));
     const id = proposalId(p);
-    if (!(await load(id))) {
+    await locked(`t:${p.treasury}`, async () => {
+      if (await load(id)) return;
       await save({ id, proposal: p, createdAt: new Date().toISOString(), pq: {}, classical: {} });
       const listKey = `t:${p.treasury}`;
       const list: string[] = JSON.parse((await store.get(listKey)) ?? "[]");
       if (!list.includes(id)) await store.put(listKey, JSON.stringify([id, ...list].slice(0, 200)));
-    }
+    });
     return c.json({ id });
   });
 
@@ -97,7 +107,7 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
   });
 
   // ---- round 1: post-quantum signatures
-  app.post("/proposals/:id/pq", async (c) => {
+  app.post("/proposals/:id/pq", (c) => locked(c.req.param("id"), async () => {
     const r = await load(c.req.param("id"));
     if (!r) return bad(c, "no such proposal", 404);
     if (r.finalBody) return bad(c, "enough post-quantum signatures already; the final body is fixed", 409);
@@ -120,10 +130,10 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     }
     await save(r);
     return c.json({ ok: true, pq: Object.keys(r.pq).length, threshold: t.threshold, finalBody: r.finalBody ?? null });
-  });
+  }));
 
   // ---- round 2: classical signatures over the final body
-  app.post("/proposals/:id/classical", async (c) => {
+  app.post("/proposals/:id/classical", (c) => locked(c.req.param("id"), async () => {
     const r = await load(c.req.param("id"));
     if (!r) return bad(c, "no such proposal", 404);
     if (!r.finalBody) return bad(c, "round 1 is not finished", 409);
@@ -152,10 +162,10 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     }
     await save(r);
     return c.json({ ok: true, classical: Object.keys(r.classical).length, ready: Boolean(r.txBytes) });
-  });
+  }));
 
   // ---- broadcast (anyone may press it; the bytes are fully signed)
-  app.post("/proposals/:id/broadcast", async (c) => {
+  app.post("/proposals/:id/broadcast", (c) => locked(c.req.param("id"), async () => {
     const r = await load(c.req.param("id"));
     if (!r) return bad(c, "no such proposal", 404);
     if (!r.txBytes) return bad(c, "not fully signed yet", 409);
@@ -166,7 +176,7 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     r.broadcast = { hash: tr.txhash, code: tr.code, rawLog: tr.raw_log };
     await save(r);
     return c.json(r.broadcast);
-  });
+  }));
 
   app.onError((e, c) => c.json({ error: e.message }, 500));
   return app;

@@ -1,6 +1,6 @@
 // The relay's own, server-side reads of QoreChain (to check signatures before storing them) and its
 // broadcast. Server-side code is not limited by CORS. The apps do NOT go through here.
-import { fromBase64 } from "@cosmjs/encoding";
+import { fromBase64, toBase64 } from "@cosmjs/encoding";
 import { createMultisigThresholdPubkey, type MultisigThresholdPubkey } from "@cosmjs/amino";
 
 export const NODE_REST = "https://api-testnet.qore.host";
@@ -37,7 +37,7 @@ export function liveChain(rest = NODE_REST, f: typeof fetch = fetch): Chain {
         throw new Error("this account has no multisig public key on chain yet");
       const memberClassicalKeys = pk.public_keys.map((k: any) => fromBase64(k.key));
       const pubkey = createMultisigThresholdPubkey(
-        memberClassicalKeys.map((k: Uint8Array) => ({ type: "tendermint/PubKeySecp256k1", value: Buffer.from(k).toString("base64") })),
+        memberClassicalKeys.map((k: Uint8Array) => ({ type: "tendermint/PubKeySecp256k1", value: toBase64(k) })),
         Number(pk.threshold),
         true, // keep the chain's member order
       );

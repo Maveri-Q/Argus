@@ -1,0 +1,6 @@
+// Cloudflare deploy (static files only, no server code): pnpm --filter @argus/eye run deploy
+{
+  "name": "argus-eye",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+}
