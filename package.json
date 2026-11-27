@@ -24,6 +24,7 @@
     "proposal:flow": "tsx scripts/09-proposal-flow.ts",
     "relay:flow": "tsx scripts/10-relay-flow.ts",
     "textual:check": "tsx scripts/11-textual-check.ts",
+    "phone:flow": "tsx scripts/12-phone-flow.ts",
     "relay": "pnpm --filter @argus/relay dev"
   },
   "devDependencies": {
@@ -36,6 +37,7 @@
     "@cosmjs/encoding": "0.39.0",
     "@cosmjs/proto-signing": "0.39.0",
     "@cosmjs/stargate": "0.39.0",
+    "@hono/node-server": "^1.19.19",
     "@openzeppelin/contracts": "5.4.0",
     "@qorechain/evm": "0.14.0",
     "@qorechain/sdk": "0.14.0",

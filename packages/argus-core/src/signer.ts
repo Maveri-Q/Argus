@@ -1,0 +1,143 @@
+// What a signer's phone does with a proposal. The Eye app draws the screens; this file decides.
+//
+// Never sign if: the bytes don't hash to the id from the QR, the proposal doesn't fit the treasury on chain,
+// this member's key isn't the one registered, the chain reads the bytes differently, or a CRITICAL risk wasn't
+// confirmed by typing the phrase. Every check reads the chain directly (ChainSocket), not through the relay.
+import { fromBase64, toBase64, toHex } from "@cosmjs/encoding";
+import { pubkeyToAddress, encodeSecp256k1Pubkey } from "@cosmjs/amino";
+import { DirectSecp256k1Wallet } from "@cosmjs/proto-signing";
+import { ChainSocket, fetchAccount, fetchMemberSet, type ChainMemberSet } from "./chain.ts";
+import { checkProposal, proposalId, proposalFingerprint, signRound1, checkFinalBody, round2SignDoc, type Proposal } from "./proposal.ts";
+import { summaryFromBytes, describeIntent, type TxSummary, formatCoin } from "./decode.ts";
+import { assessRisk, hasCritical, type Flag } from "./risk.ts";
+import { checkWithChain, type Screen } from "./textual.ts";
+import type { Fingerprint } from "./fingerprint.ts";
+
+export const CRITICAL_PHRASE = "I understand the risk";
+
+export interface MemberKeys {
+  address: string;
+  classicalPublicKey: Uint8Array;
+  classicalPrivateKey: Uint8Array;
+  pqPublicKey: Uint8Array;
+  pqSecretKey: Uint8Array;
+}
+
+export interface RelayRecord {
+  id: string;
+  proposal: Proposal;
+  createdAt: string;
+  pq: Record<string, string>;
+  finalBody?: string;
+  classical: Record<string, string>;
+  txBytes?: string;
+  broadcast?: { hash: string; code: number; rawLog?: string };
+}
+
+export class RelayClient {
+  constructor(readonly base: string) {}
+  private async req(method: string, path: string, body?: unknown) {
+    const r = await fetch(this.base.replace(/\/$/, "") + path, {
+      method,
+      headers: body ? { "content-type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const j = (await r.json().catch(() => ({}))) as any;
+    if (!r.ok) throw new Error(j.error ?? `relay: HTTP ${r.status}`);
+    return j;
+  }
+  get = (id: string): Promise<RelayRecord> => this.req("GET", `/proposals/${id}`);
+  list = (treasury: string): Promise<any[]> => this.req("GET", `/treasuries/${treasury}/proposals`);
+  create = (proposal: Proposal): Promise<{ id: string }> => this.req("POST", "/proposals", { proposal });
+  postPq = (id: string, slot: number, sig: Uint8Array) => this.req("POST", `/proposals/${id}/pq`, { slot, signature: toBase64(sig) });
+  postClassical = (id: string, slot: number, sig: Uint8Array) => this.req("POST", `/proposals/${id}/classical`, { slot, signature: toBase64(sig) });
+  broadcast = (id: string) => this.req("POST", `/proposals/${id}/broadcast`);
+}
+
+export interface Review {
+  ok: boolean; // false = the phone must not sign
+  refusals: string[]; // why not, in plain words
+  proposal: Proposal;
+  record: RelayRecord;
+  slot: number; // this member's position in the treasury
+  memberSet: ChainMemberSet;
+  summary: TxSummary;
+  english: string[];
+  fee: string;
+  flags: Flag[];
+  critical: boolean;
+  chainLines: Screen[];
+  chainAgrees: boolean;
+  fingerprint: Fingerprint;
+  alreadySignedRound1: boolean;
+  inRound2Set: boolean;
+}
+
+/** Run every check. Never throws for a bad proposal: it returns ok=false with the reasons. */
+export async function reviewProposal(opts: { id: string; relay: RelayClient; chain: ChainSocket; chainId: string; me: MemberKeys }): Promise<Review> {
+  const refusals: string[] = [];
+  const record = await opts.relay.get(opts.id);
+  const p = record.proposal;
+  if (proposalId(p) !== opts.id) refusals.push("These bytes do not match the code you scanned. Someone changed them.");
+
+  const acc = await fetchAccount(opts.chain, p.treasury);
+  const ms = await fetchMemberSet(opts.chain, p.treasury);
+  if (!acc.multisig) refusals.push("The treasury has no multisig key on chain yet.");
+  if (!ms) refusals.push("The treasury has no post-quantum member set on chain.");
+  if (acc.multisig) {
+    for (const prob of checkProposal(p, acc.multisig, { chainId: opts.chainId, accountNumber: acc.accountNumber, sequence: acc.sequence })) refusals.push(prob);
+  }
+  const memberAddrs = acc.memberClassicalKeys.map((k) => pubkeyToAddress(encodeSecp256k1Pubkey(k), "qor"));
+  const slot = memberAddrs.indexOf(opts.me.address);
+  if (slot < 0) refusals.push("You are not a member of this treasury.");
+  else if (ms && toHex(ms.publicKeys[slot] ?? new Uint8Array()) !== toHex(opts.me.pqPublicKey))
+    refusals.push("Your post-quantum key is not the one registered for you on chain.");
+
+  const body = fromBase64(p.bodyBytes), auth = fromBase64(p.authInfoBytes);
+  const summary = summaryFromBytes(body, auth);
+  const flags = assessRisk(summary, p.treasury);
+  const chain = await checkWithChain(opts.chain, opts.chainId, body, auth);
+  if (!chain.ok) refusals.push("The chain reads this transaction differently: " + chain.problems.slice(0, 3).join("; "));
+
+  return {
+    ok: refusals.length === 0,
+    refusals,
+    proposal: p,
+    record,
+    slot,
+    memberSet: ms ?? { threshold: 0, algorithmId: 0, publicKeys: [], members: [], version: "0" },
+    summary,
+    english: summary.messages.map(describeIntent),
+    fee: `${summary.fee.amount.map(formatCoin).join(" + ") || "0 QOR"} (gas ${summary.fee.gasLimit})`,
+    flags,
+    critical: hasCritical(flags),
+    chainLines: chain.chain,
+    chainAgrees: chain.ok,
+    fingerprint: proposalFingerprint(p),
+    alreadySignedRound1: slot >= 0 && Boolean(record.pq[String(slot)]),
+    inRound2Set: p.classicalSigners.includes(slot),
+  };
+}
+
+/** Round 1. Refuses unless the review passed and any CRITICAL flag was confirmed with the phrase. */
+export async function approveRound1(r: Review, me: MemberKeys, relay: RelayClient, typedPhrase = "") {
+  if (!r.ok) throw new Error("Refusing to sign: " + r.refusals.join(" "));
+  if (r.critical && typedPhrase.trim() !== CRITICAL_PHRASE) throw new Error(`Type "${CRITICAL_PHRASE}" to sign a CRITICAL transaction.`);
+  const sig = signRound1(r.proposal, me.pqSecretKey);
+  return relay.postPq(r.record.id, r.slot, sig);
+}
+
+/** Round 2, if this member is in the agreed set and round 1 is complete. Checks the final body first. */
+export async function approveRound2(r: Review, me: MemberKeys, relay: RelayClient): Promise<{ done: boolean; why?: string }> {
+  if (!r.inRound2Set) return { done: false, why: "You are not in the round-2 set for this proposal." };
+  const rec = await relay.get(r.record.id);
+  if (!rec.finalBody) return { done: false, why: "Waiting for enough post-quantum signatures." };
+  if (rec.classical[String(r.slot)]) return { done: true };
+  const fb = fromBase64(rec.finalBody);
+  const probs = checkFinalBody(r.proposal, fb, r.memberSet.publicKeys, r.memberSet.threshold);
+  if (probs.length) throw new Error("Refusing round 2: " + probs.join("; "));
+  const wallet = await DirectSecp256k1Wallet.fromKey(me.classicalPrivateKey, "qor");
+  const { signature } = await wallet.signDirect(me.address, round2SignDoc(r.proposal, fb));
+  await relay.postClassical(r.record.id, r.slot, fromBase64(signature.signature));
+  return { done: true };
+}

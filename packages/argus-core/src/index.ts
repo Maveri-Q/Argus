@@ -5,3 +5,6 @@ export * from "./fingerprint.ts";
 export * from "./risk.ts";
 export * from "./proposal.ts";
 export { PQCMultisigSignature, MsgRegisterPQCMultisig } from "./proto/multisig.ts";
+export * from "./chain.ts";
+export * from "./textual.ts";
+export * from "./signer.ts";
