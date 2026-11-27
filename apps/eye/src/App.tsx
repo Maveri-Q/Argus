@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ChainSocket, RelayClient, reviewProposal, approveRound1, approveRound2, CRITICAL_PHRASE,
+  ChainSocket, DEFAULT_RPC_WS, RelayClient, reviewProposal, approveRound1, approveRound2, CRITICAL_PHRASE,
   type MemberKeys, type Review,
 } from "@argus/core";
 import { loadVault, saveVault, unlockVault, wipeVault } from "./vault.ts";
@@ -395,6 +395,24 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
 
 function SettingsView({ settings, onSave, onBack }: { settings: Settings; onSave: (s: Settings) => void; onBack: () => void }) {
   const [s, setS] = useState(settings);
+  const [nodeCheck, setNodeCheck] = useState<{ ok: boolean; text: string } | null>(null);
+  const testNode = async (url: string) => {
+    setNodeCheck({ ok: true, text: "Checking…" });
+    if (!/^wss?:\/\//.test(url)) return setNodeCheck({ ok: false, text: "The address must start with wss:// (or ws:// on your own network)." });
+    const c = new ChainSocket(url, 10000);
+    try {
+      const st = await c.call("status", {});
+      const net = st?.node_info?.network;
+      const h = st?.sync_info?.latest_block_height;
+      if (net !== CHAIN_ID) return setNodeCheck({ ok: false, text: `This node is on "${net ?? "unknown"}", not ${CHAIN_ID}. Argus will not use it.` });
+      if (st?.sync_info?.catching_up) return setNodeCheck({ ok: false, text: `This node is still catching up (block ${h}). Try again later.` });
+      setNodeCheck({ ok: true, text: `Works. ${CHAIN_ID}, block ${h}.` });
+    } catch (e: any) {
+      setNodeCheck({ ok: false, text: `Could not reach this node: ${e?.message || "no answer"}. Check the address. It must accept connections from a browser.` });
+    } finally {
+      c.close();
+    }
+  };
   return (
     <section>
       <h1>Settings</h1>
@@ -405,8 +423,11 @@ function SettingsView({ settings, onSave, onBack }: { settings: Settings; onSave
         <input value={s.treasury} onChange={(e) => setS({ ...s, treasury: e.target.value.trim() })} autoCapitalize="none" />
       </label>
       <label>QoreChain node (RPC WebSocket)
-        <input value={s.node} onChange={(e) => setS({ ...s, node: e.target.value })} autoCapitalize="none" />
+        <input value={s.node} onChange={(e) => { setS({ ...s, node: e.target.value.trim() }); setNodeCheck(null); }} autoCapitalize="none" />
       </label>
+      <button className="secondary" onClick={() => testNode(s.node)}>Test this node</button>
+      {!isDefaultNode(s) && <button className="secondary" onClick={() => { setS({ ...s, node: DEFAULT_RPC_WS }); setNodeCheck(null); }}>Use the default node</button>}
+      {nodeCheck && <p className={nodeCheck.ok ? "good" : "bad"}>{nodeCheck.text}</p>}
       <p className="muted small">The phone checks every proposal with this node directly. Use your own node if you run one. It must be a CometBFT RPC WebSocket, for example wss://your-node/websocket.</p>
       <button onClick={() => onSave(s)}>Save</button>
       <button className="secondary" onClick={onBack}>Back</button>
