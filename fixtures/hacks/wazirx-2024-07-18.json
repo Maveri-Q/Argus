@@ -3,7 +3,8 @@
   "name": "WazirX",
   "chain": "ethereum",
   "hash": "0x48164d3adbab78c2cb9876f6e17f88e321097fcd14cadd57556866e4ef3e185d",
-  "lossUsd": "about 230 million",
+  "loss": "$235 million",
+  "lossSource": "https://rekt.news/wazirx-rekt",
   "shown": "Signers saw what looked like a normal USDT transfer in the custody provider's interface (rekt.news, Halborn).",
   "sources": [
     "https://rekt.news/wazirx-rekt",

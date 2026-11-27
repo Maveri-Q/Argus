@@ -3,7 +3,8 @@
   "name": "Radiant Capital (Arbitrum)",
   "chain": "arbitrum",
   "hash": "0x7856552db409fe51e17339ab1e0e1ce9c85d68bf0f4de4c110fc4e372ea02fb1",
-  "lossUsd": "about 50 million (all chains)",
+  "loss": "over $53 million (all chains)",
+  "lossSource": "https://rekt.news/radiant-capital-rekt2",
   "shown": "Malware showed normal transaction data in the Safe front end while hardware wallets signed the malicious transaction (Halborn).",
   "sources": [
     "https://rekt.news/radiant-capital-rekt2",

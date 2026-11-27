@@ -1,0 +1,115 @@
+// Safe X-Ray + Hack Replay. Paste any Ethereum Safe transaction and see what it really does.
+// The replay cards use the real attack transactions, with bytes fetched from mainnet (fixtures/hacks).
+import { useState } from "react";
+import { xraySafeTx, safeTxFromCalldata, type SafeTx, type XRay } from "@argus/core";
+import bybit from "../../../fixtures/hacks/bybit-2025-02-21.json";
+import wazirx from "../../../fixtures/hacks/wazirx-2024-07-18.json";
+import radiantArb from "../../../fixtures/hacks/radiant-2024-10-16-arbitrum.json";
+import radiantBsc from "../../../fixtures/hacks/radiant-2024-10-16-bsc.json";
+
+const HACKS = [bybit, wazirx, radiantArb, radiantBsc] as const;
+const EXPLORERS: Record<string, string> = { ethereum: "https://etherscan.io", arbitrum: "https://arbiscan.io", bsc: "https://bscscan.com" };
+
+function Result({ x }: { x: XRay }) {
+  const cls = x.verdict === "DO NOT SIGN" ? "bad" : x.verdict === "CHECK CAREFULLY" ? "warn" : "good";
+  return (
+    <>
+      <p className={cls}><strong>Argus: {x.verdict}</strong></p>
+      <ul>{x.english.map((e, i) => <li key={i} className="mono">{e}</li>)}</ul>
+      {x.flags.map((f, i) => (
+        <p key={i} className={f.level === "CRITICAL" ? "bad" : "warn"}><strong>{f.level}: {f.title}.</strong> {f.why}</p>
+      ))}
+    </>
+  );
+}
+
+function HackCard({ h }: { h: (typeof HACKS)[number] }) {
+  const ex = EXPLORERS[h.chain];
+  return (
+    <section>
+      <h3>{h.name} <span className="muted">· {h.tx.time.slice(0, 10)} · lost {h.loss} (<a href={h.lossSource} target="_blank" rel="noreferrer">rekt.news</a>)</span></h3>
+      <p><strong>What the signers saw:</strong> {h.shown}</p>
+      {h.safeTransactions.map((t, i) => (
+        <div key={i}>
+          <p className="muted small">What they actually signed (Safe <span className="mono">{t.safe}</span>):</p>
+          <Result x={xraySafeTx(t)} />
+        </div>
+      ))}
+      <p className="small">
+        <a href={`${ex}/tx/${h.hash}`} target="_blank" rel="noreferrer">Transaction on {h.chain}</a>
+        {h.sources.filter((s) => !s.startsWith(ex)).map((s) => <span key={s}> · <a href={s} target="_blank" rel="noreferrer">{new URL(s).hostname}</a></span>)}
+      </p>
+    </section>
+  );
+}
+
+export function XRayPage() {
+  const [mode, setMode] = useState<"calldata" | "fields">("calldata");
+  const [calldata, setCalldata] = useState("");
+  const [f, setF] = useState({ to: "", value: "0", data: "0x", operation: "0" });
+  const [safe, setSafe] = useState("");
+  const [book, setBook] = useState("");
+  const [x, setX] = useState<XRay | null>(null);
+  const [err, setErr] = useState("");
+
+  const run = () => {
+    setErr("");
+    setX(null);
+    try {
+      const addr = (s: string) => /^0x[0-9a-fA-F]{40}$/.test(s.trim());
+      if (safe && !addr(safe)) throw new Error("The Safe address must be 0x followed by 40 hex characters.");
+      let tx: SafeTx;
+      if (mode === "calldata") {
+        if (!calldata.trim().startsWith("0x6a761202")) throw new Error("Paste the input data of an execTransaction call. It starts with 0x6a761202.");
+        tx = safeTxFromCalldata(calldata, safe || undefined);
+      } else {
+        if (!addr(f.to)) throw new Error("To must be an address: 0x followed by 40 hex characters.");
+        if (!/^\d+$/.test(f.value)) throw new Error("Value is a whole number of wei.");
+        if (!/^0x([0-9a-fA-F]{2})*$/.test(f.data.trim())) throw new Error("Data must be hex starting with 0x.");
+        tx = { safe: safe || undefined, to: f.to.trim(), value: f.value, data: f.data.trim(), operation: Number(f.operation) };
+      }
+      const addressBook = book.split(/[\s,]+/).filter(addr);
+      setX(xraySafeTx(tx, addressBook));
+    } catch (e: any) {
+      setErr(e.shortMessage ?? e.message);
+    }
+  };
+
+  return (
+    <>
+      <section>
+        <h2>Safe X-Ray</h2>
+        <p>Paste an Ethereum Safe transaction. Argus reads the real bytes, not what a website says they are. The rules are fixed code, the same ones the Argus phone uses.</p>
+        <div className="tabs">
+          <button className={mode === "calldata" ? "" : "secondary"} onClick={() => setMode("calldata")}>execTransaction input data</button>
+          <button className={mode === "fields" ? "" : "secondary"} onClick={() => setMode("fields")}>Safe transaction fields</button>
+        </div>
+        {mode === "calldata" ? (
+          <label>Input data (from Etherscan, "Input Data", view as original)<textarea rows={5} value={calldata} onChange={(e) => setCalldata(e.target.value)} placeholder="0x6a761202…" spellCheck={false} /></label>
+        ) : (
+          <>
+            <label>To<input value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} placeholder="0x…" /></label>
+            <label>Value (wei)<input value={f.value} onChange={(e) => setF({ ...f, value: e.target.value.trim() })} /></label>
+            <label>Data<textarea rows={3} value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} spellCheck={false} /></label>
+            <label>Operation
+              <select value={f.operation} onChange={(e) => setF({ ...f, operation: e.target.value })}>
+                <option value="0">0 = call</option>
+                <option value="1">1 = delegatecall</option>
+              </select>
+            </label>
+          </>
+        )}
+        <label>Safe address (optional)<input value={safe} onChange={(e) => setSafe(e.target.value.trim())} placeholder="0x…" /></label>
+        <label>Address book (optional: addresses you already trust, separated by spaces or commas)<textarea rows={2} value={book} onChange={(e) => setBook(e.target.value)} spellCheck={false} /></label>
+        <button onClick={run}>X-Ray it</button>
+        {err && <p className="bad">{err}</p>}
+        {x && <Result x={x} />}
+      </section>
+
+      <h2>Hack Replay</h2>
+      <p>The real transactions behind three of the biggest multisig hacks. Each time, the signers' screens showed something harmless. Here is what Argus says about the bytes they actually signed.</p>
+      <p className="good"><strong>Argus says DO NOT SIGN for {HACKS.filter((h) => h.safeTransactions.every((t) => xraySafeTx(t).verdict === "DO NOT SIGN")).length} of {HACKS.length} real attack transactions.</strong></p>
+      {HACKS.map((h) => <HackCard key={h.id} h={h} />)}
+    </>
+  );
+}

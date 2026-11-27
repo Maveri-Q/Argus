@@ -3,7 +3,8 @@
   "name": "Radiant Capital (BSC)",
   "chain": "bsc",
   "hash": "0xd97b93f633aee356d992b49193e60a571b8c466bf46aaf072368f975dc11841c",
-  "lossUsd": "about 50 million (all chains)",
+  "loss": "over $53 million (all chains)",
+  "lossSource": "https://rekt.news/radiant-capital-rekt2",
   "shown": "Same method as on Arbitrum (Halborn).",
   "sources": [
     "https://rekt.news/radiant-capital-rekt2",

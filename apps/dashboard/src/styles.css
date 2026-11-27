@@ -26,3 +26,8 @@ tr.click { cursor: pointer; } tr.click:hover { background: color-mix(in srgb, va
 @media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
 .qr img { width: 100%; max-width: 320px; background: #fff; padding: 8px; border-radius: 6px; }
 .fingerprint { font-size: 24px; font-weight: 600; letter-spacing: .02em; margin: 4px 0; }
+nav { display: flex; gap: 14px; margin-left: auto; }
+nav a { text-decoration: none; padding-bottom: 2px; }
+nav a.active { border-bottom: 2px solid var(--accent); }
+textarea, select { display: block; width: 100%; padding: 8px; font: 13px ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+select { font: inherit; }

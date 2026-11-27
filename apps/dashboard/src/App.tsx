@@ -3,6 +3,7 @@
 // EVM RPC for the vault), so it does not trust the relay for any number it shows.
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
+import { XRayPage } from "./XRay.tsx";
 import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
 import { fromBase64, toHex, fromBech32, fromHex } from "@cosmjs/encoding";
 import { pubkeyToAddress, encodeSecp256k1Pubkey } from "@cosmjs/amino";
@@ -60,6 +61,7 @@ export function App() {
   const [t, setT] = useState<Treasury | null>(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState<string | null>(location.hash.match(/#\/p\/([0-9a-f]{64})/)?.[1] ?? null);
+  const [xray, setXray] = useState(location.hash === "#/xray");
   const [tick, setTick] = useState(0);
   const relay = useMemo(() => new RelayClient(RELAY), []);
 
@@ -68,7 +70,10 @@ export function App() {
     loadTreasury(treasuryAddr).then(setT, (e) => setErr(e.message));
   }, [treasuryAddr, tick]);
   useEffect(() => {
-    const f = () => setOpen(location.hash.match(/#\/p\/([0-9a-f]{64})/)?.[1] ?? null);
+    const f = () => {
+      setOpen(location.hash.match(/#\/p\/([0-9a-f]{64})/)?.[1] ?? null);
+      setXray(location.hash === "#/xray");
+    };
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
   }, []);
@@ -79,7 +84,12 @@ export function App() {
       <header>
         <strong>Argus</strong>
         <span className="muted">post-quantum treasury · testnet {CHAIN_ID}</span>
+        <nav>
+          <a href="#/" className={xray ? "" : "active"}>Treasury</a>
+          <a href="#/xray" className={xray ? "active" : ""}>Safe X-Ray &amp; Hack Replay</a>
+        </nav>
       </header>
+      {xray ? <XRayPage /> : <>
       <label className="inline">Treasury <input value={treasuryAddr} onChange={(e) => setTreasuryAddr(e.target.value.trim())} /></label>
       {err && <p className="bad">{err}</p>}
       {open ? (
@@ -94,6 +104,7 @@ export function App() {
           </>
         )
       )}
+      </>}
     </main>
   );
 }
