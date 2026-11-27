@@ -13,6 +13,7 @@ import { BaseAccount } from "cosmjs-types/cosmos/auth/v1beta1/auth";
 import { LegacyAminoPubKey } from "cosmjs-types/cosmos/crypto/multisig/keys";
 import { PubKey as Secp256k1PubKey } from "cosmjs-types/cosmos/crypto/secp256k1/keys";
 import { SimulateRequest, SimulateResponse } from "cosmjs-types/cosmos/tx/v1beta1/service";
+import { QueryAllBalancesRequest, QueryAllBalancesResponse } from "cosmjs-types/cosmos/bank/v1beta1/query";
 import { QueryMultisigRequest, QueryMultisigResponse } from "./proto/multisig.ts";
 
 export const DEFAULT_RPC_WS = "wss://rpc-testnet.qore.host/websocket";
@@ -145,6 +146,11 @@ export async function fetchMemberSet(c: ChainSocket, address: string): Promise<C
     members: r.multisig.members,
     version: r.multisig.version,
   };
+}
+
+export async function fetchBalances(c: ChainSocket, address: string): Promise<{ denom: string; amount: string }[]> {
+  const v = await c.query("/cosmos.bank.v1beta1.Query/AllBalances", QueryAllBalancesRequest.encode({ address, resolveDenom: false }).finish());
+  return QueryAllBalancesResponse.decode(v).balances.map((b) => ({ denom: b.denom, amount: b.amount }));
 }
 
 export async function simulateTx(c: ChainSocket, txBytes: Uint8Array): Promise<{ gasUsed: bigint }> {

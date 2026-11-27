@@ -25,6 +25,7 @@ import {
   directSignDocBytes,
   assembleMultisigTx,
   MULTISIG_SIG_TYPE_URL,
+  multisigDirectAuthInfo,
   ALGORITHM_ML_DSA_87,
 } from "./multisig.ts";
 import { PQCMultisigSignature } from "./proto/multisig.ts";
@@ -172,3 +173,39 @@ export function assembleProposal(p: Proposal, finalBody: Uint8Array, classicalSi
 }
 
 export const encodeProposalBytes = (b: Uint8Array) => toBase64(b);
+
+/** Observed minimum on diana: 0.15 uqor per unit of gas. */
+export const GAS_PRICE_UQOR = 0.15;
+
+/**
+ * Build a proposal from the treasury's on-chain account. Gas cannot be simulated before the members sign
+ * (the chain refuses an unsigned multisig tx), so callers pass a limit with headroom; unused gas is not refunded,
+ * but on testnet the difference is a few hundredths of a QOR.
+ */
+export function buildProposal(o: {
+  chainId: string;
+  treasury: string;
+  multisig: MultisigThresholdPubkey;
+  accountNumber: bigint;
+  sequence: bigint;
+  messages: { typeUrl: string; value: Uint8Array }[];
+  memo?: string;
+  gas: bigint;
+  classicalSigners: number[];
+  title?: string;
+}): Proposal {
+  const fee = { amount: [{ denom: "uqor", amount: String(Math.ceil(Number(o.gas) * GAS_PRICE_UQOR)) }], gasLimit: o.gas, payer: "", granter: "" };
+  const body = TxBody.encode(TxBody.fromPartial({ messages: o.messages, memo: o.memo ?? "" })).finish();
+  const set = [...o.classicalSigners].sort((a, b) => a - b);
+  return {
+    v: 1,
+    chainId: o.chainId,
+    treasury: o.treasury,
+    accountNumber: o.accountNumber.toString(),
+    sequence: o.sequence.toString(),
+    bodyBytes: toBase64(body),
+    authInfoBytes: toBase64(AuthInfo.encode(multisigDirectAuthInfo(o.multisig, set, o.sequence, fee)).finish()),
+    classicalSigners: set,
+    title: o.title,
+  };
+}
