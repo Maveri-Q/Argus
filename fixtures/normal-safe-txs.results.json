@@ -2,8 +2,8 @@
   "generatedBy": "scripts/xray-false-alarms.mts",
   "total": 51,
   "verdicts": {
-    "CHECK CAREFULLY": 44,
-    "DO NOT SIGN": 7
+    "CHECK CAREFULLY": 45,
+    "DO NOT SIGN": 6
   },
   "kinds": {
     "MultiSend batch": 24,
@@ -14,6 +14,13 @@
     "delegatecall: other contract": 1,
     "owner/threshold change": 4,
     "owner/threshold change (in a batch)": 2
+  },
+  "withFullTeamList": {
+    "verdicts": {
+      "CHECK CAREFULLY": 30,
+      "LOOKS ROUTINE": 21
+    },
+    "hacksStillStopped": "4 of 4"
   },
   "rows": [
     {
@@ -639,11 +646,9 @@
       "source": "https://etherscan.io/tx/0x0f5448a62552db4dec826a29358994e0839db6438c1cd786e7b428dee5a05a30",
       "how": "recent",
       "kind": "delegatecall: other contract",
-      "verdict": "DO NOT SIGN",
+      "verdict": "CHECK CAREFULLY",
       "flags": [
-        "CRITICAL Delegatecall",
-        "HIGH Unknown function",
-        "MEDIUM Contract not in address book",
+        "HIGH Delegatecall into DeFi Saver RecipeExecutor",
         "HIGH Gas refund set"
       ]
     },

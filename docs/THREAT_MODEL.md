@@ -164,3 +164,19 @@ What it does not stop: a proposer who means to pay the wrong person (the intent 
 other members must still agree), and a hacked proposer phone that writes a matching intent for a bad transaction.
 The other members' phones still show the sentence, so they must read it. Labels and reasons are the proposer's own
 words and are shown as such.
+
+## Trusted lists (Safe X-Ray)
+
+Two lists make the X-Ray quieter on normal transactions. Neither can make an attack look safe.
+
+- **Built-in list** (`packages/argus-core/src/trusted.ts`). Each entry is checked by hand against the project's own
+  published address list and Etherscan's verified source, with the date. Only the listed function is accepted.
+  A delegatecall into one is CHECK CAREFULLY, never routine, because its code still runs as the Safe. Risk: the
+  project behind it is hacked or upgrades its contract. Old versions are not accepted, and a new one must be added
+  by hand after checking.
+- **The team's own list.** Saved in the browser that runs the X-Ray. A hacked browser can edit it, so it is only
+  allowed to soften things a person can check by voice: the "not on your trusted list" notes, and adding or
+  swapping in an owner who is on the list (DO NOT SIGN becomes CHECK CAREFULLY). It never softens a delegatecall
+  into an unknown contract, a threshold change, removing an owner, or any other admin call.
+- Tested: `packages/argus-core/test/trusted.test.ts`. The 4 real hacks stay DO NOT SIGN even when every address in
+  them is on the list.

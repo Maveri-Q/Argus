@@ -56,7 +56,7 @@ describe("safe x-ray rules", () => {
   it("unknown payee: check carefully", () => {
     const x = xraySafeTx(base, [USDT]);
     expect(x.verdict).toBe("CHECK CAREFULLY");
-    expect(x.flags.map((f) => f.title)).toContain("Recipient not in address book");
+    expect(x.flags.map((f) => f.title)).toContain("Recipient not on your trusted list");
   });
   it("unlimited approve is HIGH: check carefully, not stop", () => {
     const d = "0x095ea7b3" + PAYEE.slice(2).padStart(64, "0") + "f".repeat(64);
@@ -69,7 +69,7 @@ describe("safe x-ray rules", () => {
     const d = "0xe318b52b" + [PAYEE, PAYEE, PAYEE].map((a) => a.slice(2).padStart(64, "0")).join("");
     expect(xraySafeTx({ safe: SAFE, to: SAFE, value: "0", data: d, operation: 0 }).flags.map((f) => f.title)).toContain("Admin call: swapOwner");
   });
-  it("delegatecall to any non-Safe contract is DO NOT SIGN, even one in the address book", () => {
+  it("delegatecall to any non-Safe contract is DO NOT SIGN, even one on the trusted list", () => {
     const LIB = "0x3333333333333333333333333333333333333333";
     expect(xraySafeTx({ to: LIB, value: "0", data: "0x", operation: 1 }, [LIB]).verdict).toBe("DO NOT SIGN");
     expect(xraySafeTx({ to: LIB, value: "0", data: "0x", operation: 1 }).verdict).toBe("DO NOT SIGN");

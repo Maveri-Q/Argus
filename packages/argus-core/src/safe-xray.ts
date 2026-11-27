@@ -5,6 +5,7 @@ import { decodeFunctionData, parseAbi, type Hex } from "viem";
 import { decodeCalldata } from "./decode.ts";
 import { CRITICAL_CALLS, MAX_UINT, UNLIMITED_WHY, type Flag } from "./risk.ts";
 import { SAFE_LIBS } from "./safe-libs.ts";
+import { KNOWN_AUTOMATION } from "./trusted.ts";
 
 export interface SafeTx {
   safe?: string; // the Safe's own address, if known
@@ -123,6 +124,15 @@ export function xraySafeTx(tx: SafeTx, addressBook: string[] = [], depth = 0): X
   const english: string[] = [];
 
   const what = !data ? "no call data" : call ? `${call.functionName}(${call.args.join(", ")})` : `an unknown function (selector 0x${data.slice(0, 8)})`;
+  const auto = KNOWN_AUTOMATION[to];
+  const autoFn = auto && data ? auto.selectors["0x" + data.slice(0, 8)] : undefined;
+  if (tx.operation === 1 && auto && autoFn) {
+    english.push(`DELEGATECALL into ${auto.name} v${auto.version} (a known automation contract), function ${autoFn.split("(")[0]}. Its code runs as the Safe.`);
+    flags.push({ level: "HIGH", message: -1, title: `Delegatecall into ${auto.name}`, why: `This address is ${auto.name} v${auto.version}, checked against ${auto.sources[0]} on ${auto.checked}. Its code still runs as the Safe, and Argus does not read what it was told to do. Check the steps in the ${auto.app} app before signing.` });
+    if (BigInt(tx.gasPrice || "0") > 0n || (tx.gasToken && tx.gasToken.toLowerCase() !== ZERO.toLowerCase()) || (tx.refundReceiver && tx.refundReceiver.toLowerCase() !== ZERO.toLowerCase()))
+      flags.push({ level: "HIGH", message: -1, title: "Gas refund set", why: "The Safe will pay a refund to someone after running this. This can be used to drain it." });
+    return { english, call, flags, verdict: verdictOf(flags) };
+  }
   if (tx.operation === 1) {
     english.push(`DELEGATECALL into ${to}. Its code runs as the Safe itself, with ${what}.`);
     // Always CRITICAL, even for address-book contracts: "a contract I pay" is not "code I let run as my Safe".
@@ -136,15 +146,19 @@ export function xraySafeTx(tx: SafeTx, addressBook: string[] = [], depth = 0): X
   if (data && !call) flags.push({ level: "HIGH", message: -1, title: "Unknown function", why: "Argus cannot read this call, so you cannot know what it does." });
   if (call) {
     const why = CRITICAL_CALLS[call.functionName];
-    if (why) flags.push({ level: "CRITICAL", message: -1, title: `Admin call: ${call.functionName}`, why });
+    // Adding or swapping in an owner the team already put on its trusted list: still serious, but not a hijack sign.
+    const newOwner = call.functionName === "addOwnerWithThreshold" ? call.args[0] : call.functionName === "swapOwner" ? call.args[2] : undefined;
+    if (why && toSelf && newOwner && known.has(newOwner.toLowerCase()))
+      flags.push({ level: "HIGH", message: -1, title: `Owner change to a trusted address: ${call.functionName}`, why: `${why} The new owner ${newOwner} is on your trusted list. Still confirm with the team by voice: this gives that address signing power.` });
+    else if (why) flags.push({ level: "CRITICAL", message: -1, title: `Admin call: ${call.functionName}`, why });
     if (call.functionName === "approve" && BigInt(call.args[1]) === MAX_UINT)
       flags.push({ level: "HIGH", message: -1, title: "Unlimited approval", why: UNLIMITED_WHY });
     if (call.functionName === "transferOwnership" && !known.has(call.args[0].toLowerCase()))
-      flags.push({ level: "CRITICAL", message: -1, title: "New owner is unknown", why: `${call.args[0]} is not in your address book.` });
+      flags.push({ level: "CRITICAL", message: -1, title: "New owner is unknown", why: `${call.args[0]} is not on your trusted list.` });
     if ((call.functionName === "transfer" || call.functionName === "approve") && !known.has(call.args[0].toLowerCase()))
-      flags.push({ level: "MEDIUM", message: -1, title: "Recipient not in address book", why: `${call.args[0]} has not been used by this treasury before.` });
+      flags.push({ level: "MEDIUM", message: -1, title: "Recipient not on your trusted list", why: `${call.args[0]} is not on your trusted list.` });
   }
-  if (!known.has(to) && !toSelf) flags.push({ level: "MEDIUM", message: -1, title: "Contract not in address book", why: `${short(to)} is not one of this treasury's known contracts.` });
+  if (!known.has(to) && !toSelf) flags.push({ level: "MEDIUM", message: -1, title: "Contract not on your trusted list", why: `${short(to)} is not on your trusted list.` });
   if (BigInt(tx.gasPrice || "0") > 0n || (tx.gasToken && tx.gasToken.toLowerCase() !== ZERO.toLowerCase()) || (tx.refundReceiver && tx.refundReceiver.toLowerCase() !== ZERO.toLowerCase()))
     flags.push({ level: "HIGH", message: -1, title: "Gas refund set", why: "The Safe will pay a refund to someone after running this. This can be used to drain it." });
 

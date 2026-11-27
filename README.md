@@ -135,7 +135,15 @@ delegatecall would be ignored. So Argus:
   [safe-global/safe-deployments](https://github.com/safe-global/safe-deployments) by `scripts/fetch-safe-libs.mts`.
   Safe deploys them with CREATE2, so the address fixes the code;
 - unpacks a MultiSend batch and judges each call inside on its own;
+- knows a short built-in list of automation contracts, each checked against the project's own published address
+  list and Etherscan's verified source (today: DeFi Saver's RecipeExecutor v1.0.7, only its `executeRecipe`
+  function; see `packages/argus-core/src/trusted.ts`). A delegatecall into one is CHECK CAREFULLY, never routine;
 - still stops a delegatecall into anything else, because that is exactly how Bybit and WazirX were drained.
+
+**Your team's trusted list.** On the X-Ray page, the team adds its own addresses once: their wallets, the people
+they pay, the contracts they use. Payments to these lose the "not on your trusted list" note. Adding or swapping
+in an owner who is on the list becomes CHECK CAREFULLY instead of DO NOT SIGN. The list never softens a
+delegatecall into an unknown contract or a threshold change.
 
 We took **51 real, successful Safe transactions from Ethereum mainnet, from 38 different Safes**, with no hand-picking
 (`scripts/fetch-normal-safe-txs.mts` → `fixtures/normal-safe-txs.json`, every entry has an Etherscan link):
@@ -149,19 +157,29 @@ or threshold changes, found through Safe's own events because they are rare. Run
 | Other contract calls | 6 | 0 |
 | ETH transfers | 3 | 0 |
 | Safe upgrade via official SafeMigration | 1 | 0 |
-| Delegatecall into a non-Safe contract | 1 | 1 |
+| Delegatecall into DeFi Saver's RecipeExecutor (built-in list) | 1 | 0 (was 1) |
 | Owner or threshold changes (4 direct, 2 in a batch) | 6 | 6, on purpose |
 
-**Result: Argus said DO NOT SIGN on 7 of 51.**
-- 6 are owner changes (`addOwnerWithThreshold`, `swapOwner`). Argus stops these on purpose: changing who can sign is
-  the one thing every signer must check by hand. In the Argus phone this means typing a confirmation phrase.
-- 1 is a real false alarm: a [delegatecall](https://etherscan.io/tx/0x0f5448a62552db4dec826a29358994e0839db6438c1cd786e7b428dee5a05a30)
-  into a contract verified on Sourcify as `RecipeExecutor`. It is probably an automation tool the team uses, but
-  Argus cannot tell it apart from Bybit's attack contract, so it stops it. We chose this on purpose.
+**Results, re-run on 28 Nov 2026 with the trusted lists:**
 
-So 1 of the 45 non-admin transactions was stopped (2%). The other 44 got "check carefully", not "looks routine",
-because no address book was given: Argus did not know any of these contracts. A team that fills in its address book
-gets routine payments marked routine.
+| Run | DO NOT SIGN | CHECK CAREFULLY | LOOKS ROUTINE |
+|---|---|---|---|
+| Before the lists | 7 | 44 | 0 |
+| Built-in list only (no team list) | 6 | 45 | 0 |
+| Best case: every address in each transaction on the team's list | 0 | 30 | 21 |
+| The 4 real hacks, best case (every address in them trusted) | **4 of 4** | 0 | 0 |
+
+- **Built-in list only.** The one false alarm is gone: a [delegatecall](https://etherscan.io/tx/0x0f5448a62552db4dec826a29358994e0839db6438c1cd786e7b428dee5a05a30)
+  into DeFi Saver's RecipeExecutor. It is now CHECK CAREFULLY, because its code still runs as the Safe and Argus
+  does not read DeFi Saver's recipes. The 6 left are owner changes (`addOwnerWithThreshold`, `swapOwner`), stopped on
+  purpose when the new owner is not on the team's list.
+- **Best case.** This row is not measured from real teams. We put every address in each transaction on the list,
+  as if the team had added its payees, contracts and new owners at setup. It shows the most the list can do. The 6
+  owner changes become CHECK CAREFULLY. Of the 30 still CHECK CAREFULLY, 22 call a function Argus cannot read (it
+  only knows common token and admin functions), 5 give unlimited token approvals, 6 change owners, 1 upgrades the
+  Safe, 1 is the DeFi Saver call, and 1 sets a gas refund. Some have more than one reason.
+- **The hacks.** Even with every address in them trusted, all 4 are still DO NOT SIGN: each is a delegatecall
+  into an unknown contract, and no list softens that.
 
 **What the check changed.** The first run stopped 8 of 51 and found a gap:
 - 5 batches (from 5 different Safes) gave unlimited token approvals. Argus called that DO NOT SIGN. Unlimited
@@ -183,7 +201,7 @@ check it and sign. The last phone sends it. What sealing hides and what it does 
 
 - `npm run verify`: 28 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every
   treasury transaction again, from the raw bytes on chain.
-- `pnpm test`: 113 TypeScript tests. `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
+- `pnpm test`: 124 TypeScript tests. `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
 - [docs/AUDIT.md](docs/AUDIT.md): Slither (0 findings), Foundry, a QoreScan CBOM, dependency advisories, a
   self-review checklist and known limits.
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): what each defence stops and what it does not.

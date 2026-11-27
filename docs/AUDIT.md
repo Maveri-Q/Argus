@@ -12,8 +12,8 @@ Last run: 27 Nov 2026.
 | Everything Argus claims, against the live chain | `npm run verify` (uses `@qorechain/qore-cli`) | **28 of 28 PASS** |
 | Contract static analysis | Slither 0.11.6, 102 detectors | **0 findings** on ArgusVault |
 | Contract tests | Foundry: 19 unit tests (3 fuzzed, 1,000 runs each) + 1 suite of 6 invariants (16,384 random calls) | **20 of 20 pass** |
-| Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, sealing, Intent Lock | **106 of 106 pass** |
-| Relay tests | vitest: sealed-proposal rules with a fake chain | **7 of 7 pass** |
+| Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, trusted lists, sealing, Intent Lock | **116 of 116 pass** |
+| Relay tests | vitest: sealed-proposal rules and signed uploads, with a fake chain and real ML-DSA-87 keys | **8 of 8 pass** |
 | Multisig bytes match QoreChain's own Go code | 19 vectors from `qorechain-core` `x/pqc/types` | **byte for byte** |
 | Cryptography inventory | QoreScan 0.1.0, CycloneDX 1.6 CBOM | [`cbom.cdx.json`](audit/cbom.cdx.json), 42 entries |
 | Dependency advisories | `pnpm audit --prod` | 3, none in shipped code (see below) |
@@ -35,7 +35,7 @@ Last run: 27 Nov 2026.
 - the 4 refused attacks are in no block;
 - ArgusVault's `owner()` is the treasury;
 - all 3 members' QoreSeal cards match their keys on chain;
-- the X-Ray still stops 4 of 4 real hacks and stops 7 of 51 real normal Safe transactions.
+- the X-Ray still stops 4 of 4 real hacks and stops 6 of 51 real normal Safe transactions (all owner changes).
 
 ## 2. Contract: ArgusVault
 
@@ -120,12 +120,14 @@ the 2-of-3 member set, which `npm run verify` checks.
 - **A bad app build fools every phone that runs it.** The chain check runs inside the app. Defence is outside
   the code: install the app, check the build, host it apart from the dashboard. See
   [THREAT_MODEL.md](THREAT_MODEL.md).
-- **Sealed proposals can be stalled.** Anyone who can reach the relay can post junk signatures to one. They
-  cannot forge an approval. Fix: make a new proposal.
+- **Sealed proposals can be stalled, by a member only.** Since 28 Nov, every signature upload must be signed
+  with that member's ML-DSA-87 key, so outsiders are refused. A member (or a stolen member key) can still upload
+  a bad signature and stall one. Nobody can forge an approval. Fix: make a new proposal.
 - **Sealing hides the content, not the metadata.** The relay still sees the treasury, the transaction number,
   who signed and when.
 - **The X-Ray judges bytes, not code.** It cannot tell whether a contract's code is safe. It stops every
-  delegatecall into an unknown contract, which caused 1 false alarm in 51 real transactions.
+  delegatecall into an unknown contract. In 51 real transactions, the one false alarm this caused (DeFi Saver)
+  is now handled by a small built-in list with sources.
 - **Classical keys are still there.** Round 2 uses secp256k1 because the chain needs a classical multisig
   signature too. A quantum attacker who breaks them still needs 2 of 3 ML-DSA-87 signatures.
 - **Testnet only, one public node.** If the node is down, phones refuse to sign rather than sign blind.

@@ -12,3 +12,4 @@ export { PQCMultisigSignature, MsgRegisterPQCMultisig } from "./proto/multisig.t
 export * from "./chain.ts";
 export * from "./textual.ts";
 export * from "./signer.ts";
+export * from "./trusted.ts";
