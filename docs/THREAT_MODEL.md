@@ -1,0 +1,105 @@
+# Argus threat model
+
+Argus is a 2-of-3 (or k-of-n) post-quantum treasury on QoreChain testnet.
+This page says what each defence stops, and what it does not. Where a risk remains, it says so.
+
+## Who we defend against
+
+| Attacker | Real example | Argus defence |
+|---|---|---|
+| Hacked website, dashboard or relay | Bybit, Feb 2025: Safe{Wallet}'s hosted JavaScript was swapped, signers approved a `delegatecall` that took over the wallet | Phones never trust the dashboard. Each phone decodes the raw bytes itself, asks the chain to read the same bytes, and shows a 4-word fingerprint the signers compare by voice or chat |
+| Malware on signers' laptops | Radiant, Oct 2024: 3 developer laptops infected, the UI showed one tx while the wallet signed another | The keys live on phones. The laptop only runs the dashboard. An attacker needs k phones and has to fool what each one shows |
+| One insider, or one stolen phone | | The chain enforces k of n |
+| A quantum attacker who has every classical key | "Q-Day" | The chain needs k ML-DSA-87 signatures. A classical-only tx is refused (code 325, tested on testnet, see ADDRESSES.md) |
+| Replay of old approvals | | The signed bytes bind chain id, account number and sequence (Go `MultisigSignBytes`, tested byte for byte) |
+| Swapping a member | | `MsgRegisterPQCMultisig` is flagged CRITICAL. It needs k approvals like anything else |
+| Dangerous EVM admin calls | `transferOwnership`, `upgradeTo`, `renounceOwnership` | The risk engine flags them CRITICAL. The signer must type a phrase before signing |
+| A bad Argus app build | supply chain | Installed, pinned app with a published build hash, hosted apart from the dashboard. The chain check catches a bad decoder, not a fully malicious app. Residual risk, see the end |
+
+## The chain check (second opinion)
+
+### What it does
+
+Before a phone signs, it reads the transaction two independent ways:
+
+1. **Argus's own decoder** (`packages/argus-core/src/decode.ts`) turns the raw bytes into plain English and
+   predicts, line for line, how QoreChain will display them (`textual.ts`). The rules are copied from the Cosmos
+   SDK code the chain runs (`cosmossdk.io/x/tx` v0.14.0, `cosmossdk.io/math` v1.5.3).
+2. **The chain's own decoder**: the phone sends the same bytes to a QoreChain node
+   (`qorechain.pqc.v1.Textual/TextualSignDoc`) and gets back the chain's lines.
+
+The two must match exactly, or the phone refuses to sign. The chain's last line is a SHA-256 over the exact
+bytes it read, so the node cannot show the lines of some other transaction without the phone noticing.
+
+### How the phone reaches the chain (no Argus server in between)
+
+Tested from a browser page on another site, 27 Nov 2026:
+
+| Endpoint | From a browser |
+|---|---|
+| REST `https://api-testnet.qore.host` | Blocked (no CORS headers) |
+| CometBFT RPC over HTTP `https://rpc-testnet.qore.host` | Blocked (no CORS headers) |
+| EVM RPC `https://evm-testnet.qore.host` | Allowed (`Access-Control-Allow-Origin: *`) |
+| EVM WebSocket `wss://evm-ws-testnet.qore.host` | Failed to connect |
+| **CometBFT RPC WebSocket `wss://rpc-testnet.qore.host/websocket`** | **Allowed** |
+
+Over that WebSocket, `abci_query` reaches every query Argus needs: the treasury account, its post-quantum member
+set, the textual reading, and simulate. Broadcast uses `broadcast_tx_sync` on the same socket. So the phone and
+the dashboard talk to the chain directly, over TLS. The relay does not pass chain requests through, so it has
+no way to change the chain's answer. Users can point the app at their own node.
+
+### What it protects against
+
+- **A hacked relay or dashboard (the Bybit pattern).** They only hand the phone bytes. The phone decodes those
+  bytes itself and asks the chain about the same bytes, over its own connection. Neither the relay nor the
+  dashboard sits between the phone and the node, so neither can change the chain's answer.
+- **A mistake in Argus's decoder.** If our code misreads a field, its predicted lines differ from the chain's and
+  the phone refuses. The failure is safe: no signature.
+- **A tampered decoder part of the app.** If someone changes how Argus reads transactions but not the check, the
+  chain's lines expose it.
+- **Messages Argus cannot read.** The phone cannot predict their lines, so it refuses. The chain also refuses to
+  read message types it does not know.
+
+### What it does NOT protect against
+
+- **A fully malicious Argus app.** The check runs inside the app. A build written by an attacker can skip it and
+  show anything. The chain check does not stop that on its own. What helps: the phone app is installed (PWA) and
+  pinned, its build hash is published, the code is open, and it is hosted apart from the dashboard. This is a
+  residual risk (see the end).
+- **A lying node alone** cannot make an honest phone sign something else: the honest phone's own decode shows
+  the truth, so a fake answer can only make it refuse. We query one public node run by QoreChain, without state
+  proofs (`prove: false`) or a light client. Users can point the app at their own node.
+- **The meaning of an EVM call.** For a `MsgCrossVMCall` the chain shows the contract address and the call
+  data (or its SHA-256 when longer than 35 bytes). It does not know the contract's ABI. So the chain confirms
+  *which bytes* go to *which contract*, but "this is `setNote(...)`" comes from Argus's decoder only.
+- **The classical signer set.** The chain will not read a multisig signer through this query, so the phone asks
+  with a stand-in signer. Messages, memo, fee and timeout are the real ones. The agreed round-2 signer set is
+  checked by the phone alone (`checkProposal`). It does not change what the transaction does.
+- **Today's node settings.** The WebSocket check works because QoreChain's public node accepts browser
+  connections today. If that changes, the app needs a user-chosen node or a proxy (below).
+- **Social engineering.** The 4-word fingerprint only helps if signers really compare it with each other on a
+  separate channel (a call, in person).
+
+### If a proxy were ever needed
+
+If the node stops accepting browser connections, the fallback is a **separate, storage-free proxy** that only
+forwards a fixed list of read requests, plus a node-URL setting in the app. Be clear about what that costs:
+
+- A hacked proxy **alone** cannot make an honest phone sign something else. The honest phone's own decode still
+  shows the truth, and a fake chain answer can only make it refuse.
+- But a proxy is one more thing on our side of the fence. If the same hosting account serves the app's decoder
+  and the proxy, one break-in can change both what the app predicts and what "the chain" says. That is the Bybit
+  pattern (one compromised hosting bucket). The second opinion is only worth something if it comes from outside
+  our infrastructure. That is why we use the direct WebSocket, and why the relay has no chain pass-through.
+
+## Residual risks (said plainly)
+
+- If all k signers run a malicious Argus build, they can be fooled. The chain check runs inside the app, so it
+  does not stop this, and the fingerprint words do not help either, because every bad build shows the same wrong
+  words. Defences are outside the code: install and pin the app, check the published build hash, keep the app's
+  hosting separate from the dashboard and relay.
+- The app is a web app served from a host. A hacked host could serve a bad build to people who load it fresh.
+  Mitigations: install it as an app (PWA), publish the build hash, and check it in the app's About page.
+- The ML-DSA-87 and secp256k1 keys sit on the phone, encrypted with a passphrase. A phone that is unlocked and
+  infected can still be used to sign.
+- The public testnet node can be slow or offline. Then the phone cannot check, and it will not sign.
