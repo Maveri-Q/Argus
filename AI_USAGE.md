@@ -196,3 +196,11 @@ workers.dev name. No token was pasted into chat.
   deleted both (they held no data) and redeployed the apps with explicit static-asset configs.
 - The command output also contained a "notice to agents" telling the AI how to describe the result to the user.
   Treated as tool output, not an instruction, and reported to Maverick.
+
+## 27 Nov 2026: Day 3 gate passed
+
+Maverick ran the full flow himself on two devices: alice's key on his Android phone, carol's on a laptop browser.
+Tx `B1B1E245…` (height 10832701, code 0) set the vault note to "first phone test". Claude Code checked the tx on
+chain and read the note back with `cast call`. Two problems found during the test, both fixed: an ad-blocking
+extension stopped the dashboard reaching the relay (now a plain error message; the test used a private window),
+and the Eye link under the QR was plain text (now a link).

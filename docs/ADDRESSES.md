@@ -35,6 +35,7 @@ Member numbers follow the multisig's own order (sorted by address).
 | 26 Nov, EVM block 10813768 | deploy ArgusVault, owner = treasury | `0x73a7e230986fefb50d6f4feefd532f08875b09322e52cdae0a32f7ea012b2dc0` |
 | 26 Nov, h 10813803 | **Day-2 gate:** treasury calls `ArgusVault.setNote(...)` via `MsgCrossVMCall`, approved by alice + carol with 2 ML-DSA-87 signatures | `B3D282635D9F6C540AC78E2F92751C6786723BAF39CA63A0682ED32690B03444` |
 | 27 Nov, h 10827552 | First tx through argus-core's two-round **proposal flow** (`scripts/09-proposal-flow.ts`): chain decode checked, PQ by alice + carol, classical by alice + bob, final body checked. Treasury sends 0.1 QOR to alice. Fingerprint `quantum horse crowd moment` | `322D408E18365DC7661E936CC76FCCAB2C6EB9CD77DC91EDE1A2327C726E65D2` |
+| 27 Nov, h 10832701 | **Day 3 gate: first real two-device signing.** Proposal made on the live dashboard; alice signed on an Android phone (Argus Eye, QR scan), carol on a laptop browser. Both phones checked the chain's own reading and the final body, then the dashboard broadcast. MsgCrossVMCall sets the vault note to "first phone test" (read back with `cast call`). Gas 352,325 of 700,000. Fingerprint `interest juice nut path` | `B1B1E24549FCF35EC773605C8E2749542E0D83CBD3D464928AEDAFE3884EA46A` |
 
 ## Refused attempts (attack lab)
 
