@@ -8,7 +8,8 @@ import { pubkeyToAddress, encodeSecp256k1Pubkey } from "@cosmjs/amino";
 import { DirectSecp256k1Wallet } from "@cosmjs/proto-signing";
 import { ChainSocket, fetchAccount, fetchMemberSet, broadcastTx, txByHash, type ChainMemberSet } from "./chain.ts";
 import { checkProposal, proposalId, proposalFingerprint, signRound1, verifyRound1, checkFinalBody, finalBodyBytes, round2SignDoc, assembleProposal, type Proposal } from "./proposal.ts";
-import { openSealedProposal, type SealedProposal } from "./seal.ts";
+import { openSealedProposal, fetchKemKey, sealRecipients, sealProposal, type SealedProposal } from "./seal.ts";
+import { checkIntent, type SignedIntent } from "./intent.ts";
 import type { SealKeyPair } from "@qorechain/qoreseal";
 import { summaryFromBytes, describeIntent, type TxSummary, formatCoin } from "./decode.ts";
 import { assessRisk, hasCritical, type Flag } from "./risk.ts";
@@ -87,6 +88,14 @@ export interface Review {
   alreadySignedRound1: boolean;
   inRound2Set: boolean;
   sealed: boolean;
+  /** Intent Lock: the sentence the proposer signed (null if none). */
+  intent: SignedIntent | null;
+  /** This phone's member made the proposal: signing round 1 is confirming the intent. */
+  iAmProposer: boolean;
+  /** Cross-Check: every post-quantum signature already on the proposal, verified on this phone over these bytes. */
+  crossCheck: { slot: number; ok: boolean }[];
+  /** The only thing missing is the proposer's own confirmation. Not a reason to distrust the proposal. */
+  waitingForProposer: boolean;
 }
 
 /** Run every check. Never throws for a bad proposal: it returns ok=false with the reasons. */
@@ -123,6 +132,26 @@ export async function reviewProposal(opts: { id: string; relay: RelayClient; cha
   const body = fromBase64(p.bodyBytes), auth = fromBase64(p.authInfoBytes);
   const summary = summaryFromBytes(body, auth);
   const flags = assessRisk(summary, p.treasury);
+
+  // Cross-Check: every signature already given must be over exactly the bytes this phone decoded.
+  const crossCheck = Object.entries(record.pq).map(([s, b64]) => {
+    const key = ms?.publicKeys[Number(s)];
+    let ok = false;
+    try { ok = Boolean(key) && verifyRound1(p, key!, fromBase64(b64)); } catch { ok = false; }
+    return { slot: Number(s), ok };
+  }).sort((a, b) => a.slot - b.slot);
+  for (const c of crossCheck) if (!c.ok) refusals.push(`Member ${c.slot + 1}'s signature does not match these bytes. Either the proposal was changed after they signed, or the signature is fake.`);
+
+  // Intent Lock: the memo must hold a member's intent, and it must say what the bytes do.
+  const ic = checkIntent(summary.memo, summary.messages, p.treasury, ms?.publicKeys.length ?? 0);
+  refusals.push(...ic.problems);
+  const proposer = ic.intent && !ic.problems.length ? ic.intent.proposer : -1;
+  const iAmProposer = proposer >= 0 && proposer === slot;
+  let waitingForProposer = false;
+  if (proposer >= 0 && !iAmProposer && !crossCheck.some((c) => c.slot === proposer && c.ok)) {
+    refusals.push(`Member ${proposer + 1} proposed this and has not confirmed it on their phone yet. Their signature on the intent comes first.`);
+    waitingForProposer = true;
+  }
   const chain = await checkWithChain(opts.chain, opts.chainId, body, auth);
   if (!chain.ok) refusals.push("The chain reads this transaction differently: " + chain.problems.slice(0, 3).join("; "));
 
@@ -145,6 +174,10 @@ export async function reviewProposal(opts: { id: string; relay: RelayClient; cha
     alreadySignedRound1: slot >= 0 && Boolean(record.pq[String(slot)]) && (!record.sealed || verifyRound1(p, opts.me.pqPublicKey, fromBase64(record.pq[String(slot)]))),
     inRound2Set: p.classicalSigners.includes(slot),
     sealed: Boolean(record.sealed),
+    intent: ic.intent,
+    iAmProposer,
+    crossCheck,
+    waitingForProposer: waitingForProposer && refusals.length === 1,
   };
 }
 
@@ -198,4 +231,17 @@ export async function approveRound2(r: Review, me: MemberKeys, relay: RelayClien
     }
   }
   return { done: true, hash: tx.hash };
+}
+
+/** Seal a proposal to every member. Each member's card (from the relay) is checked against their keys on chain. */
+export async function sealForMembers(p: Proposal, ms: ChainMemberSet, relay: RelayClient, chain: ChainSocket): Promise<SealedProposal> {
+  const infos = await Promise.all(ms.members.map(async (address, i) => ({
+    address,
+    pqPublicKey: ms.publicKeys[i],
+    kem: await fetchKemKey(chain, address),
+    card: (await relay.card(address).catch(() => null))?.card ?? null,
+  })));
+  const { recipients, problems } = sealRecipients(p.chainId, infos);
+  if (problems.length) throw new Error("Cannot seal: " + problems.join("; ") + ". Turn off sealing, or ask that member to register their key.");
+  return sealProposal(p, recipients);
 }

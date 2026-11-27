@@ -6,6 +6,7 @@ export * from "./risk.ts";
 export * from "./safe-xray.ts";
 export * from "./safe-libs.ts";
 export * from "./seal.ts";
+export * from "./intent.ts";
 export * from "./proposal.ts";
 export { PQCMultisigSignature, MsgRegisterPQCMultisig } from "./proto/multisig.ts";
 export * from "./chain.ts";
