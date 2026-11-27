@@ -157,3 +157,23 @@ exists, and an honest threat model.
 - My first threat-model draft repeated the brief's claim that an attacker must "break both the app and a node".
   That is only true if the check itself is untouched: a fully malicious app can skip it. Rewrote the section to
   say what the check really covers (hacked relay/dashboard, decoder bugs, tampered decoder) and what it does not.
+
+## 27 Nov 2026: Day 3 (part 3), Eye app and dashboard
+
+**What Claude Code did**
+- Built Argus Eye (`apps/eye`), the phone signer: the recovery phrase is encrypted on the phone (PBKDF2 600k + AES-GCM,
+  WebCrypto, IndexedDB). It scans a QR, runs every check in `argus-core/src/signer.ts` (member set from the chain,
+  decode, risk flags, chain's textual reading, 4 words), then signs round 1 (ML-DSA-87) and round 2 (classical).
+  Settings let the user enter their own node URL.
+- Built the dashboard (`apps/dashboard`): treasury balance, members and PQ keys from the chain, vault owner/note/paused
+  from EVM RPC, a form to propose a QOR send or a vault change, a proposal page with QR, 4 words, signature progress
+  and broadcast. It holds no keys. Checked the EVM chain id with `eth_chainId` (0x2648 = 9800) rather than assuming.
+- Tested in a browser: the dashboard's proposal showed "mass shy festival scale"; `scripts/14-check-proposal.ts`
+  (same checks as the phone, no secrets) printed the same words and "chain agrees: true". Bad addresses are refused.
+
+**Limits and problems**
+- The member-signing screens were not tested by the AI. Claude Code tried to copy a member's test phrase out of
+  `secrets/members.json` to test them in the browser; the tool's safety check blocked it, and that was right.
+  Maverick tests member signing on his own phone with his own phrase.
+- React StrictMode ran an effect twice and showed a false "cannot connect" error. Fixed with a cancelled flag.
+- Eye bundle is 3.1 MB (654 KB gzip), mostly the PQ and Cosmos libraries. To trim later.
