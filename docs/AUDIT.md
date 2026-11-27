@@ -17,7 +17,7 @@ Last run: 27 Nov 2026.
 | Multisig bytes match QoreChain's own Go code | 19 vectors from `qorechain-core` `x/pqc/types` | **byte for byte** |
 | Cryptography inventory | QoreScan 0.1.0, CycloneDX 1.6 CBOM | [`cbom.cdx.json`](audit/cbom.cdx.json), 42 entries |
 | Dependency advisories | `pnpm audit --prod` | 3, none in shipped code (see below) |
-| QCAI AI audit (QoreChain dashboard) | two-stage, as in Workshop 2 | **not run yet**, see below |
+| QCAI AI audit (QoreChain dashboard) | as in Workshop 2 | **92/100, 2 findings, both explained** (section 7) |
 
 ## 1. `npm run verify`: the live chain
 
@@ -131,15 +131,19 @@ the 2-of-3 member set, which `npm run verify` checks.
 - **Testnet only, one public node.** If the node is down, phones refuse to sign rather than sign blind.
 - **No human audit.** These are tools and our own review.
 
-## 7. QCAI AI audit (not run yet)
+## 7. QCAI AI audit (QoreChain dashboard)
 
-QoreChain's dashboard has an AI audit (Workshop 2, `01-qday-vault/audit`). It needs a signed-in account, so
-Maverick runs it:
+Run by Maverick on dashboard.qorechain.io, **AI Audit**, setting **Ethereum (EVM/Solidity)**, on
+`contracts/src/ArgusVault.sol` as deployed. Report: [`audit/qcai-stage1-2026-11-27.pdf`](audit/qcai-stage1-2026-11-27.pdf).
 
-1. Go to dashboard.qorechain.io, sign in, open **AI Audit**.
-2. Paste `contracts/src/ArgusVault.sol`. Pick **Ethereum (EVM/Solidity)**.
-3. Save the report as `docs/audit/qcai-stage1-<date>.md` (or a PDF).
-4. Fix or explain every finding here, with a test where it fits. Then run it again (stage 2) and save that too.
+**Score 92/100, risk MEDIUM, 2 findings.** Quantum readiness "not scored for this setting", as Workshop 2 says to
+expect for Solidity: the ML-DSA-87 check happens on the chain, before the EVM runs (section 2).
 
-ArgusVault was written after the main design, so there is no buggy first draft to compare. Stage 1 is the
-current contract.
+| # | Severity | Finding | What we did |
+|---|---|---|---|
+| 1 | Medium | `setPerReleaseLimit` accepts 0 (report line 37) | **Explained, kept.** 0 means "no limit" on purpose, and the contract says so (`/// 0 = no limit`). Only the owner can set it, and the owner is the 2-of-3 ML-DSA-87 treasury, so a 0 needs 2 members to approve it on their phones. Tested: `testFuzz_ZeroLimitMeansNoLimit`, `testFuzz_LimitIsEnforced`. The Argus phone shows the new limit in plain words before anyone signs. |
+| 2 | Low | Front-running of `release` (report line 50) | **Explained, kept.** Only the owner can call `release`, and the token, recipient and amount are fixed inside the signed treasury transaction. Seeing it in the mempool gives nobody a way to change it or get in first. Tested: `testFuzz_NonOwnerIsRefusedEverywhere`, `invariant_StrangersNeverSucceed`. A time delay (timelock) for large releases is on the roadmap. |
+
+**Stage 2.** Workshop 2's flow is: fix, then audit again. We changed no contract code (both findings are explained,
+not fixed), and the contract is deployed, so stage 2 is this same contract. ArgusVault was written after the main
+design, so there is no buggy first draft to compare.
