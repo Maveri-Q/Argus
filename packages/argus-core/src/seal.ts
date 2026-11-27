@@ -11,6 +11,9 @@
 import { BinaryReader, BinaryWriter } from "cosmjs-types/binary";
 import { ALGORITHM_ML_KEM_1024, seal, open, envelopeToText, envelopeFromText, verifyRecipientCard, type SealKeyPair, type SealRecipient, type RecipientCard } from "@qorechain/qoreseal";
 import type { ChainSocket } from "./chain.ts";
+import { pqcSign, pqcVerify } from "@qorechain/sdk";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { toHex } from "@cosmjs/encoding";
 import { proposalId, type Proposal } from "./proposal.ts";
 
 export const SEAL_PURPOSE = "argus-proposal-v1";
@@ -106,4 +109,23 @@ export function openSealedProposal(s: SealedProposal, chainId: string, keys: Sea
   if (p.treasury !== s.treasury || p.sequence !== s.sequence) throw new Error("the sealed proposal is for a different treasury or transaction");
   if (proposalId(p) !== s.id) throw new Error("the sealed proposal does not match its id");
   return p;
+}
+
+// ---- Signed uploads. The relay cannot read a sealed proposal, so it cannot check the signatures in it. Instead,
+// each upload carries the member's ML-DSA-87 signature over what is uploaded: the proposal id, a hash of the
+// envelope, the round and a hash of the signature itself. The relay checks it against the member's key on chain,
+// so a non-member cannot add anything, and a member's upload cannot be reused for different bytes.
+export function uploadAuthBytes(id: string, envelope: string, kind: "pq" | "classical", slot: number, signature: Uint8Array): Uint8Array {
+  const h = (b: Uint8Array) => toHex(sha256(b));
+  return new TextEncoder().encode(`argus-relay-upload-v1|${id}|${h(new TextEncoder().encode(envelope))}|${kind}|${slot}|${h(signature)}`);
+}
+export function signUpload(s: SealedProposal, kind: "pq" | "classical", slot: number, signature: Uint8Array, pqSecretKey: Uint8Array): Uint8Array {
+  return pqcSign(pqSecretKey, uploadAuthBytes(s.id, s.envelope, kind, slot, signature));
+}
+export function verifyUpload(s: SealedProposal, kind: "pq" | "classical", slot: number, signature: Uint8Array, auth: Uint8Array, memberPqKey: Uint8Array): boolean {
+  try {
+    return pqcVerify(memberPqKey, uploadAuthBytes(s.id, s.envelope, kind, slot, signature), auth);
+  } catch {
+    return false;
+  }
 }

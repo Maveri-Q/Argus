@@ -8,7 +8,7 @@ import { pubkeyToAddress, encodeSecp256k1Pubkey } from "@cosmjs/amino";
 import { DirectSecp256k1Wallet } from "@cosmjs/proto-signing";
 import { ChainSocket, fetchAccount, fetchMemberSet, broadcastTx, txByHash, type ChainMemberSet } from "./chain.ts";
 import { checkProposal, proposalId, proposalFingerprint, signRound1, verifyRound1, checkFinalBody, finalBodyBytes, round2SignDoc, assembleProposal, type Proposal } from "./proposal.ts";
-import { openSealedProposal, fetchKemKey, sealRecipients, sealProposal, type SealedProposal } from "./seal.ts";
+import { openSealedProposal, signUpload, fetchKemKey, sealRecipients, sealProposal, type SealedProposal } from "./seal.ts";
 import { checkIntent, type SignedIntent } from "./intent.ts";
 import type { SealKeyPair } from "@qorechain/qoreseal";
 import { summaryFromBytes, describeIntent, type TxSummary, formatCoin } from "./decode.ts";
@@ -62,8 +62,8 @@ export class RelayClient {
   get = (id: string): Promise<RelayRecord> => this.req("GET", `/proposals/${id}`);
   list = (treasury: string): Promise<any[]> => this.req("GET", `/treasuries/${treasury}/proposals`);
   create = (proposal: Proposal): Promise<{ id: string }> => this.req("POST", "/proposals", { proposal });
-  postPq = (id: string, slot: number, sig: Uint8Array) => this.req("POST", `/proposals/${id}/pq`, { slot, signature: toBase64(sig) });
-  postClassical = (id: string, slot: number, sig: Uint8Array) => this.req("POST", `/proposals/${id}/classical`, { slot, signature: toBase64(sig) });
+  postPq = (id: string, slot: number, sig: Uint8Array, auth?: Uint8Array) => this.req("POST", `/proposals/${id}/pq`, { slot, signature: toBase64(sig), ...(auth ? { auth: toBase64(auth) } : {}) });
+  postClassical = (id: string, slot: number, sig: Uint8Array, auth?: Uint8Array) => this.req("POST", `/proposals/${id}/classical`, { slot, signature: toBase64(sig), ...(auth ? { auth: toBase64(auth) } : {}) });
   broadcast = (id: string) => this.req("POST", `/proposals/${id}/broadcast`);
   createSealed = (sealed: SealedProposal): Promise<{ id: string }> => this.req("POST", "/sealed", { sealed });
   reportBroadcast = (id: string, hash: string) => this.req("POST", `/proposals/${id}/broadcasted`, { hash });
@@ -186,7 +186,8 @@ export async function approveRound1(r: Review, me: MemberKeys, relay: RelayClien
   if (!r.ok) throw new Error("Refusing to sign: " + r.refusals.join(" "));
   if (r.critical && typedPhrase.trim() !== CRITICAL_PHRASE) throw new Error(`Type "${CRITICAL_PHRASE}" to sign a CRITICAL transaction.`);
   const sig = signRound1(r.proposal, me.pqSecretKey);
-  return relay.postPq(r.record.id, r.slot, sig);
+  const auth = r.record.sealed ? signUpload(r.record.sealed, "pq", r.slot, sig, me.pqSecretKey) : undefined;
+  return relay.postPq(r.record.id, r.slot, sig, auth);
 }
 
 /**
@@ -211,7 +212,8 @@ export async function approveRound2(r: Review, me: MemberKeys, relay: RelayClien
   if (!rec.classical[String(r.slot)]) {
     const wallet = await DirectSecp256k1Wallet.fromKey(me.classicalPrivateKey, "qor");
     const { signature } = await wallet.signDirect(me.address, round2SignDoc(r.proposal, fb));
-    await relay.postClassical(r.record.id, r.slot, fromBase64(signature.signature));
+    const sig = fromBase64(signature.signature);
+    await relay.postClassical(r.record.id, r.slot, sig, r.record.sealed ? signUpload(r.record.sealed, "classical", r.slot, sig, me.pqSecretKey) : undefined);
   }
   if (!r.sealed || !chain) return { done: true };
   // Sealed: broadcast once every agreed member has signed round 2.

@@ -123,9 +123,20 @@ then stores scrambled data plus signatures. Only members' phones can read it.
 What sealing does NOT hide: the treasury address, the transaction number, the proposal id (a hash), who signed
 and when, and the size. It hides recipients, amounts, contracts and the note.
 
-New limit, said plainly: anyone who can reach the relay can post junk signatures to a sealed proposal and stall
-it. They cannot forge one: the phones check every signature and the chain checks again. The fix is to make a new
-proposal. The dashboard's own copy of a sealed proposal lives only in the browser that made it.
+- **Signed uploads.** The relay cannot read a sealed proposal, so it cannot check the signatures inside it. Instead
+  every signature upload carries the member's ML-DSA-87 signature over `argus-relay-upload-v1 | proposal id |
+  SHA-256(envelope) | round | slot | SHA-256(signature)`. The relay checks it against that slot's ML-DSA-87 key
+  on chain, and refuses anything else with 403. So an outsider cannot add signatures, and a member's upload cannot
+  be reused for other bytes, another slot or another proposal. Code: `uploadAuthBytes` in
+  `packages/argus-core/src/seal.ts`, checked in `postSealedSig` in `apps/relay/src/app.ts`. Tested in
+  `apps/relay/test/sealed.test.ts` and, against the live chain, `npx tsx scripts/18-signed-uploads.ts`
+  (10 of 10 checks, 28 Nov 2026, nothing broadcast).
+
+What is left, said plainly: a real member (or someone holding a member's key) can still upload a signature
+that is wrong for the transaction, and stall that proposal. They cannot make a bad transaction pass: every
+phone checks every signature (Cross-Check) and the chain checks again. The fix is a new proposal, and the
+upload signature shows which member did it. Before this change, anyone who could reach the relay could do
+this. The dashboard's own copy of a sealed proposal lives only in the browser that made it.
 
 ## Intent Lock and Cross-Check (why the words are no longer the defence)
 

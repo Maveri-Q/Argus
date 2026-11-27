@@ -20,6 +20,7 @@ import {
   round2SignDoc,
   assembleProposal,
   ML_DSA_87_SIGNATURE_SIZE,
+  verifyUpload,
   type Proposal,
   type SealedProposal,
 } from "@argus/core";
@@ -159,11 +160,12 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
   // For sealed proposals the relay cannot verify signatures (it cannot see what was signed). It keeps one
   // signature per member slot; a newer one replaces an older one. Phones verify each before using it.
   const postSealedSig = async (c: any, r: Record, kind: "pq" | "classical") => {
-    let slot: number, sig: Uint8Array;
+    let slot: number, sig: Uint8Array, auth: Uint8Array;
     try {
       const j = await readJson(c);
       slot = Number(j.slot);
       sig = fromBase64(j.signature);
+      auth = fromBase64(j.auth ?? "");
     } catch (e: any) {
       return bad(c, "bad request: " + e.message);
     }
@@ -171,6 +173,9 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     if (!Number.isInteger(slot) || slot < 0 || slot >= t.memberPqKeys.length) return bad(c, "no such member");
     if (kind === "pq" && sig.length !== ML_DSA_87_SIG) return bad(c, "not an ML-DSA-87 signature");
     if (kind === "classical" && sig.length !== 64) return bad(c, "not a 64-byte secp256k1 signature");
+    // Signed upload: only the member in this slot can add a signature here, checked against their key on chain.
+    if (auth.length !== ML_DSA_87_SIG || !verifyUpload(r.sealed!, kind, slot, sig, auth, t.memberPqKeys[slot]))
+      return bad(c, "this upload is not signed by that member's post-quantum key", 403);
     if (kind === "pq") {
       if (r.pqSlots) return bad(c, "the post-quantum round is closed; its signatures are fixed", 409);
       r.pq[String(slot)] = toBase64(sig);
