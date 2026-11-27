@@ -2,6 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "relay", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@argus/relay", "dev"], "port": 8787 },
-    { "name": "eye", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@argus/eye", "dev"], "port": 5173 }
+    { "name": "eye", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@argus/eye", "dev"], "port": 5173 },
+    { "name": "dashboard", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@argus/dashboard", "dev"], "port": 5174 }
   ]
 }
