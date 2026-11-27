@@ -12,6 +12,7 @@ import { crossvm, qorechainRegistry } from "@qorechain/sdk";
 import { createPublicClient, http, defineChain, encodeFunctionData, parseAbi, isAddress, type Hex } from "viem";
 import {
   ChainSocket, fetchAccount, fetchMemberSet, fetchBalances, RelayClient, buildProposal, proposalFingerprint,
+  fetchKemKey, sealRecipients, sealProposal, proposalId,
   summaryFromBytes, describeIntent, assessRisk, formatCoin, txByHash, DEFAULT_RPC_WS,
   type ChainAccount, type ChainMemberSet, type RelayRecord, type Proposal,
 } from "@argus/core";
@@ -160,6 +161,32 @@ function Vault({ treasuryEvm }: { treasuryEvm: string }) {
 
 type Kind = "send" | "note" | "pause" | "unpause" | "limit";
 
+// A sealed proposal can only be read by members' phones. The browser that made it keeps its own copy so it can
+// show it; nobody else's dashboard can. Browser storage can be missing (private mode), so this is best effort.
+const LOCAL = "argus-own-proposal:";
+const keepLocal = (id: string, p: Proposal) => { try { localStorage.setItem(LOCAL + id, JSON.stringify(p)); } catch { /* not kept */ } };
+const readLocal = (id: string): Proposal | null => { try { const v = localStorage.getItem(LOCAL + id); return v ? JSON.parse(v) : null; } catch { return null; } };
+
+/** Check every member's card against the chain, then seal. Refuses if any member cannot be sealed to. */
+async function sealForMembers(p: Proposal, t: Treasury, relay: RelayClient) {
+  if (!t.members) throw new Error("No post-quantum member set on chain.");
+  const ms = t.members;
+  const c = new ChainSocket(DEFAULT_RPC_WS);
+  try {
+    const infos = await Promise.all(ms.members.map(async (address, i) => ({
+      address,
+      pqPublicKey: ms.publicKeys[i],
+      kem: await fetchKemKey(c, address),
+      card: (await relay.card(address).catch(() => null))?.card ?? null,
+    })));
+    const { recipients, problems } = sealRecipients(CHAIN_ID, infos);
+    if (problems.length) throw new Error("Cannot seal: " + problems.join("; ") + ". Turn off sealing, or ask that member to register their key.");
+    return sealProposal(p, recipients);
+  } finally {
+    c.close();
+  }
+}
+
 function NewProposal({ t, relay, onCreated }: { t: Treasury; relay: RelayClient; onCreated: (id: string) => void }) {
   const [kind, setKind] = useState<Kind>("send");
   const [to, setTo] = useState("");
@@ -169,6 +196,7 @@ function NewProposal({ t, relay, onCreated }: { t: Treasury; relay: RelayClient;
   const [signers, setSigners] = useState<number[]>(Array.from({ length: threshold }, (_, i) => i));
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sealed, setSealed] = useState(true);
 
   const create = async () => {
     setErr("");
@@ -202,8 +230,15 @@ function NewProposal({ t, relay, onCreated }: { t: Treasury; relay: RelayClient;
         chainId: CHAIN_ID, treasury: t.address, multisig: t.account.multisig, accountNumber: t.account.accountNumber, sequence: t.account.sequence,
         messages, memo: "argus dashboard", gas, classicalSigners: signers, title,
       });
-      const { id } = await relay.create(p);
-      onCreated(id);
+      if (sealed) {
+        const sp = await sealForMembers(p, t, relay);
+        const { id } = await relay.createSealed(sp);
+        keepLocal(id, p);
+        onCreated(id);
+      } else {
+        const { id } = await relay.create(p);
+        onCreated(id);
+      }
     } catch (e: any) {
       setErr(e.message);
     } finally {
@@ -237,6 +272,10 @@ function NewProposal({ t, relay, onCreated }: { t: Treasury; relay: RelayClient;
           </label>
         ))}
       </fieldset>
+      <label className="row">
+        <input type="checkbox" checked={sealed} onChange={(e) => setSealed(e.target.checked)} />
+        <span>Seal it. Only the members' phones can read it (QoreSeal, ML-KEM-1024). The relay stores scrambled data.</span>
+      </label>
       {err && <p className="bad">{err}</p>}
       <button disabled={busy} onClick={create}>{busy ? "Creating…" : "Create proposal"}</button>
     </section>
@@ -257,7 +296,7 @@ function ProposalList({ t, relay, onOpen }: { t: Treasury; relay: RelayClient; o
           {list?.map((p) => (
             <tr key={p.id} onClick={() => onOpen(p.id)} className="click">
               <td>#{p.sequence}</td>
-              <td>{p.title ?? p.id.slice(0, 12)}</td>
+              <td>{p.title ?? readLocal(p.id)?.title ?? p.id.slice(0, 12)} {p.sealed && <span className="muted small">· sealed</span>}</td>
               <td>{p.broadcast ? (p.broadcast.code === 0 ? <span className="good">sent</span> : <span className="bad">failed</span>) : BigInt(p.sequence) < t.account.sequence ? <span className="muted">stale</span> : `${p.pq} PQ · ${p.classical} final`}</td>
             </tr>
           ))}
@@ -289,7 +328,8 @@ function ProposalPage({ id, relay, t, onBack }: { id: string; relay: RelayClient
 
   const view = useMemo(() => {
     if (!rec) return null;
-    const p: Proposal = rec.proposal;
+    const p: Proposal | null = rec.proposal ?? readLocal(id);
+    if (!p || proposalId(p) !== id) return null;
     const s = summaryFromBytes(fromBase64(p.bodyBytes), fromBase64(p.authInfoBytes));
     return { p, s, english: s.messages.map(describeIntent), flags: assessRisk(s, p.treasury), fp: proposalFingerprint(p) };
   }, [rec?.id]);
@@ -314,7 +354,7 @@ function ProposalPage({ id, relay, t, onBack }: { id: string; relay: RelayClient
     }
   };
 
-  if (!rec || !view) return <section><button className="secondary" onClick={onBack}>← Back</button><p>{err || "Loading…"}</p></section>;
+  if (!rec) return <section><button className="secondary" onClick={onBack}>← Back</button><p>{err || "Loading…"}</p></section>;
   const threshold = t?.members?.threshold ?? 2;
   const pqDone = Object.keys(rec.pq).map(Number);
   const finalDone = Object.keys(rec.classical).map(Number);
@@ -323,20 +363,28 @@ function ProposalPage({ id, relay, t, onBack }: { id: string; relay: RelayClient
   return (
     <section>
       <button className="secondary" onClick={onBack}>← Back</button>
-      <h2>{view.p.title ?? "Proposal"} <span className="muted">· transaction #{view.p.sequence}</span></h2>
+      <h2>{view?.p.title ?? (rec.sealed ? "Sealed proposal" : "Proposal")} <span className="muted">· transaction #{rec.sequence ?? view?.p.sequence}</span></h2>
+      {rec.sealed && <p className="good">Sealed with QoreSeal. Only the members' phones can read it.{view ? " This browser made it, so it shows you its own copy." : ""}</p>}
       <div className="split">
         <div>
-          <h3>What it does</h3>
-          <ul>{view.english.map((e, i) => <li key={i}>{e}</li>)}</ul>
-          <p className="muted">Fee {view.s.fee.amount.map(formatCoin).join(" + ")} · gas {view.s.fee.gasLimit}</p>
-          {view.flags.map((f, i) => <p key={i} className={f.level === "CRITICAL" ? "bad" : "warn"}><strong>{f.level}: {f.title}.</strong> {f.why}</p>)}
-          <h3>Words every phone must show</h3>
-          <p className="fingerprint">{view.fp.words.join(" ")}</p>
-          <p className="muted small">Read these out to each other. If a phone shows different words, stop.</p>
+          {view ? (
+            <>
+              <h3>What it does</h3>
+              <ul>{view.english.map((e, i) => <li key={i}>{e}</li>)}</ul>
+              <p className="muted">Fee {view.s.fee.amount.map(formatCoin).join(" + ")} · gas {view.s.fee.gasLimit}</p>
+              {view.flags.map((f, i) => <p key={i} className={f.level === "CRITICAL" ? "bad" : "warn"}><strong>{f.level}: {f.title}.</strong> {f.why}</p>)}
+              <h3>Words every phone must show</h3>
+              <p className="fingerprint">{view.fp.words.join(" ")}</p>
+              <p className="muted small">Read these out to each other. If a phone shows different words, stop.</p>
+            </>
+          ) : (
+            <p className="muted">This page cannot read what is proposed. Open it on a member's phone. The phone unseals it, checks it against the chain and shows the words to compare.</p>
+          )}
           <h3>Signatures</h3>
           <p>Round 1, post-quantum (ML-DSA-87): {pqDone.length} of {threshold} {pqDone.length ? `(${pqDone.map(name).join(", ")})` : ""}</p>
-          <p>Round 2, classical: {finalDone.length} of {view.p.classicalSigners.length} {rec.finalBody ? `(needed from ${view.p.classicalSigners.map(name).join(", ")})` : "(starts after round 1)"}</p>
-          {rec.txBytes && !rec.broadcast?.code && !hash && <button onClick={broadcast}>Broadcast to QoreChain</button>}
+          <p>Round 2, classical: {finalDone.length}{view ? ` of ${view.p.classicalSigners.length}` : ""} {rec.finalBody || rec.pqSlots ? (view ? `(needed from ${view.p.classicalSigners.map(name).join(", ")})` : "") : "(starts after round 1)"}</p>
+          {rec.sealed && !hash && <p className="muted small">The last phone to sign sends it to the chain itself.</p>}
+          {!rec.sealed && rec.txBytes && !rec.broadcast?.code && !hash && <button onClick={broadcast}>Broadcast to QoreChain</button>}
           {result && <p>{result}</p>}
           {hash && <p><a href={`${EXPLORER}/tx/${hash}`} target="_blank" rel="noreferrer">View on explorer</a></p>}
           {err && <p className="bad">{err}</p>}

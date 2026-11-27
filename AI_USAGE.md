@@ -224,3 +224,23 @@ and the Eye link under the QR was plain text (now a link).
   over $53M. Replaced, with links.
 - rekt.news links WazirX's "multisig" to 0x09b33e…, but the attack tx was sent to the Safe 0x27fd43ba…. The fixture
   uses the on-chain address.
+
+## 27 Nov 2026: X-Ray false-alarm check and QoreSeal
+
+What the AI (Claude) did: added Safe's official library addresses to the X-Ray, unpacked MultiSend batches, pulled
+51 real Safe transactions from Ethereum mainnet and ran them through. Then built sealed proposals with QoreSeal:
+key registration script, recipient cards, sealing in core, relay changes, phone and dashboard changes.
+
+What Maverick decided: to check the X-Ray on real normal transactions, to keep owner changes as DO NOT SIGN, and to
+start QoreSeal.
+
+Mistakes the AI made, and the fixes:
+- It first let any delegatecall into an address-book contract through. Reverted: a contract you pay is not code
+  you let run as your Safe. Bybit's signers would have trusted their own UI too.
+- The first run stopped every unlimited token approval (5 batches). These are common and were not how any of the
+  hacks worked. Now HIGH ("check carefully").
+- It did not know `swapOwner`, so 4 owner swaps got "unknown function". Now an admin call.
+- It guessed QoreSeal's ML-KEM-1024 algorithm number. Replaced with the library's own constant, checked against the
+  chain's answer (`mlkem1024`).
+- Its first forged-card test used a broken card format, so it did not test the real check. The second forgery was
+  refused with `CLASSICAL_SIGNATURE_INVALID`.

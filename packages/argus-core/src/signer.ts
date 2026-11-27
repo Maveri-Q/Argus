@@ -6,8 +6,10 @@
 import { fromBase64, toBase64, toHex } from "@cosmjs/encoding";
 import { pubkeyToAddress, encodeSecp256k1Pubkey } from "@cosmjs/amino";
 import { DirectSecp256k1Wallet } from "@cosmjs/proto-signing";
-import { ChainSocket, fetchAccount, fetchMemberSet, type ChainMemberSet } from "./chain.ts";
-import { checkProposal, proposalId, proposalFingerprint, signRound1, checkFinalBody, round2SignDoc, type Proposal } from "./proposal.ts";
+import { ChainSocket, fetchAccount, fetchMemberSet, broadcastTx, txByHash, type ChainMemberSet } from "./chain.ts";
+import { checkProposal, proposalId, proposalFingerprint, signRound1, verifyRound1, checkFinalBody, finalBodyBytes, round2SignDoc, assembleProposal, type Proposal } from "./proposal.ts";
+import { openSealedProposal, type SealedProposal } from "./seal.ts";
+import type { SealKeyPair } from "@qorechain/qoreseal";
 import { summaryFromBytes, describeIntent, type TxSummary, formatCoin } from "./decode.ts";
 import { assessRisk, hasCritical, type Flag } from "./risk.ts";
 import { checkWithChain, type Screen } from "./textual.ts";
@@ -21,11 +23,16 @@ export interface MemberKeys {
   classicalPrivateKey: Uint8Array;
   pqPublicKey: Uint8Array;
   pqSecretKey: Uint8Array;
+  sealKeys?: SealKeyPair; // ML-KEM-1024 + X25519, to open sealed proposals
 }
 
 export interface RelayRecord {
   id: string;
-  proposal: Proposal;
+  proposal?: Proposal;
+  sealed?: SealedProposal;
+  pqSlots?: number[] | null;
+  treasury?: string;
+  sequence?: string;
   createdAt: string;
   pq: Record<string, string>;
   finalBody?: string;
@@ -57,6 +64,9 @@ export class RelayClient {
   postPq = (id: string, slot: number, sig: Uint8Array) => this.req("POST", `/proposals/${id}/pq`, { slot, signature: toBase64(sig) });
   postClassical = (id: string, slot: number, sig: Uint8Array) => this.req("POST", `/proposals/${id}/classical`, { slot, signature: toBase64(sig) });
   broadcast = (id: string) => this.req("POST", `/proposals/${id}/broadcast`);
+  createSealed = (sealed: SealedProposal): Promise<{ id: string }> => this.req("POST", "/sealed", { sealed });
+  reportBroadcast = (id: string, hash: string) => this.req("POST", `/proposals/${id}/broadcasted`, { hash });
+  card = (address: string): Promise<{ card: any }> => this.req("GET", `/cards/${address}`);
 }
 
 export interface Review {
@@ -76,13 +86,25 @@ export interface Review {
   fingerprint: Fingerprint;
   alreadySignedRound1: boolean;
   inRound2Set: boolean;
+  sealed: boolean;
 }
 
 /** Run every check. Never throws for a bad proposal: it returns ok=false with the reasons. */
 export async function reviewProposal(opts: { id: string; relay: RelayClient; chain: ChainSocket; chainId: string; me: MemberKeys }): Promise<Review> {
   const refusals: string[] = [];
   const record = await opts.relay.get(opts.id);
-  const p = record.proposal;
+  let p: Proposal;
+  if (record.sealed) {
+    if (!opts.me.sealKeys) throw new Error("This proposal is sealed and this phone has no encryption key.");
+    if (record.sealed.id !== opts.id) throw new Error("The sealed proposal is not the one you scanned.");
+    try {
+      p = openSealedProposal(record.sealed, opts.chainId, opts.me.sealKeys);
+    } catch (e: any) {
+      throw new Error(`This sealed proposal does not open with your key: ${e.message}`);
+    }
+  } else if (record.proposal) {
+    p = record.proposal;
+  } else throw new Error("The relay sent an empty proposal.");
   if (proposalId(p) !== opts.id) refusals.push("These bytes do not match the code you scanned. Someone changed them.");
 
   const acc = await fetchAccount(opts.chain, p.treasury);
@@ -119,8 +141,10 @@ export async function reviewProposal(opts: { id: string; relay: RelayClient; cha
     chainLines: chain.chain,
     chainAgrees: chain.ok,
     fingerprint: proposalFingerprint(p),
-    alreadySignedRound1: slot >= 0 && Boolean(record.pq[String(slot)]),
+    // For sealed proposals the relay cannot check signatures, so only a stored signature that verifies counts.
+    alreadySignedRound1: slot >= 0 && Boolean(record.pq[String(slot)]) && (!record.sealed || verifyRound1(p, opts.me.pqPublicKey, fromBase64(record.pq[String(slot)]))),
     inRound2Set: p.classicalSigners.includes(slot),
+    sealed: Boolean(record.sealed),
   };
 }
 
@@ -132,17 +156,46 @@ export async function approveRound1(r: Review, me: MemberKeys, relay: RelayClien
   return relay.postPq(r.record.id, r.slot, sig);
 }
 
-/** Round 2, if this member is in the agreed set and round 1 is complete. Checks the final body first. */
-export async function approveRound2(r: Review, me: MemberKeys, relay: RelayClient): Promise<{ done: boolean; why?: string }> {
+/**
+ * Round 2, if this member is in the agreed set and round 1 is complete. Checks the final body first.
+ * Sealed proposals: the relay cannot build the final body, so the phone builds it from the post-quantum signatures
+ * the relay froze at the threshold (every phone uses the same set), verifies each one, then signs. The phone whose
+ * signature completes round 2 assembles the transaction and broadcasts it straight to the chain.
+ */
+export async function approveRound2(r: Review, me: MemberKeys, relay: RelayClient, chain?: ChainSocket): Promise<{ done: boolean; why?: string; hash?: string }> {
   if (!r.inRound2Set) return { done: false, why: "You are not in the round-2 set for this proposal." };
   const rec = await relay.get(r.record.id);
-  if (!rec.finalBody) return { done: false, why: "Waiting for enough post-quantum signatures." };
-  if (rec.classical[String(r.slot)]) return { done: true };
-  const fb = fromBase64(rec.finalBody);
+  let fb: Uint8Array;
+  if (r.sealed) {
+    if (!rec.pqSlots) return { done: false, why: "Waiting for enough post-quantum signatures." };
+    fb = finalBodyBytes(r.proposal, r.memberSet.publicKeys.length, new Map(rec.pqSlots.map((s) => [s, fromBase64(rec.pq[String(s)] ?? "")] as const)));
+  } else {
+    if (!rec.finalBody) return { done: false, why: "Waiting for enough post-quantum signatures." };
+    fb = fromBase64(rec.finalBody);
+  }
   const probs = checkFinalBody(r.proposal, fb, r.memberSet.publicKeys, r.memberSet.threshold);
   if (probs.length) throw new Error("Refusing round 2: " + probs.join("; "));
-  const wallet = await DirectSecp256k1Wallet.fromKey(me.classicalPrivateKey, "qor");
-  const { signature } = await wallet.signDirect(me.address, round2SignDoc(r.proposal, fb));
-  await relay.postClassical(r.record.id, r.slot, fromBase64(signature.signature));
-  return { done: true };
+  if (!rec.classical[String(r.slot)]) {
+    const wallet = await DirectSecp256k1Wallet.fromKey(me.classicalPrivateKey, "qor");
+    const { signature } = await wallet.signDirect(me.address, round2SignDoc(r.proposal, fb));
+    await relay.postClassical(r.record.id, r.slot, fromBase64(signature.signature));
+  }
+  if (!r.sealed || !chain) return { done: true };
+  // Sealed: broadcast once every agreed member has signed round 2.
+  const now = await relay.get(r.record.id);
+  if (now.broadcast?.hash) return { done: true, hash: now.broadcast.hash };
+  if (!r.proposal.classicalSigners.every((s) => now.classical[String(s)])) return { done: true };
+  const sigs = new Map(r.proposal.classicalSigners.map((s) => [s, fromBase64(now.classical[String(s)])] as const));
+  const tx = await broadcastTx(chain, assembleProposal(r.proposal, fb, sigs));
+  if (tx.code !== 0) throw new Error(`The chain refused the transaction: code ${tx.code} ${tx.log}`);
+  for (let i = 0; i < 20; i++) {
+    await new Promise((ok) => setTimeout(ok, 2500));
+    const inBlock = await txByHash(chain, tx.hash);
+    if (inBlock) {
+      await relay.reportBroadcast(r.record.id, tx.hash).catch(() => {});
+      if (inBlock.code !== 0) throw new Error(`Failed in block ${inBlock.height}: code ${inBlock.code} ${inBlock.log}`);
+      return { done: true, hash: tx.hash };
+    }
+  }
+  return { done: true, hash: tx.hash };
 }

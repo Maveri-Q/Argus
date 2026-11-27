@@ -224,6 +224,7 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
   const [stage, setStage] = useState<"review" | "signing" | "waiting" | "round2" | "done">("review");
   const [note, setNote] = useState("");
   const chainRef = useRef<ChainSocket | null>(null);
+  const [sentHash, setSentHash] = useState("");
   const relay = new RelayClient(settings.relay);
 
   useEffect(() => {
@@ -250,10 +251,11 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
     (async () => {
       while (!stop) {
         try {
-          const r = await approveRound2(review, me, relay);
+          const r = await approveRound2(review, me, relay, chainRef.current ?? undefined);
           if (r.done || !review.inRound2Set) {
             setStage("done");
-            setNote(r.done ? "Your final signature is in." : "Your post-quantum signature is in. You are not in the round-2 set, so you are done.");
+            if (r.hash) setSentHash(r.hash);
+            setNote(r.hash ? "All signatures are in. This phone sent the transaction to the chain." : r.done ? "Your final signature is in." : "Your post-quantum signature is in. You are not in the round-2 set, so you are done.");
             return;
           }
           setNote(r.why ?? "");
@@ -286,6 +288,7 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
   return (
     <section>
       <h1>{r.ok ? "Check before you sign" : "Do not sign"}</h1>
+      {r.sealed && <p className="good">Sealed. Only this treasury's members can read this proposal. The relay only stores scrambled data.</p>}
       {!r.ok && <div className="box bad">{r.refusals.map((x, i) => <p key={i}>{x}</p>)}</div>}
 
       <h2>What it does</h2>
@@ -327,7 +330,7 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
       {stage === "waiting" && <p className="good">Signed. Waiting for the others… {note}</p>}
       {stage === "done" && (
         <p className="good">{note}{" "}
-          {r.record.broadcast?.hash && <a href={`${EXPLORER}/tx/${r.record.broadcast.hash}`} target="_blank" rel="noreferrer">View on explorer</a>}
+          {(sentHash || r.record.broadcast?.hash) && <a href={`${EXPLORER}/tx/${sentHash || r.record.broadcast?.hash}`} target="_blank" rel="noreferrer">View on explorer</a>}
         </p>
       )}
       {err && <p className="bad">{err}</p>}

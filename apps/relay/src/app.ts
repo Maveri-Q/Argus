@@ -35,6 +35,7 @@ export interface Record {
   id: string;
   proposal?: Proposal; // plain proposals
   sealed?: SealedProposal; // sealed proposals: the relay cannot read these, phones check everything
+  pqSlots?: number[]; // sealed only: the post-quantum signatures every phone must use, frozen at the threshold
   treasury: string;
   sequence: string;
   createdAt: string;
@@ -170,9 +171,16 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     if (!Number.isInteger(slot) || slot < 0 || slot >= t.memberPqKeys.length) return bad(c, "no such member");
     if (kind === "pq" && sig.length !== ML_DSA_87_SIG) return bad(c, "not an ML-DSA-87 signature");
     if (kind === "classical" && sig.length !== 64) return bad(c, "not a 64-byte secp256k1 signature");
-    r[kind][String(slot)] = toBase64(sig);
+    if (kind === "pq") {
+      if (r.pqSlots) return bad(c, "the post-quantum round is closed; its signatures are fixed", 409);
+      r.pq[String(slot)] = toBase64(sig);
+      if (Object.keys(r.pq).length >= t.threshold) r.pqSlots = Object.keys(r.pq).map(Number).sort((a, b) => a - b);
+    } else {
+      if (!r.pqSlots) return bad(c, "round 1 is not finished", 409);
+      r.classical[String(slot)] = toBase64(sig);
+    }
     await save(r);
-    return c.json({ ok: true, [kind]: Object.keys(r[kind]).length });
+    return c.json({ ok: true, [kind]: Object.keys(r[kind]).length, pqSlots: r.pqSlots ?? null });
   };
 
   // A phone broadcasts a sealed proposal itself and reports the hash. The relay records it only if the chain has it.

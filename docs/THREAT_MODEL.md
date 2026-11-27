@@ -103,3 +103,26 @@ forwards a fixed list of read requests, plus a node-URL setting in the app. Be c
 - The ML-DSA-87 and secp256k1 keys sit on the phone, encrypted with a passphrase. A phone that is unlocked and
   infected can still be used to sign.
 - The public testnet node can be slow or offline. Then the phone cannot check, and it will not sign.
+
+## Sealed proposals (QoreSeal)
+
+A proposal can be sealed: encrypted with ML-KEM-1024 (combined with X25519) to every member's key. The relay
+then stores scrambled data plus signatures. Only members' phones can read it.
+
+- **Keys come from the chain.** Each member registered an ML-KEM-1024 key on chain (`MsgRegisterKEMKey`) and
+  published a recipient card signed with both their classical and ML-DSA-87 keys. Before sealing, the dashboard
+  checks each card against the ML-KEM key and the ML-DSA key the chain holds. A relay that hands out a fake card
+  is caught. Check it any time with `npx tsx scripts/16-check-seal.mts`.
+- **The envelope is bound to its place.** It only opens for this treasury, this transaction number and this
+  proposal id. A relay cannot move it to another proposal.
+- **Phones do everything the relay used to do.** The relay cannot check signatures it cannot read. So once enough
+  post-quantum signatures arrive, the relay freezes which members signed. Each phone builds the final transaction
+  itself, checks it, and signs. The last phone sends it to the chain and tells the relay the hash. The relay only
+  accepts a hash that is on chain and was sent by this treasury.
+
+What sealing does NOT hide: the treasury address, the transaction number, the proposal id (a hash), who signed
+and when, and the size. It hides recipients, amounts, contracts and the note.
+
+New limit, said plainly: anyone who can reach the relay can post junk signatures to a sealed proposal and stall
+it. They cannot forge one: the phones check every signature and the chain checks again. The fix is to make a new
+proposal. The dashboard's own copy of a sealed proposal lives only in the browser that made it.

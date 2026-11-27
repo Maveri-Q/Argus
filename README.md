@@ -75,3 +75,10 @@ gets routine payments marked routine.
   easy on an owner change. It is now an admin call (CRITICAL), as is `disableModule`.
 
 Limits: one sample, one chain, one day. Argus judges the bytes; it does not know whether a contract's code is safe.
+
+## Sealed proposals (QoreSeal)
+
+Tick "Seal it" when making a proposal. It is encrypted with ML-KEM-1024 to every member's key, so the relay only
+stores scrambled data. Each member's key is checked against the chain before sealing. Only the phones can read it,
+check it and sign. The last phone sends it. What sealing hides and what it does not:
+[docs/THREAT_MODEL.md](docs/THREAT_MODEL.md#sealed-proposals-qoreseal). Check the keys: `npx tsx scripts/16-check-seal.mts`.
