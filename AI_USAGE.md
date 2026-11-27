@@ -131,3 +131,29 @@ This log records what the AI did, what the human decided, and where the AI was w
 - Found the QoreChain REST node sends no CORS headers, so browsers cannot call it. The relay forwards an
   allow-list of chain paths. This weakens the "two independent decoders" idea (the chain's decode now comes
   through our relay). Goes in the threat model as a residual risk.
+
+## 27 Nov 2026: Day 3 (part 2), the CORS fix
+
+**Human decision.** Maverick rejected the relay pass-through: a hacked relay could fake the chain's answer too,
+which breaks the "two independent checkers" claim. He asked for every endpoint to be tested, a direct path if one
+exists, and an honest threat model.
+
+**What Claude Code did**
+- Tested every testnet endpoint with an `Origin` header (curl), then for real from a browser page on another site:
+  REST and RPC over HTTP are blocked (no CORS headers). EVM RPC over HTTP is allowed. The EVM WebSocket failed.
+  **The CometBFT RPC WebSocket is allowed.**
+- Over that WebSocket, `abci_query` reaches the account, the PQ member set (`qorechain.pqc.v1.MultisigQuery/Multisig`),
+  simulate, and QoreChain's textual reading (`qorechain.pqc.v1.Textual/TextualSignDoc`).
+- Saw that the node's TxDecode returns the messages still packed, so our code would decode them again: not a
+  second opinion. Switched the chain check to the textual reading, which the chain renders with its own code.
+- Copied the display rules from the Cosmos SDK source in the Go module cache (`cosmossdk.io/x/tx` v0.14.0,
+  `cosmossdk.io/math` v1.5.3). The phone predicts the chain's lines and they must match exactly, including the
+  chain's SHA-256 over the bytes it read. 13 cases match the live chain; recorded as fixtures; 69 core tests.
+- Removed the relay's chain pass-through. Phones and the dashboard reach the chain directly (`argus-core/src/chain.ts`).
+- Wrote `docs/THREAT_MODEL.md`.
+
+**Where the AI was wrong or hit problems**
+- First WebSocket queries failed: I wrote the treasury address length as 41 bytes, it is 42.
+- My first threat-model draft repeated the brief's claim that an attacker must "break both the app and a node".
+  That is only true if the check itself is untouched: a fully malicious app can skip it. Rewrote the section to
+  say what the check really covers (hacked relay/dashboard, decoder bugs, tampered decoder) and what it does not.

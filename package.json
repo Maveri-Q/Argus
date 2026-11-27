@@ -23,6 +23,7 @@
     "spike:decode": "tsx scripts/spike-chain-decode.ts",
     "proposal:flow": "tsx scripts/09-proposal-flow.ts",
     "relay:flow": "tsx scripts/10-relay-flow.ts",
+    "textual:check": "tsx scripts/11-textual-check.ts",
     "relay": "pnpm --filter @argus/relay dev"
   },
   "devDependencies": {
