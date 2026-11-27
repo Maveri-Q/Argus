@@ -1,0 +1,32 @@
+Slither 0.11.6 on contracts/src/ArgusVault.sol, 2026-11-27
+solc 0.8.28+commit.7893614a, OpenZeppelin contracts 5.4.0 (excluded from findings with --filter-paths)
+Command: slither ArgusVault.sol --solc solc-0.8.28 --solc-remaps @openzeppelin/=oz/ --filter-paths oz
+
+Result: ArgusVault.sol analyzed (8 contracts with 102 detectors), 0 result(s) found
+
+Human summary:
+Multiple frameworks detected: solc, Solc-json. Using solc (highest priority). Use --compile-force-framework to override.
+INFO:Printers:
+Compiled with solc
+Total number of contracts in source files: 8
+Source lines of code (SLOC) in source files: 237
+Number of  assembly lines: 0
+Number of optimization issues: 0
+Number of informational issues: 0
+Number of low issues: 0
+Number of medium issues: 0
+Number of high issues: 0
+
+ERCs: ERC165, ERC1363, ERC20
+
++------------+-------------+----------------------+--------------------+--------------+--------------------+
+| Name       | # functions | ERCS                 | ERC20 info         | Complex code | Features           |
++------------+-------------+----------------------+--------------------+--------------+--------------------+
+| ArgusVault | 18          |                      |                    | No           |                    |
+| IERC1363   | 13          | ERC20,ERC165,ERC1363 | No Minting         | No           |                    |
+|            |             |                      | Approve Race Cond. |              |                    |
+|            |             |                      |                    |              |                    |
+| SafeERC20  | 12          |                      |                    | No           | Tokens interaction |
+|            |             |                      |                    |              | Assembly           |
++------------+-------------+----------------------+--------------------+--------------+--------------------+
+INFO:Slither:ArgusVault.sol analyzed (8 contracts)

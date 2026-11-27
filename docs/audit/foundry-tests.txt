@@ -1,0 +1,31 @@
+Ran 19 tests for test/ArgusVault.t.sol:ArgusVaultTest
+[PASS] testFuzz_LimitIsEnforced(uint256,uint256) (runs: 1000, μ: 118408, ~: 111522)
+[PASS] testFuzz_NonOwnerIsRefusedEverywhere(address) (runs: 1000, μ: 166468, ~: 166674)
+[PASS] testFuzz_ZeroLimitMeansNoLimit(uint256) (runs: 1000, μ: 79239, ~: 80384)
+[PASS] test_ConstructorRejectsZeroOwner() (gas: 132404)
+[PASS] test_DeployerHasNoPower() (gas: 32729)
+[PASS] test_FalseReturningTokenReverts() (gas: 260420)
+[PASS] test_NoReturnTokenWorks() (gas: 326419)
+[PASS] test_OwnerIsTreasuryFromBlockOne() (gas: 15438)
+[PASS] test_PendingTransferCanBeCancelled() (gas: 110437)
+[PASS] test_Release() (gas: 89070)
+[PASS] test_ReleaseBlockedWhilePaused() (gas: 177641)
+[PASS] test_ReleaseMoreThanBalanceReverts() (gas: 45219)
+[PASS] test_ReleaseToZeroAddressRefused() (gas: 37255)
+[PASS] test_RenounceLocksVaultForever() (gas: 71988)
+[PASS] test_SetLimitEmitsOldAndNew() (gas: 90713)
+[PASS] test_SetNote() (gas: 65878)
+[PASS] test_SetPaused() (gas: 59561)
+[PASS] test_TwoStepTransfer() (gas: 138385)
+[PASS] test_ZeroAddressAcceptIsOnlyATestArtefact() (gas: 44244)
+Suite result: ok. 19 passed; 0 failed; 0 skipped; finished in 91.41ms (257.30ms CPU time)
+Ran 1 test for test/ArgusVault.invariant.t.sol:ArgusVaultInvariantTest
+[PASS]
+[PASS] invariant_NoPendingOwner
+[PASS] invariant_NoTokensCreated
+[PASS] invariant_OwnerIsAlwaysTreasury
+[PASS] invariant_ReleasesObeyPauseAndLimit
+[PASS] invariant_StrangersNeverSucceed
+[PASS] invariant_TokensOnlyLeaveByRelease
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 4.09s (4.08s CPU time)
+Ran 2 test suites in 4.10s (4.18s CPU time): 20 tests passed, 0 failed, 0 skipped (20 total tests)
