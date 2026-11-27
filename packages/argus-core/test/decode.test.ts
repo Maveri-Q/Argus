@@ -102,7 +102,7 @@ describe("decoder edge cases", () => {
     expect(formatCoin({ denom: "ufoo", amount: "7" })).toBe("7 ufoo");
   });
 
-  it("dangerous EVM admin calls are CRITICAL; unreadable calldata too", () => {
+  it("dangerous EVM admin calls are CRITICAL; unreadable calldata too; unlimited approval HIGH", () => {
     const abi = parseAbi(["function renounceOwnership()", "function upgradeTo(address)", "function approve(address,uint256)"]);
     const mk = (data: string) => ({
       messages: [{ type: "crossvm.call" as const, sender: TREASURY, targetVm: "evm", targetContract: "0xabc", payloadHex: data.slice(2), funds: [], async: false, asyncGasLimit: "0", asyncMaxFactor: "0", call: decodeCalldata(data.slice(2)) }],
@@ -111,7 +111,8 @@ describe("decoder edge cases", () => {
     expect(hasCritical(assessRisk(mk(encodeFunctionData({ abi, functionName: "renounceOwnership" })), TREASURY))).toBe(true);
     expect(hasCritical(assessRisk(mk(encodeFunctionData({ abi, functionName: "upgradeTo", args: ["0x0000000000000000000000000000000000000001"] })), TREASURY))).toBe(true);
     const max = (1n << 256n) - 1n;
-    expect(hasCritical(assessRisk(mk(encodeFunctionData({ abi, functionName: "approve", args: ["0x0000000000000000000000000000000000000001", max] })), TREASURY))).toBe(true);
+    const unlimited = assessRisk(mk(encodeFunctionData({ abi, functionName: "approve", args: ["0x0000000000000000000000000000000000000001", max] })), TREASURY);
+    expect(unlimited.find((f) => f.title === "Unlimited approval")?.level).toBe("HIGH"); // HIGH since the false-alarm check
     expect(hasCritical(assessRisk(mk(encodeFunctionData({ abi, functionName: "approve", args: ["0x0000000000000000000000000000000000000001", 5n] })), TREASURY))).toBe(false);
     expect(hasCritical(assessRisk(mk("0xdeadbeef00"), TREASURY))).toBe(true);
   });

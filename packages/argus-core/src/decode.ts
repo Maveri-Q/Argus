@@ -88,6 +88,8 @@ export const KNOWN_ABI: Abi = parseAbi([
   "function setFallbackHandler(address handler)",
   "function enableModule(address module)",
   "function setGuard(address guard)",
+  "function swapOwner(address prevOwner, address oldOwner, address newOwner)",
+  "function disableModule(address prevModule, address module)",
 ]);
 
 function argToString(v: unknown): string {

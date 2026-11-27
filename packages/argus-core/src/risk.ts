@@ -25,6 +25,8 @@ export const CRITICAL_CALLS: Record<string, string> = {
   setFallbackHandler: "Lets another contract handle unknown calls to a Safe.",
   enableModule: "Gives a module full power over a Safe without signatures.",
   setGuard: "Puts a contract in charge of checking every Safe transaction.",
+  swapOwner: "Replaces one Safe signer with another.",
+  disableModule: "Removes a module from a Safe.",
 };
 
 function flagsFor(i: Intent, idx: number, treasury: string): Flag[] {
@@ -48,7 +50,7 @@ function flagsFor(i: Intent, idx: number, treasury: string): Flag[] {
       const why = CRITICAL_CALLS[i.call.functionName];
       if (why) f.push({ level: "CRITICAL", message: idx, title: `Admin call: ${i.call.functionName}`, why });
       if (i.call.functionName === "approve" && BigInt(i.call.args[1]) === MAX_UINT256)
-        f.push({ level: "CRITICAL", message: idx, title: "Unlimited approval", why: "Lets the spender take every token of this kind, forever." });
+        f.push({ level: "HIGH", message: idx, title: "Unlimited approval", why: UNLIMITED_WHY });
       if (i.call.functionName === "setPaused" && i.call.args[0] === "false")
         f.push({ level: "HIGH", message: idx, title: "Unpause", why: "Turns releases back on." });
       if (i.call.functionName === "setPerReleaseLimit")
@@ -70,4 +72,7 @@ export function assessRisk(s: TxSummary, treasury: string): Flag[] {
 }
 
 export const MAX_UINT = MAX_UINT256;
+// HIGH, not CRITICAL: common practice, and not how Bybit, WazirX or Radiant were drained. Measured on 51 real
+// Safe transactions (fixtures/normal-safe-txs.json): 5 normal batches approved without limit.
+export const UNLIMITED_WHY = "Lets the spender take every token of this kind until the approval is removed. If the spender is ever hacked, so are you. Prefer the exact amount.";
 export const hasCritical = (flags: Flag[]) => flags.some((f) => f.level === "CRITICAL");

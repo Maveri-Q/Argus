@@ -1,0 +1,713 @@
+{
+  "generatedBy": "scripts/xray-false-alarms.mts",
+  "total": 51,
+  "verdicts": {
+    "CHECK CAREFULLY": 44,
+    "DO NOT SIGN": 7
+  },
+  "kinds": {
+    "MultiSend batch": 24,
+    "token transfer": 10,
+    "delegatecall: SafeMigration": 1,
+    "ETH transfer": 3,
+    "other contract call": 6,
+    "delegatecall: other contract": 1,
+    "owner/threshold change": 4,
+    "owner/threshold change (in a batch)": 2
+  },
+  "rows": [
+    {
+      "hash": "0xbc6d693229540eab63a86d0098d39750a3210d67b98030979aad90ffc0cff26e",
+      "source": "https://etherscan.io/tx/0xbc6d693229540eab63a86d0098d39750a3210d67b98030979aad90ffc0cff26e",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Call 1: Unknown function",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book",
+        "HIGH Call 3: Unknown function",
+        "MEDIUM Call 3: Contract not in address book",
+        "HIGH Call 4: Unknown function",
+        "MEDIUM Call 4: Contract not in address book",
+        "HIGH Call 5: Unknown function",
+        "MEDIUM Call 5: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x0a2e920a9528e66fc08e0934a10d89c66dea7b46bad4fc533191f0e1d0f3ae28",
+      "source": "https://etherscan.io/tx/0x0a2e920a9528e66fc08e0934a10d89c66dea7b46bad4fc533191f0e1d0f3ae28",
+      "how": "recent",
+      "kind": "token transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Recipient not in address book",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x5b5af154914bfa14779532e2b9f3f0ce762282d14c531a32b927450919437e59",
+      "source": "https://etherscan.io/tx/0x5b5af154914bfa14779532e2b9f3f0ce762282d14c531a32b927450919437e59",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 2: Recipient not in address book",
+        "MEDIUM Call 2: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x7a86c7f339d4ecbb8e34d724a9ad85b9db5ca5f594054ff4855cc21f8eb5f6e2",
+      "source": "https://etherscan.io/tx/0x7a86c7f339d4ecbb8e34d724a9ad85b9db5ca5f594054ff4855cc21f8eb5f6e2",
+      "how": "recent",
+      "kind": "delegatecall: SafeMigration",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Safe upgrade"
+      ]
+    },
+    {
+      "hash": "0x6e6f0bc321b7f2407bd8857d1496f7e3ab1935b427357fa70e0940b325680793",
+      "source": "https://etherscan.io/tx/0x6e6f0bc321b7f2407bd8857d1496f7e3ab1935b427357fa70e0940b325680793",
+      "how": "recent",
+      "kind": "ETH transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x0cc3b4083e2223cf6e6f70ad8e0d835b02b1c0ef841ba7b62d77e9a872d849ae",
+      "source": "https://etherscan.io/tx/0x0cc3b4083e2223cf6e6f70ad8e0d835b02b1c0ef841ba7b62d77e9a872d849ae",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x8bc5f50b47a591b9d81c119517899e6cf7933c9580467f49effc1c536b559c71",
+      "source": "https://etherscan.io/tx/0x8bc5f50b47a591b9d81c119517899e6cf7933c9580467f49effc1c536b559c71",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Call 1: Unlimited approval",
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book",
+        "HIGH Call 3: Unlimited approval",
+        "MEDIUM Call 3: Recipient not in address book",
+        "MEDIUM Call 3: Contract not in address book",
+        "HIGH Call 4: Unlimited approval",
+        "MEDIUM Call 4: Recipient not in address book",
+        "MEDIUM Call 4: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xe1e115abf6c5cb3c77f59c2475968fa1e251856c5b3431469639b8cc1b21b19e",
+      "source": "https://etherscan.io/tx/0xe1e115abf6c5cb3c77f59c2475968fa1e251856c5b3431469639b8cc1b21b19e",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x71ac6b99f8c7df70fc8c8959db14f05110a8eb4085a6ef4e79ab2d977893c8ec",
+      "source": "https://etherscan.io/tx/0x71ac6b99f8c7df70fc8c8959db14f05110a8eb4085a6ef4e79ab2d977893c8ec",
+      "how": "recent",
+      "kind": "token transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Recipient not in address book",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x65e1b33b4d197871e6ad3b6cc92c73f979da16c6b945e1ca9dbb45e8e6a20431",
+      "source": "https://etherscan.io/tx/0x65e1b33b4d197871e6ad3b6cc92c73f979da16c6b945e1ca9dbb45e8e6a20431",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xd66d457f4a6a95f3698a5b684800ae44a0db4eaf70a9b386a71459739fd8b822",
+      "source": "https://etherscan.io/tx/0xd66d457f4a6a95f3698a5b684800ae44a0db4eaf70a9b386a71459739fd8b822",
+      "how": "recent",
+      "kind": "token transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Recipient not in address book",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xc517e295f4aa515f8740fad7583d2fa1694b93ee045dd3c5cfa26de181a7f376",
+      "source": "https://etherscan.io/tx/0xc517e295f4aa515f8740fad7583d2fa1694b93ee045dd3c5cfa26de181a7f376",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Call 1: Unknown function",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book",
+        "HIGH Call 3: Unknown function",
+        "MEDIUM Call 3: Contract not in address book",
+        "HIGH Call 4: Unknown function",
+        "MEDIUM Call 4: Contract not in address book",
+        "HIGH Call 5: Unknown function",
+        "MEDIUM Call 5: Contract not in address book",
+        "HIGH Call 6: Unknown function",
+        "MEDIUM Call 6: Contract not in address book",
+        "HIGH Call 7: Unknown function",
+        "MEDIUM Call 7: Contract not in address book",
+        "HIGH Call 8: Unknown function",
+        "MEDIUM Call 8: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xc2de23bc2008341cc1edeacf2b25026305fa2bdef636cc29249014d5565f13db",
+      "source": "https://etherscan.io/tx/0xc2de23bc2008341cc1edeacf2b25026305fa2bdef636cc29249014d5565f13db",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 4: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x992b13a9c69d816c2feb675cc85abc48cac0b10f70e3c11bb025d42b1ad159c7",
+      "source": "https://etherscan.io/tx/0x992b13a9c69d816c2feb675cc85abc48cac0b10f70e3c11bb025d42b1ad159c7",
+      "how": "recent",
+      "kind": "ETH transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xa791ab9ae54f43667aac89e19d7d46a2cc13b539ecfdcbd43e2c14fdcb23984b",
+      "source": "https://etherscan.io/tx/0xa791ab9ae54f43667aac89e19d7d46a2cc13b539ecfdcbd43e2c14fdcb23984b",
+      "how": "recent",
+      "kind": "other contract call",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Unknown function",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xc52193bb5a88f6e3cd9e246b149863f7aa5e32c6d233d38a6a462314f992645e",
+      "source": "https://etherscan.io/tx/0xc52193bb5a88f6e3cd9e246b149863f7aa5e32c6d233d38a6a462314f992645e",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 2: Recipient not in address book",
+        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 3: Recipient not in address book",
+        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 4: Recipient not in address book",
+        "MEDIUM Call 4: Contract not in address book",
+        "MEDIUM Call 5: Recipient not in address book",
+        "MEDIUM Call 5: Contract not in address book",
+        "MEDIUM Call 6: Recipient not in address book",
+        "MEDIUM Call 6: Contract not in address book",
+        "MEDIUM Call 7: Recipient not in address book",
+        "MEDIUM Call 7: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x7451e27615ea3ba11f0bffdf469546c7c81ba41b23d9d209086091251ad6b3a4",
+      "source": "https://etherscan.io/tx/0x7451e27615ea3ba11f0bffdf469546c7c81ba41b23d9d209086091251ad6b3a4",
+      "how": "recent",
+      "kind": "token transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Recipient not in address book",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xa19e628d4d76af363bbb22fad195970ebd7779dd70f136426188993a92debfd6",
+      "source": "https://etherscan.io/tx/0xa19e628d4d76af363bbb22fad195970ebd7779dd70f136426188993a92debfd6",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 2: Recipient not in address book",
+        "MEDIUM Call 2: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x360c67c7118968de7acb87bfca1880129a2db89e533d9f4cdc2e776988c6cf44",
+      "source": "https://etherscan.io/tx/0x360c67c7118968de7acb87bfca1880129a2db89e533d9f4cdc2e776988c6cf44",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 4: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xf91695e78b6f8ec0764db69d4628d50c134fc86bbb65b201734f392459127dd3",
+      "source": "https://etherscan.io/tx/0xf91695e78b6f8ec0764db69d4628d50c134fc86bbb65b201734f392459127dd3",
+      "how": "recent",
+      "kind": "other contract call",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Unknown function",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x529aa962c1af2c2a268de1f97af31b3afda21bc81f825a70d8234055cf56327e",
+      "source": "https://etherscan.io/tx/0x529aa962c1af2c2a268de1f97af31b3afda21bc81f825a70d8234055cf56327e",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 4: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x0dd3d82f5829cd2cc3cb8db5f00d65d0afd9969850d0dd0506f935b03908109b",
+      "source": "https://etherscan.io/tx/0x0dd3d82f5829cd2cc3cb8db5f00d65d0afd9969850d0dd0506f935b03908109b",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 4: Contract not in address book",
+        "MEDIUM Call 5: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x5179550b42072d3d3df58c5a73ba89a9131d20098654257afc1dc32cdd0f461a",
+      "source": "https://etherscan.io/tx/0x5179550b42072d3d3df58c5a73ba89a9131d20098654257afc1dc32cdd0f461a",
+      "how": "recent",
+      "kind": "token transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Recipient not in address book",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x084a1ab42be2cf11d58dc0a8608acdc274b7e9a8990233907e9ab0e15b273283",
+      "source": "https://etherscan.io/tx/0x084a1ab42be2cf11d58dc0a8608acdc274b7e9a8990233907e9ab0e15b273283",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Call 1: Unknown function",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book",
+        "HIGH Call 3: Unknown function",
+        "MEDIUM Call 3: Contract not in address book",
+        "HIGH Call 4: Unknown function",
+        "MEDIUM Call 4: Contract not in address book",
+        "HIGH Call 5: Unknown function",
+        "MEDIUM Call 5: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xd6fc13dac3ddfa9182d2af81e65a3736e17cdbe75cc6edfd5e94caf0272e4631",
+      "source": "https://etherscan.io/tx/0xd6fc13dac3ddfa9182d2af81e65a3736e17cdbe75cc6edfd5e94caf0272e4631",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Call 1: Unknown function",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xa4982492a9ae4e1429aee1878ca6603eb892b42817b31c99af28e4302c87b842",
+      "source": "https://etherscan.io/tx/0xa4982492a9ae4e1429aee1878ca6603eb892b42817b31c99af28e4302c87b842",
+      "how": "recent",
+      "kind": "token transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Recipient not in address book",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x9ab548638f6a9ca08fbe708e8348cb364e9d272b3b3843881aee73ac152c2ff5",
+      "source": "https://etherscan.io/tx/0x9ab548638f6a9ca08fbe708e8348cb364e9d272b3b3843881aee73ac152c2ff5",
+      "how": "recent",
+      "kind": "token transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Recipient not in address book",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x282fdf8ae22e1165f6af9453d6f2c2679b4921edb3e554839f597261c494df58",
+      "source": "https://etherscan.io/tx/0x282fdf8ae22e1165f6af9453d6f2c2679b4921edb3e554839f597261c494df58",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Call 1: Unlimited approval",
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book",
+        "HIGH Call 3: Unlimited approval",
+        "MEDIUM Call 3: Recipient not in address book",
+        "MEDIUM Call 3: Contract not in address book",
+        "HIGH Call 4: Unlimited approval",
+        "MEDIUM Call 4: Recipient not in address book",
+        "MEDIUM Call 4: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x7a778a0a3fec38c7ac2ae58b502bf9299102784eac5e36dfb300d0c1a2160ed8",
+      "source": "https://etherscan.io/tx/0x7a778a0a3fec38c7ac2ae58b502bf9299102784eac5e36dfb300d0c1a2160ed8",
+      "how": "recent",
+      "kind": "ETH transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x4617046b06c323658ba2f39861bf56904c16bd1f3d4100cc080c42d711d17552",
+      "source": "https://etherscan.io/tx/0x4617046b06c323658ba2f39861bf56904c16bd1f3d4100cc080c42d711d17552",
+      "how": "recent",
+      "kind": "other contract call",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Recipient not in address book",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x237fefee02b1f79aac79eebd00cc724b94daa63ea05009717eaacfbca7a1a6e5",
+      "source": "https://etherscan.io/tx/0x237fefee02b1f79aac79eebd00cc724b94daa63ea05009717eaacfbca7a1a6e5",
+      "how": "recent",
+      "kind": "other contract call",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Unknown function",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x42f6167c8963268e4e3f3e7ced07c5778b93268249cd87ce2692a8845e6efca6",
+      "source": "https://etherscan.io/tx/0x42f6167c8963268e4e3f3e7ced07c5778b93268249cd87ce2692a8845e6efca6",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 2: Recipient not in address book",
+        "MEDIUM Call 2: Contract not in address book",
+        "HIGH Call 3: Unknown function",
+        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 4: Recipient not in address book",
+        "MEDIUM Call 4: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xc52da7cd5c1e1de0e7721a8ce167db41e0be2dca7e9252142288cd9975c5cca0",
+      "source": "https://etherscan.io/tx/0xc52da7cd5c1e1de0e7721a8ce167db41e0be2dca7e9252142288cd9975c5cca0",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Call 1: Unlimited approval",
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book",
+        "HIGH Call 3: Unlimited approval",
+        "MEDIUM Call 3: Recipient not in address book",
+        "MEDIUM Call 3: Contract not in address book",
+        "HIGH Call 4: Unlimited approval",
+        "MEDIUM Call 4: Recipient not in address book",
+        "MEDIUM Call 4: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xc4c91b5060bafa0238601c3413b759ca4fbc663cb446a0ddf5e13e80a48a8264",
+      "source": "https://etherscan.io/tx/0xc4c91b5060bafa0238601c3413b759ca4fbc663cb446a0ddf5e13e80a48a8264",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Call 1: Unknown function",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x95f3ac2d90d46131ee4dddc35ae9302a18540f2b7705e3d64e82e2d27e7661e3",
+      "source": "https://etherscan.io/tx/0x95f3ac2d90d46131ee4dddc35ae9302a18540f2b7705e3d64e82e2d27e7661e3",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Call 1: Unlimited approval",
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book",
+        "HIGH Call 3: Unlimited approval",
+        "MEDIUM Call 3: Recipient not in address book",
+        "MEDIUM Call 3: Contract not in address book",
+        "HIGH Call 4: Unlimited approval",
+        "MEDIUM Call 4: Recipient not in address book",
+        "MEDIUM Call 4: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x81d741c352a8e877c0bb09fb1b6e5c5b88c26ea4d2632681f5287a90221f4f24",
+      "source": "https://etherscan.io/tx/0x81d741c352a8e877c0bb09fb1b6e5c5b88c26ea4d2632681f5287a90221f4f24",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Call 1: Unlimited approval",
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book",
+        "HIGH Call 3: Unlimited approval",
+        "MEDIUM Call 3: Recipient not in address book",
+        "MEDIUM Call 3: Contract not in address book",
+        "HIGH Call 4: Unlimited approval",
+        "MEDIUM Call 4: Recipient not in address book",
+        "MEDIUM Call 4: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x934dbc7e1e32d4e7baf35ffa9876f3656ad497f90fe1bc7f324f67d45fb58ab5",
+      "source": "https://etherscan.io/tx/0x934dbc7e1e32d4e7baf35ffa9876f3656ad497f90fe1bc7f324f67d45fb58ab5",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Call 1: Unknown function",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book",
+        "HIGH Call 3: Unknown function",
+        "MEDIUM Call 3: Contract not in address book",
+        "HIGH Call 4: Unknown function",
+        "MEDIUM Call 4: Contract not in address book",
+        "HIGH Call 5: Unknown function",
+        "MEDIUM Call 5: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xc0d06465f349c546c297dc4377e31d07c88d10eb0cbd243f8a4f19abc3ce9e99",
+      "source": "https://etherscan.io/tx/0xc0d06465f349c546c297dc4377e31d07c88d10eb0cbd243f8a4f19abc3ce9e99",
+      "how": "recent",
+      "kind": "token transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Recipient not in address book",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xae27d412426f236e42a9036a908ee6d301002246a2a0905328b11be84534b540",
+      "source": "https://etherscan.io/tx/0xae27d412426f236e42a9036a908ee6d301002246a2a0905328b11be84534b540",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Call 1: Recipient not in address book",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xc28cafa1cb03fa05da5760c94192d482d12f70fbd80753510b7c002004d5061e",
+      "source": "https://etherscan.io/tx/0xc28cafa1cb03fa05da5760c94192d482d12f70fbd80753510b7c002004d5061e",
+      "how": "recent",
+      "kind": "token transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Recipient not in address book",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x1fe9c1b83e4b347fceb112453e275c3833f19360c855fb5f4508342c91c00a61",
+      "source": "https://etherscan.io/tx/0x1fe9c1b83e4b347fceb112453e275c3833f19360c855fb5f4508342c91c00a61",
+      "how": "recent",
+      "kind": "token transfer",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "MEDIUM Recipient not in address book",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x6b379bce3e4a1940422c3d740db9aa2f266a2092c5c055c77a043777fed986fa",
+      "source": "https://etherscan.io/tx/0x6b379bce3e4a1940422c3d740db9aa2f266a2092c5c055c77a043777fed986fa",
+      "how": "recent",
+      "kind": "other contract call",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Unknown function",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0xab3d0bfd9bec48062c4e8ad936e3ed7e47b58caa171e903b469a3beb93377000",
+      "source": "https://etherscan.io/tx/0xab3d0bfd9bec48062c4e8ad936e3ed7e47b58caa171e903b469a3beb93377000",
+      "how": "recent",
+      "kind": "other contract call",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Unknown function",
+        "MEDIUM Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x3d7dc4934a57c6a8462fe573cb1df401d43dd4080037039b9b31107c624b06d7",
+      "source": "https://etherscan.io/tx/0x3d7dc4934a57c6a8462fe573cb1df401d43dd4080037039b9b31107c624b06d7",
+      "how": "recent",
+      "kind": "MultiSend batch",
+      "verdict": "CHECK CAREFULLY",
+      "flags": [
+        "HIGH Call 1: Unknown function",
+        "MEDIUM Call 1: Contract not in address book",
+        "HIGH Call 2: Unknown function",
+        "MEDIUM Call 2: Contract not in address book",
+        "HIGH Call 3: Unknown function",
+        "MEDIUM Call 3: Contract not in address book",
+        "HIGH Call 4: Unknown function",
+        "MEDIUM Call 4: Contract not in address book",
+        "HIGH Call 5: Unknown function",
+        "MEDIUM Call 5: Contract not in address book",
+        "HIGH Call 6: Unknown function",
+        "MEDIUM Call 6: Contract not in address book",
+        "HIGH Call 7: Unknown function",
+        "MEDIUM Call 7: Contract not in address book"
+      ]
+    },
+    {
+      "hash": "0x0f5448a62552db4dec826a29358994e0839db6438c1cd786e7b428dee5a05a30",
+      "source": "https://etherscan.io/tx/0x0f5448a62552db4dec826a29358994e0839db6438c1cd786e7b428dee5a05a30",
+      "how": "recent",
+      "kind": "delegatecall: other contract",
+      "verdict": "DO NOT SIGN",
+      "flags": [
+        "CRITICAL Delegatecall",
+        "HIGH Unknown function",
+        "MEDIUM Contract not in address book",
+        "HIGH Gas refund set"
+      ]
+    },
+    {
+      "hash": "0xe86765cc9089c4b4fe99f3db8f55d23243cf8dc27a4ab3f5de544e02119d0c71",
+      "source": "https://etherscan.io/tx/0xe86765cc9089c4b4fe99f3db8f55d23243cf8dc27a4ab3f5de544e02119d0c71",
+      "how": "owner-change event",
+      "kind": "owner/threshold change",
+      "verdict": "DO NOT SIGN",
+      "flags": [
+        "CRITICAL Admin call: addOwnerWithThreshold"
+      ]
+    },
+    {
+      "hash": "0xcb00cff17f1980ea14eb5bdd5e7c3afb65d295ad1d9a3bdd5b3edcee5291a7e4",
+      "source": "https://etherscan.io/tx/0xcb00cff17f1980ea14eb5bdd5e7c3afb65d295ad1d9a3bdd5b3edcee5291a7e4",
+      "how": "owner-change event",
+      "kind": "owner/threshold change",
+      "verdict": "DO NOT SIGN",
+      "flags": [
+        "CRITICAL Admin call: swapOwner"
+      ]
+    },
+    {
+      "hash": "0xc18476db5bf9d784f28b4ee2b6b5f2998836f6500375ee141ff64d8c06085af2",
+      "source": "https://etherscan.io/tx/0xc18476db5bf9d784f28b4ee2b6b5f2998836f6500375ee141ff64d8c06085af2",
+      "how": "owner-change event",
+      "kind": "owner/threshold change",
+      "verdict": "DO NOT SIGN",
+      "flags": [
+        "CRITICAL Admin call: swapOwner"
+      ]
+    },
+    {
+      "hash": "0xf8c36ea21a202de393971d375861ceefcb8767ac2f17f1a6cb2311e4c63f8d31",
+      "source": "https://etherscan.io/tx/0xf8c36ea21a202de393971d375861ceefcb8767ac2f17f1a6cb2311e4c63f8d31",
+      "how": "owner-change event",
+      "kind": "owner/threshold change",
+      "verdict": "DO NOT SIGN",
+      "flags": [
+        "CRITICAL Admin call: addOwnerWithThreshold"
+      ]
+    },
+    {
+      "hash": "0x9565c590a9d32d7efa7158a97c7dea488c761cb27f3a934b8113f6463558f6f3",
+      "source": "https://etherscan.io/tx/0x9565c590a9d32d7efa7158a97c7dea488c761cb27f3a934b8113f6463558f6f3",
+      "how": "owner-change event",
+      "kind": "owner/threshold change (in a batch)",
+      "verdict": "DO NOT SIGN",
+      "flags": [
+        "CRITICAL Call 1: Admin call: swapOwner",
+        "CRITICAL Call 2: Admin call: swapOwner"
+      ]
+    },
+    {
+      "hash": "0x9d5d63d8bf5a50ef709ef8b89fecf6252e2c8a89a551890933276baa89c57aac",
+      "source": "https://etherscan.io/tx/0x9d5d63d8bf5a50ef709ef8b89fecf6252e2c8a89a551890933276baa89c57aac",
+      "how": "owner-change event",
+      "kind": "owner/threshold change (in a batch)",
+      "verdict": "DO NOT SIGN",
+      "flags": [
+        "CRITICAL Call 1: Admin call: swapOwner",
+        "CRITICAL Call 2: Admin call: swapOwner"
+      ]
+    }
+  ]
+}

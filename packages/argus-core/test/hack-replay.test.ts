@@ -58,9 +58,21 @@ describe("safe x-ray rules", () => {
     expect(x.verdict).toBe("CHECK CAREFULLY");
     expect(x.flags.map((f) => f.title)).toContain("Recipient not in address book");
   });
-  it("unlimited approve is critical", () => {
+  it("unlimited approve is HIGH: check carefully, not stop", () => {
     const d = "0x095ea7b3" + PAYEE.slice(2).padStart(64, "0") + "f".repeat(64);
-    expect(xraySafeTx({ ...base, data: d }, [USDT, PAYEE]).flags.map((f) => f.title)).toContain("Unlimited approval");
+    const x = xraySafeTx({ ...base, data: d }, [USDT, PAYEE]);
+    expect(x.flags.find((f) => f.title === "Unlimited approval")?.level).toBe("HIGH");
+    expect(x.verdict).toBe("CHECK CAREFULLY");
+  });
+  it("swapOwner on the Safe itself is critical", () => {
+    const SAFE = "0x2222222222222222222222222222222222222222";
+    const d = "0xe318b52b" + [PAYEE, PAYEE, PAYEE].map((a) => a.slice(2).padStart(64, "0")).join("");
+    expect(xraySafeTx({ safe: SAFE, to: SAFE, value: "0", data: d, operation: 0 }).flags.map((f) => f.title)).toContain("Admin call: swapOwner");
+  });
+  it("delegatecall to any non-Safe contract is DO NOT SIGN, even one in the address book", () => {
+    const LIB = "0x3333333333333333333333333333333333333333";
+    expect(xraySafeTx({ to: LIB, value: "0", data: "0x", operation: 1 }, [LIB]).verdict).toBe("DO NOT SIGN");
+    expect(xraySafeTx({ to: LIB, value: "0", data: "0x", operation: 1 }).verdict).toBe("DO NOT SIGN");
   });
   it("unknown function is high", () => {
     expect(xraySafeTx({ ...base, data: "0xdeadbeef" }, [USDT]).flags.map((f) => f.title)).toContain("Unknown function");
