@@ -268,3 +268,27 @@ Mistakes the AI made, and the fixes:
   Eye's logic is tested in argus-core.
 - The replay attack, run again on a fresh clone, was refused with code 324 instead of the code 19 in our docs.
   Both are refusals; the docs now record both.
+
+## 27–28 Nov 2026: QCAI audit, history clean-up, Step 1 (Intent Lock and Cross-Check)
+
+What Maverick decided: the new plan (Steps 0 to 7). That the 4 words are not the real defence, because in Bybit
+every signer was fooled the same way; checks must be automatic. He ran the QCAI audit himself (it needs his login).
+
+What the AI did:
+- Added the QCAI report to AUDIT.md (92/100, 2 findings) and explained both with the tests that cover them.
+- Removed Maverick's full name and university from the whole git history with git-filter-repo, re-scanned every
+  commit for secrets, and force-pushed (the old history was already on GitHub).
+- Read the chain's memo limit (256 bytes) before designing Intent Lock. One ML-DSA-87 signature is 4627 bytes, so a
+  separate intent signature cannot fit. Design: the memo holds the code-made sentence, and the proposer's round-1
+  signature (which covers the memo) signs it. It is on chain in the multisig extension.
+- Built Intent Lock and Cross-Check in argus-core, the phone's "New payment" screen and contacts, the dashboard's
+  "Proposed by", 9 unit tests, and `scripts/17-intent-lock.ts`: 11 of 11 checks, including 4 attacks refused, and
+  one real payment on testnet (6CD5B5E2…).
+
+Mistakes the AI made, and the fixes:
+- The first outsider key in the attack script was built wrong (the SDK needs an address and a phrase). It crashed
+  and printed the throwaway phrase of that test key; the key was never funded or used.
+- git stored the QCAI PDF as text. Bytes were fine, but a Windows checkout could have changed its line endings.
+  Added `.gitattributes` to keep PDFs and images binary.
+- After a deploy, an open phone app kept showing the old version until a second reload. It now reloads once by
+  itself when a new version takes over.

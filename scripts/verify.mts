@@ -18,7 +18,7 @@ import { pqcVerify } from "@qorechain/sdk";
 import {
   ChainSocket, DEFAULT_RPC_WS, fetchAccount, fetchMemberSet, fetchKemKey, sealRecipients, RelayClient,
   PQCMultisigSignature, multisigBodyB0, multisigAuthInfoA0, multisigSignBytes, multisigSigners, addressBytes,
-  toEvmAddress, xraySafeTx, MULTISIG_SIG_TYPE_URL, ALGORITHM_ML_DSA_87, ML_DSA_87_SIGNATURE_SIZE,
+  toEvmAddress, xraySafeTx, summaryFromBytes, checkIntent, MULTISIG_SIG_TYPE_URL, ALGORITHM_ML_DSA_87, ML_DSA_87_SIGNATURE_SIZE,
 } from "../packages/argus-core/src/index.ts";
 
 const CHAIN_ID = "qorechain-diana";
@@ -40,7 +40,11 @@ const TREASURY_TXS: [string, string][] = [
   ["Proposal flow (argus-core)", "322D408E18365DC7661E936CC76FCCAB2C6EB9CD77DC91EDE1A2327C726E65D2"],
   ["Day 3: two-device phone signing", "B1B1E24549FCF35EC773605C8E2749542E0D83CBD3D464928AEDAFE3884EA46A"],
   ["Sealed proposal (QoreSeal)", "35683B9BE1913955512369DA401E67818AA32C7378F85C3291214BAA1CECB7AE"],
+  ["Intent Lock: signed intent in the memo", "6CD5B5E20C2DD9524B1B001F56437EDDF3A38640C6D74B6F002A86EDCA22E160"],
 ];
+// Transactions made after Intent Lock: the memo must hold the intent, it must match the bytes, and the proposer
+// must be one of the members whose ML-DSA-87 signature is in the transaction.
+const INTENT_TXS = new Set(["6CD5B5E20C2DD9524B1B001F56437EDDF3A38640C6D74B6F002A86EDCA22E160"]);
 // Setup transactions (key registrations, member set, vault deploy window).
 const SETUP_TXS: [string, string][] = [
   ["alice registers ML-DSA-87 key", "4AAD70490685F45E3AC635109429D46265919534ED05F209F7FEB4703D1E23E2"],
@@ -146,7 +150,15 @@ try {
         must(pqcVerify(ms!.publicKeys[s], signBytes, sig.signatures[i]), `${MEMBERS[s][0]}'s signature does not verify`);
       });
       if (sender) must(sender === TREASURY, `sent from ${sender}`);
-      return `block ${t!.height}, sequence ${seq}; ${slots.map((s) => MEMBERS[s][0]).join(" + ")} ML-DSA-87 verified`;
+      let extra = "";
+      if (INTENT_TXS.has(hash)) {
+        const sum = summaryFromBytes(t!.raw.bodyBytes, t!.raw.authInfoBytes);
+        const ic = checkIntent(sum.memo, sum.messages, TREASURY, ms!.members.length);
+        must(!ic.problems.length, ic.problems.join("; "));
+        must(slots.includes(ic.intent!.proposer), `the proposer (member ${ic.intent!.proposer + 1}) did not sign`);
+        extra = `; intent "${ic.intent!.sentence.slice(0, 30)}…" matches, signed by its proposer ${MEMBERS[ic.intent!.proposer][0]}`;
+      }
+      return `block ${t!.height}, sequence ${seq}; ${slots.map((s) => MEMBERS[s][0]).join(" + ")} ML-DSA-87 verified${extra}`;
     });
   }
 

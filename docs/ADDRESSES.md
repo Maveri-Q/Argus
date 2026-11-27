@@ -40,6 +40,7 @@ Member numbers follow the multisig's own order (sorted by address).
 | 27 Nov, h 10867144 | bob registers his ML-KEM-1024 key (same script) | `FE9278FA98A27FC1ABE9204ED443C240D7BE74C60D033F0CBE45E567C8BE38B6` |
 | 27 Nov, h 10867150 | carol registers her ML-KEM-1024 key (same script) | `8BEF402DA6D88A3B19AD1BA2078067028989B4D66E37E2A1D3D757CF1D41015C` |
 | 27 Nov 22:2x, h 10874076 | **First sealed proposal (QoreSeal).** Made on the live dashboard with "Seal it" on: encrypted with ML-KEM-1024 + X25519 to all 3 members, each card checked against the chain first. The relay stored only scrambled data (proposal id `f79db992…7ff0a`). alice (Android phone) and carol (laptop) unsealed it, checked it, signed both rounds; the last device built and sent the tx itself, and the relay accepted the hash only after finding it on chain. Vault note set to "sealed test" (read back over EVM RPC); treasury sequence 5 to 6 | `35683B9BE1913955512369DA401E67818AA32C7378F85C3291214BAA1CECB7AE` |
+| 27 Nov, h 10876390 | **Intent Lock + Cross-Check** (`scripts/17-intent-lock.ts --broadcast`). alice proposed the payment the way Argus Eye's "New payment" does: the phone built the tx and wrote the intent from it into the memo ("Argus intent v1, member 1: Pay 0.1 QOR to qor1p4a8… \| to: alice (test) \| why: Intent Lock test"). carol's phone verified alice's ML-DSA-87 signature over the exact bytes and the intent against the decoded bytes, then signed. Treasury sends 0.1 QOR to alice. Sequence 6 | `6CD5B5E20C2DD9524B1B001F56437EDDF3A38640C6D74B6F002A86EDCA22E160` |
 
 ## Refused attempts (attack lab)
 
@@ -55,6 +56,11 @@ node computed for the refused bytes.
 | 27 Nov | Member swap with 1 of 2 PQ signatures (same script) | code 323 "PQC multisig signature below the threshold". Member set still 2 of 3, version 1 afterwards | `50A7734E3679A8C2C7610D0841E257C5B7116E4780E7514FF8063B16D4EA1F54` |
 
 Local results (no transaction needed), 27 Nov:
+- Intent Lock attacks (`scripts/17-intent-lock.ts`, phone logic against the live chain, hacked relay played in-process),
+  4 of 4 refused: (2a) a hacked dashboard changes the recipient but keeps the signed intent: "the signed intent says …";
+  (2b) it also rewrites the intent and copies alice's real signature across: Cross-Check, "Member 1's signature does
+  not match these bytes"; (3a) the intent is "signed" as member 1 with an outsider's ML-DSA-87 key: Cross-Check
+  refuses; (3b) the intent claims to be from member 4 of 3: refused.
 - Tampered proposal (`scripts/attack-01-tampered-proposal.ts`, checks run against the live chain): 3 of 3 checks caught a
   swapped recipient: the phone's words and decoded text differ, the chain's own reading differs from a lying decoder's
   text, and a swapped final body is refused before round 2.

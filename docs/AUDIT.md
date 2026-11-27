@@ -9,10 +9,10 @@ Last run: 27 Nov 2026.
 
 | Check | Tool | Result |
 |---|---|---|
-| Everything Argus claims, against the live chain | `npm run verify` (uses `@qorechain/qore-cli`) | **27 of 27 PASS** |
+| Everything Argus claims, against the live chain | `npm run verify` (uses `@qorechain/qore-cli`) | **28 of 28 PASS** |
 | Contract static analysis | Slither 0.11.6, 102 detectors | **0 findings** on ArgusVault |
 | Contract tests | Foundry: 19 unit tests (3 fuzzed, 1,000 runs each) + 1 suite of 6 invariants (16,384 random calls) | **20 of 20 pass** |
-| Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, sealing | **97 of 97 pass** |
+| Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, sealing, Intent Lock | **106 of 106 pass** |
 | Relay tests | vitest: sealed-proposal rules with a fake chain | **7 of 7 pass** |
 | Multisig bytes match QoreChain's own Go code | 19 vectors from `qorechain-core` `x/pqc/types` | **byte for byte** |
 | Cryptography inventory | QoreScan 0.1.0, CycloneDX 1.6 CBOM | [`cbom.cdx.json`](audit/cbom.cdx.json), 42 entries |
@@ -28,7 +28,7 @@ Last run: 27 Nov 2026.
 - all 3 members have an ML-DSA-87 key with proof of possession;
 - the treasury's post-quantum member set is 2 of 3, ML-DSA-87, version 1 (unchanged by the swap attacks);
 - the treasury's classical key is a 2-of-3 multisig that hashes to its address;
-- **every treasury transaction (5) carries one `PQCMultisigSignature`, and each ML-DSA-87 signature in it
+- **every treasury transaction (6) carries one `PQCMultisigSignature`, and each ML-DSA-87 signature in it
   verifies.** The script rebuilds the sign bytes from the raw transaction on chain, the way the chain does, and
   checks each signature against the member keys the chain holds. It does not take our word or the explorer's;
 - the 7 setup transactions (key registrations, member set, encryption keys) succeeded;

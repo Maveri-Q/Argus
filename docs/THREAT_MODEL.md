@@ -7,7 +7,7 @@ This page says what each defence stops, and what it does not. Where a risk remai
 
 | Attacker | Real example | Argus defence |
 |---|---|---|
-| Hacked website, dashboard or relay | Bybit, Feb 2025: Safe{Wallet}'s hosted JavaScript was swapped, signers approved a `delegatecall` that took over the wallet | Phones never trust the dashboard. Each phone decodes the raw bytes itself, asks the chain to read the same bytes, and shows a 4-word fingerprint the signers compare by voice or chat |
+| Hacked website, dashboard or relay | Bybit, Feb 2025: Safe{Wallet}'s hosted JavaScript was swapped, signers approved a `delegatecall` that took over the wallet | Phones never trust the dashboard. Each phone decodes the raw bytes itself and asks the chain to read the same bytes. **Intent Lock:** the proposer's phone writes what the tx does into the memo and signs it; every other phone checks the bytes against that sentence. **Cross-Check:** every phone verifies each earlier ML-DSA-87 signature over the exact bytes it decoded. The 4 check words are now an optional extra |
 | Malware on signers' laptops | Radiant, Oct 2024: 3 developer laptops infected, the UI showed one tx while the wallet signed another | The keys live on phones. The laptop only runs the dashboard. An attacker needs k phones and has to fool what each one shows |
 | One insider, or one stolen phone | | The chain enforces k of n |
 | A quantum attacker who has every classical key | "Q-Day" | The chain needs k ML-DSA-87 signatures. A classical-only tx is refused (code 325, tested on testnet, see ADDRESSES.md) |
@@ -126,3 +126,30 @@ and when, and the size. It hides recipients, amounts, contracts and the note.
 New limit, said plainly: anyone who can reach the relay can post junk signatures to a sealed proposal and stall
 it. They cannot forge one: the phones check every signature and the chain checks again. The fix is to make a new
 proposal. The dashboard's own copy of a sealed proposal lives only in the browser that made it.
+
+## Intent Lock and Cross-Check (why the words are no longer the defence)
+
+In Bybit, every signer's screen was fooled the same way. If they had compared 4 words, the words would have matched.
+So comparing words by voice cannot be the main defence. Argus now checks automatically:
+
+- **Intent Lock.** A payment is made on the proposer's own phone ("New payment"): the phone builds the transaction
+  and writes one sentence from it, for example "Pay 500 QOR to qor1…". Complex actions are built on the dashboard,
+  and the proposer's phone shows the sentence for them to confirm. The sentence goes into the memo. The proposer's
+  round-1 ML-DSA-87 signature covers the memo with everything else, so the intent is signed by a member and is
+  stored on chain for good (memo + the signature in the `PQCMultisigSignature` extension). Every other phone makes
+  the sentence again from the decoded bytes and refuses if it differs, and refuses until the proposer has signed.
+- **Cross-Check.** Before signing, a phone verifies every post-quantum signature already on the proposal, against
+  that member's key on chain, over the exact bytes this phone decoded. One that does not verify means the
+  proposal was changed after someone signed it, or the signature is fake: refuse.
+
+Why the memo holds the sentence and not a separate signature: QoreChain allows 256 bytes of memo, and one
+ML-DSA-87 signature is 4627 bytes. The proposer's round-1 signature already covers the memo.
+
+What it stops (`scripts/17-intent-lock.ts`, 4 of 4 refused): a dashboard that changes the transaction after the
+intent was signed; one that also rewrites the intent and reuses a real signature; an intent "signed" with a
+non-member's key; an intent from a member slot that does not exist.
+
+What it does not stop: a proposer who means to pay the wrong person (the intent is honest about a bad idea; the
+other members must still agree), and a hacked proposer phone that writes a matching intent for a bad transaction.
+The other members' phones still show the sentence, so they must read it. Labels and reasons are the proposer's own
+words and are shown as such.

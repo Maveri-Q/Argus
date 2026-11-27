@@ -6,8 +6,10 @@ import {
 import { loadVault, saveVault, unlockVault, wipeVault } from "./vault.ts";
 import { deriveMember, newMnemonic, isValidMnemonic } from "./keys.ts";
 import { loadSettings, saveSettings, isDefaultNode, CHAIN_ID, EXPLORER, type Settings } from "./settings.ts";
+import { NewPayment } from "./NewPayment.tsx";
+import { loadContacts, contactName } from "./contacts.ts";
 
-type View = { name: "loading" } | { name: "setup" } | { name: "unlock" } | { name: "home" } | { name: "review"; id: string } | { name: "settings" };
+type View = { name: "loading" } | { name: "setup" } | { name: "unlock" } | { name: "home" } | { name: "review"; id: string } | { name: "settings" } | { name: "pay" };
 
 /** The proposal id from a scanned link (…#/p/<64 hex>) or a pasted id. */
 export function idFromText(t: string): string | null {
@@ -46,7 +48,10 @@ export function App() {
       {view.name === "setup" && <Setup onDone={unlocked} />}
       {view.name === "unlock" && <Unlock onDone={unlocked} onReset={() => setView({ name: "setup" })} />}
       {view.name === "home" && me && (
-        <Home me={me} settings={settings} onOpen={(id) => { location.hash = `#/p/${id}`; setPendingId(id); }} onSettings={() => setView({ name: "settings" })} />
+        <Home me={me} settings={settings} onOpen={(id) => { location.hash = `#/p/${id}`; setPendingId(id); }} onSettings={() => setView({ name: "settings" })} onPay={() => setView({ name: "pay" })} />
+      )}
+      {view.name === "pay" && me && (
+        <NewPayment me={me} settings={settings} onCreated={(id) => { location.hash = `#/p/${id}`; setPendingId(id); }} onBack={() => setView({ name: "home" })} />
       )}
       {view.name === "review" && me && (
         <ReviewView key={view.id} id={view.id} me={me} settings={settings} onClose={() => { history.replaceState(null, "", location.pathname); setPendingId(null); setView({ name: "home" }); }} />
@@ -151,7 +156,7 @@ function Unlock({ onDone, onReset }: { onDone: (k: MemberKeys) => void; onReset:
 
 // ---------- home
 
-function Home({ me, settings, onOpen, onSettings }: { me: MemberKeys; settings: Settings; onOpen: (id: string) => void; onSettings: () => void }) {
+function Home({ me, settings, onOpen, onSettings, onPay }: { me: MemberKeys; settings: Settings; onOpen: (id: string) => void; onSettings: () => void; onPay: () => void }) {
   const [text, setText] = useState("");
   const [scanning, setScanning] = useState(false);
   const [err, setErr] = useState("");
@@ -166,6 +171,7 @@ function Home({ me, settings, onOpen, onSettings }: { me: MemberKeys; settings: 
       <p className="muted">Your address</p>
       <p className="mono">{me.address}</p>
       <button onClick={() => setScanning(true)}>Scan a proposal QR</button>
+      <button className="secondary" onClick={onPay}>New payment</button>
       {scanning && <Scanner onResult={(t) => { setScanning(false); open(t); }} onCancel={() => setScanning(false)} />}
       <label>Or paste the proposal link
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="https://…#/p/…" autoCapitalize="none" />
@@ -285,11 +291,48 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
   if (err && !review) return <section><h1>Cannot open this proposal</h1><p className="bad">{err}</p><button className="secondary" onClick={onClose}>Back</button></section>;
   if (!review) return <section><p>Checking the proposal with the chain…</p></section>;
   const r = review;
+  const contacts = loadContacts();
+  const memberName = (slot: number) => {
+    const a = r.memberSet.members[slot];
+    const n = a ? contactName(contacts, a) : undefined;
+    return slot === r.slot ? "You" : n ? `${n} (member ${slot + 1})` : `Member ${slot + 1}`;
+  };
+  const link = `${location.origin}${location.pathname}#/p/${r.record.id}`;
+  const share = async () => {
+    try {
+      if ((navigator as any).share) await (navigator as any).share({ title: "Argus proposal", text: r.intent?.sentence ?? "Argus proposal", url: link });
+      else { await navigator.clipboard.writeText(link); setNote("Link copied. Send it to the other signer."); }
+    } catch { /* cancelled */ }
+  };
   return (
     <section>
-      <h1>{r.ok ? "Check before you sign" : "Do not sign"}</h1>
+      <h1>{r.ok ? (r.iAmProposer && !r.alreadySignedRound1 ? "Is this what you meant?" : "Check before you sign") : r.waitingForProposer ? "Not ready yet" : "Do not sign"}</h1>
       {r.sealed && <p className="good">Sealed. Only this treasury's members can read this proposal. The relay only stores scrambled data.</p>}
-      {!r.ok && <div className="box bad">{r.refusals.map((x, i) => <p key={i}>{x}</p>)}</div>}
+      {!r.ok && <div className={`box ${r.waitingForProposer ? "warn" : "bad"}`}>{r.refusals.map((x, i) => <p key={i}>{x}</p>)}</div>}
+
+      {r.intent && (
+        <>
+          <h2>Intent Lock</h2>
+          <div className="box">
+            <p className="muted small">{r.iAmProposer ? "Your intent, made from the transaction:" : `${memberName(r.intent.proposer)} signed this intent:`}</p>
+            <p className="intent">{r.intent.sentence}</p>
+            {r.intent.label && <p className="muted small">To (their words): {r.intent.label}</p>}
+            {r.intent.reason && <p className="muted small">Why (their words): {r.intent.reason}</p>}
+          </div>
+          {!r.refusals.some((x) => x.includes("signed intent says") || x.includes("No signed intent")) && <p className="good">The transaction does exactly this. Checked on this phone.</p>}
+        </>
+      )}
+
+      {r.crossCheck.length > 0 && (
+        <>
+          <h2>Cross-Check</h2>
+          {r.crossCheck.map((c) => (
+            <p key={c.slot} className={c.ok ? "good" : "bad"}>
+              {c.ok ? `${memberName(c.slot)} signed exactly these bytes. Verified (ML-DSA-87).` : `${memberName(c.slot)}: the signature does not match these bytes.`}
+            </p>
+          ))}
+        </>
+      )}
 
       <h2>What it does</h2>
       <ul className="facts">{r.english.map((e, i) => <li key={i}>{e}</li>)}</ul>
@@ -310,9 +353,12 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
         <pre className="chainlines">{r.chainLines.filter((s) => !s.expert).map((s) => `${"  ".repeat(s.indent)}${s.title}${s.title ? ": " : ""}${s.content}`).join("\n")}</pre>
       </details>
 
-      <h2>Compare these words with the other signers</h2>
-      <p className="fingerprint">{r.fingerprint.words.join(" ")}</p>
-      <p className="muted mono small">{r.fingerprint.shortHex}</p>
+      <details>
+        <summary>Extra check: compare words with the other signers (optional)</summary>
+        <p className="fingerprint">{r.fingerprint.words.join(" ")}</p>
+        <p className="muted mono small">{r.fingerprint.shortHex}</p>
+        <p className="muted small">Your phone already checks the intent and every signature itself. These words are a second check you can do by voice.</p>
+      </details>
 
       <p className="muted small">Treasury {r.proposal.treasury}, transaction #{r.proposal.sequence}. {r.slot >= 0 ? `You are member ${r.slot + 1} of ${r.memberSet.publicKeys.length}; ` : ""}{r.memberSet.threshold} of {r.memberSet.publicKeys.length} must sign. Post-quantum signatures so far: {Object.keys(r.record.pq).length}.</p>
 
@@ -323,11 +369,17 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
               <input value={phrase} onChange={(e) => setPhrase(e.target.value)} autoCapitalize="none" autoComplete="off" />
             </label>
           )}
-          <button onClick={sign} disabled={r.critical && phrase.trim() !== CRITICAL_PHRASE}>Sign with my post-quantum key</button>
+          <button onClick={sign} disabled={r.critical && phrase.trim() !== CRITICAL_PHRASE}>{r.iAmProposer ? "Yes, this is what I meant. Sign it" : "Sign with my post-quantum key"}</button>
         </>
       )}
       {stage === "signing" && <p>Signing (ML-DSA-87)…</p>}
-      {stage === "waiting" && <p className="good">Signed. Waiting for the others… {note}</p>}
+      {stage === "waiting" && (
+        <>
+          <p className="good">Signed. Waiting for the others… {note}</p>
+          <button className="secondary" onClick={share}>Send the link to the other signer</button>
+          <p className="muted small mono">{link}</p>
+        </>
+      )}
       {stage === "done" && (
         <p className="good">{note}{" "}
           {(sentHash || r.record.broadcast?.hash) && <a href={`${EXPLORER}/tx/${sentHash || r.record.broadcast?.hash}`} target="_blank" rel="noreferrer">View on explorer</a>}
@@ -348,6 +400,9 @@ function SettingsView({ settings, onSave, onBack }: { settings: Settings; onSave
       <h1>Settings</h1>
       <label>Relay (where proposals and signatures wait)
         <input value={s.relay} onChange={(e) => setS({ ...s, relay: e.target.value })} autoCapitalize="none" />
+      </label>
+      <label>Treasury you propose payments for
+        <input value={s.treasury} onChange={(e) => setS({ ...s, treasury: e.target.value.trim() })} autoCapitalize="none" />
       </label>
       <label>QoreChain node (RPC WebSocket)
         <input value={s.node} onChange={(e) => setS({ ...s, node: e.target.value })} autoCapitalize="none" />

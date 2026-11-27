@@ -12,7 +12,7 @@ import { crossvm, qorechainRegistry } from "@qorechain/sdk";
 import { createPublicClient, http, defineChain, encodeFunctionData, parseAbi, isAddress, type Hex } from "viem";
 import {
   ChainSocket, fetchAccount, fetchMemberSet, fetchBalances, RelayClient, buildProposal, proposalFingerprint,
-  fetchKemKey, sealRecipients, sealProposal, proposalId,
+  sealForMembers, proposalId, decodeMessage, intentSentence, intentMemo, parseIntentMemo,
   summaryFromBytes, describeIntent, assessRisk, formatCoin, txByHash, DEFAULT_RPC_WS,
   type ChainAccount, type ChainMemberSet, type RelayRecord, type Proposal,
 } from "@argus/core";
@@ -167,21 +167,11 @@ const LOCAL = "argus-own-proposal:";
 const keepLocal = (id: string, p: Proposal) => { try { localStorage.setItem(LOCAL + id, JSON.stringify(p)); } catch { /* not kept */ } };
 const readLocal = (id: string): Proposal | null => { try { const v = localStorage.getItem(LOCAL + id); return v ? JSON.parse(v) : null; } catch { return null; } };
 
-/** Check every member's card against the chain, then seal. Refuses if any member cannot be sealed to. */
-async function sealForMembers(p: Proposal, t: Treasury, relay: RelayClient) {
+async function sealForTreasury(p: Proposal, t: Treasury, relay: RelayClient) {
   if (!t.members) throw new Error("No post-quantum member set on chain.");
-  const ms = t.members;
   const c = new ChainSocket(DEFAULT_RPC_WS);
   try {
-    const infos = await Promise.all(ms.members.map(async (address, i) => ({
-      address,
-      pqPublicKey: ms.publicKeys[i],
-      kem: await fetchKemKey(c, address),
-      card: (await relay.card(address).catch(() => null))?.card ?? null,
-    })));
-    const { recipients, problems } = sealRecipients(CHAIN_ID, infos);
-    if (problems.length) throw new Error("Cannot seal: " + problems.join("; ") + ". Turn off sealing, or ask that member to register their key.");
-    return sealProposal(p, recipients);
+    return await sealForMembers(p, t.members, relay, c);
   } finally {
     c.close();
   }
@@ -197,6 +187,7 @@ function NewProposal({ t, relay, onCreated }: { t: Treasury; relay: RelayClient;
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [sealed, setSealed] = useState(true);
+  const [proposer, setProposer] = useState(0);
 
   const create = async () => {
     setErr("");
@@ -226,12 +217,16 @@ function NewProposal({ t, relay, onCreated }: { t: Treasury; relay: RelayClient;
         messages = [{ typeUrl: any.typeUrl, value: any.value }];
         gas = 700_000n;
       }
+      // Intent Lock: the sentence comes from the messages themselves. The proposer's phone must confirm it first.
+      const sentence = intentSentence(messages.map((m) => decodeMessage(m.typeUrl, m.value)), t.address);
+      if (!sentence) throw new Error("Argus cannot describe this transaction in words, so it cannot be proposed.");
+      const memo = intentMemo({ proposer, sentence });
       const p = buildProposal({
         chainId: CHAIN_ID, treasury: t.address, multisig: t.account.multisig, accountNumber: t.account.accountNumber, sequence: t.account.sequence,
-        messages, memo: "argus dashboard", gas, classicalSigners: signers, title,
+        messages, memo, gas, classicalSigners: signers, title,
       });
       if (sealed) {
-        const sp = await sealForMembers(p, t, relay);
+        const sp = await sealForTreasury(p, t, relay);
         const { id } = await relay.createSealed(sp);
         keepLocal(id, p);
         onCreated(id);
@@ -263,6 +258,11 @@ function NewProposal({ t, relay, onCreated }: { t: Treasury; relay: RelayClient;
         </>
       )}
       {(kind === "note" || kind === "limit") && <label>{kind === "note" ? "Note text" : "Limit (token units, 0 = none)"}<input value={text} onChange={(e) => setText(e.target.value)} /></label>}
+      <label>Proposed by (this member's phone confirms the intent first)
+        <select value={proposer} onChange={(e) => setProposer(Number(e.target.value))}>
+          {t.memberAddrs.map((a, i) => <option key={a} value={i}>Member {i + 1}: {a.slice(0, 16)}…</option>)}
+        </select>
+      </label>
       <fieldset>
         <legend>Members who give the final (classical) signature, exactly {threshold}</legend>
         {t.memberAddrs.map((a, i) => (
@@ -371,6 +371,9 @@ function ProposalPage({ id, relay, t, onBack }: { id: string; relay: RelayClient
             <>
               <h3>What it does</h3>
               <ul>{view.english.map((e, i) => <li key={i}>{e}</li>)}</ul>
+              {(() => { const it = parseIntentMemo(view.s.memo); return it ? (
+                <p><strong>Intent Lock:</strong> "{it.sentence}". Member {it.proposer + 1} proposed it, so their phone signs first. Every phone checks the transaction against this sentence.</p>
+              ) : null; })()}
               <p className="muted">Fee {view.s.fee.amount.map(formatCoin).join(" + ")} · gas {view.s.fee.gasLimit}</p>
               {view.flags.map((f, i) => <p key={i} className={f.level === "CRITICAL" ? "bad" : "warn"}><strong>{f.level}: {f.title}.</strong> {f.why}</p>)}
               <h3>Words every phone must show</h3>

@@ -2,9 +2,11 @@
 
 **A post-quantum multisig treasury that signers can't be tricked into signing.**
 
-Each member approves on their own phone with ML-DSA-87. Before signing, each phone decodes the raw bytes itself and asks
-QoreChain to read the same bytes. If the two readings differ, the phone refuses. Then 2 of 3 members must agree, and
-the chain checks every post-quantum signature.
+Each member approves on their own phone with ML-DSA-87. The proposer's phone writes what the transaction does in one
+plain sentence and signs it (**Intent Lock**). Every other phone decodes the raw bytes itself, asks QoreChain to read
+the same bytes, checks them against that signed sentence, and verifies every earlier signature over those exact
+bytes (**Cross-Check**). Any mismatch and the phone refuses. Then 2 of 3 members must agree, and the chain checks
+every post-quantum signature.
 
 Built for the "Build Before Q-Day" hackathon. Testnet only (`qorechain-diana`). Apache-2.0.
 
@@ -12,7 +14,7 @@ Built for the "Build Before Q-Day" hackathon. Testnet only (`qorechain-diana`). 
 [phone signer (Argus Eye)](https://argus-eye.argus-qday.workers.dev) ·
 [Safe X-Ray and Hack Replay](https://argus-dashboard.argus-qday.workers.dev/#/xray)
 
-**Judges:** start with [JUDGES.md](JUDGES.md), a 5-minute route. **Check us:** `npm run verify` (27 of 27 PASS).
+**Judges:** start with [JUDGES.md](JUDGES.md), a 5-minute route. **Check us:** `npm run verify` (28 of 28 PASS).
 
 | | |
 |---|---|
@@ -43,10 +45,12 @@ read. And every one of those signer keys is ECDSA, which a large enough quantum 
  holds no keys                 stores public data only         hold the keys
  ─────────────────             ───────────────────────         ───────────────────────────          ─────────
  1. builds the unsigned tx ──► stores it ───────────────────► 2. decode the bytes on the phone
+    (or the proposer's phone                                       and check them against the
+    builds a payment itself)                                       proposer's signed intent
     shows a QR code                                              3. ask the chain to read the  ◄────► Textual sign doc
                                                                     same bytes; must match
-                                                                 4. show 4 check words from the
-                                                                    exact bytes; members compare
+                                                                 4. Cross-Check: verify every earlier
+                                                                    ML-DSA-87 signature over these bytes
                                ◄── ML-DSA-87 signature ─────── 5. round 1: sign with ML-DSA-87
                                builds the final body
                                ◄── secp256k1 signature ─────── 6. round 2: check the final body is
@@ -60,8 +64,15 @@ read. And every one of those signer keys is ECDSA, which a large enough quantum 
 For a sealed proposal, step 7 is done by the last phone to sign, because only phones can read it.
 
 - **No trust in the dashboard or relay.** The phone works from the raw bytes and the chain's own reading.
-  A hacked dashboard can only show a different QR code, and then the words do not match
-  ([attack 1](#attack-lab-what-we-tried-to-break)).
+- **Intent Lock.** Payments are made on the proposer's phone: pick a contact, type an amount, and the phone writes
+  the sentence ("Pay 500 QOR to qor1…") from the transaction it built. Nobody types it. It goes into the memo, and
+  the proposer's ML-DSA-87 signature covers it, so it is on chain for good. Every other phone refuses unless the
+  bytes do exactly what the sentence says. (QoreChain allows 256 bytes of memo, so the memo holds the sentence and
+  the proposer's round-1 signature is what signs it.)
+- **Cross-Check.** Before a member signs, their phone verifies every earlier post-quantum signature against that
+  member's key on chain, over the exact bytes this phone decoded: "alice signed exactly these bytes. Verified."
+  In Bybit, every signer's screen was fooled the same way, so comparing words by voice would not have helped.
+  These checks are automatic. The 4 check words remain as an optional extra.
 - **Post-quantum on chain.** The treasury has a registered member set: 3 ML-DSA-87 keys, threshold 2
   (`MsgRegisterPQCMultisig`). Every transaction must carry a `PQCMultisigSignature` with 2 valid ML-DSA-87
   signatures, or the chain refuses it. Holding every classical key is not enough (attack 2, code 325).
@@ -90,6 +101,8 @@ Byte formats are checked against QoreChain's own Go code: [`test-vectors/`](test
 | 4 | Replay an old approved transaction | Refused: sequence mismatch | `npm run attack:replay` |
 | 5 | Swap a member with classical keys, then with 1 of 2 PQ signatures | Both refused (325, 323). Member set unchanged | `npm run attack:member-swap` (needs member keys) |
 | 6 | Replay the real Bybit, WazirX and Radiant transactions | DO NOT SIGN for 4 of 4 | `npm run attack:hacks` |
+| 7 | A hacked dashboard changes the transaction after the intent was signed (with and without reusing a real signature) | Refused both ways: intent mismatch; Cross-Check | `npx tsx scripts/17-intent-lock.ts` (needs member keys) |
+| 8 | An intent "signed" by someone who is not a member, or by member 4 of 3 | Refused both ways | same |
 
 Hashes of the refused transactions: [docs/ADDRESSES.md](docs/ADDRESSES.md#refused-attempts-attack-lab).
 `npm run verify` checks they are in no block.
@@ -168,9 +181,9 @@ check it and sign. The last phone sends it. What sealing hides and what it does 
 
 ## Proof
 
-- `npm run verify`: 27 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every
+- `npm run verify`: 28 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every
   treasury transaction again, from the raw bytes on chain.
-- `pnpm test`: 104 TypeScript tests. `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
+- `pnpm test`: 113 TypeScript tests. `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
 - [docs/AUDIT.md](docs/AUDIT.md): Slither (0 findings), Foundry, a QoreScan CBOM, dependency advisories, a
   self-review checklist and known limits.
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): what each defence stops and what it does not.

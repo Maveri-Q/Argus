@@ -53,13 +53,13 @@ pnpm install
 npm run verify
 ```
 
-27 read-only checks against the live chain. Among them: every treasury transaction carries a
+28 read-only checks against the live chain. Among them: every treasury transaction carries a
 `PQCMultisigSignature`, and **each ML-DSA-87 signature in it is verified again** from the raw bytes on chain,
 against the member keys the chain holds. The refused attacks are in no block. The vault's owner is the treasury.
 
 Also, no keys needed:
 ```
-pnpm test                    # 104 TypeScript tests (multisig bytes vs QoreChain's Go code, decoder, X-Ray, sealing, relay)
+pnpm test                    # 113 TypeScript tests (multisig bytes vs QoreChain's Go code, decoder, X-Ray, sealing, relay)
 npm run attack:tamper        # a hacked dashboard swaps the recipient: 3 of 3 checks catch it
 npm run attack:hacks         # Bybit, WazirX, Radiant x2: DO NOT SIGN for 4 of 4
 ```
