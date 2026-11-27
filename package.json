@@ -20,7 +20,10 @@
     "compile": "tsx scripts/compile.ts",
     "deploy:vault": "tsx scripts/07-deploy-vault.ts",
     "vault:admin": "tsx scripts/08-treasury-admin-call.ts",
-    "spike:decode": "tsx scripts/spike-chain-decode.ts"
+    "spike:decode": "tsx scripts/spike-chain-decode.ts",
+    "proposal:flow": "tsx scripts/09-proposal-flow.ts",
+    "relay:flow": "tsx scripts/10-relay-flow.ts",
+    "relay": "pnpm --filter @argus/relay dev"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
@@ -37,6 +40,7 @@
     "@qorechain/sdk": "0.14.0",
     "cosmjs-types": "0.11.0",
     "dotenv": "^18.0.10",
+    "hono": "^4.13.22",
     "solc": "0.8.28",
     "viem": "2.58.6"
   }

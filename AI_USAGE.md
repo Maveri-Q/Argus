@@ -107,3 +107,27 @@ This log records what the AI did, what the human decided, and where the AI was w
 - The first invariant run passed, but later seeds failed: the fuzzer used `address(0)` as a "stranger", and
   with no pending owner `acceptOwnership` lets `address(0)` in. No one can send from `address(0)`,
   so this was a hole in the test, not the vault. Excluded it and added a test that records the behaviour.
+
+## 27 Nov 2026: Day 3 (part 1), core + relay
+
+**What Claude Code did**
+- argus-core gained the pieces both apps need, all browser-safe (type-checked with no Node types):
+  `decode.ts` (raw tx -> plain facts and English; unknown messages are reported, never guessed),
+  `fingerprint.ts` (4 BIP-39 words from SHA-256 of the sign bytes), `risk.ts` (first CRITICAL/HIGH rules),
+  `proposal.ts` (the proposal format and both signing rounds).
+- Tested the decoder on 3 real testnet txs (raw bytes from RPC, JSON from REST): our decode equals the node's.
+  A changed recipient in the node's answer is caught.
+- Worked out that QoreChain's multisig needs **two rounds**: ML-DSA-87 first, then classical DIRECT over the
+  final body (which contains the PQ signatures). The phone only signs round 2 if the final body is the
+  approved body plus nothing but the multisig extension, with every PQ signature verified.
+- `scripts/09-proposal-flow.ts` ran that flow on testnet (tx 322D408E…, code 0).
+- `apps/relay` (Hono): stores proposals and public signatures, checks each signature against the keys on
+  chain, freezes the final body once enough PQ signatures arrive, assembles, broadcasts.
+  `scripts/10-relay-flow.ts`: 16 checks against testnet, including refusals (stale sequence, wrong member,
+  tampered signature, round 2 too early, signer outside the agreed set, non-allow-listed chain path).
+
+**Where the AI was wrong or hit problems**
+- Hand-computed the wrong 11-bit group in a fingerprint test. The code was right; fixed the test.
+- Found the QoreChain REST node sends no CORS headers, so browsers cannot call it. The relay forwards an
+  allow-list of chain paths. This weakens the "two independent decoders" idea (the chain's decode now comes
+  through our relay). Goes in the threat model as a residual risk.
