@@ -1,0 +1,99 @@
+{
+ "name": "cross-VM long payload (hashed)",
+ "chainId": "qorechain-diana",
+ "source": "rpc-testnet.qore.host websocket, qorechain.pqc.v1.Textual/TextualSignDoc",
+ "bodyBytes": "CrYBCiQvcW9yZWNoYWluLmNyb3Nzdm0udjEuTXNnQ3Jvc3NWTUNhbGwSjQEKKnFvcjEwamRlaGxnamtzaDI0ZXEwM2xodGZtejUwY3ZsbXh4dnMzcnhoZxIIY29zbXdhc20aA2V2bSIqMHg5YjVhNzk3ZTllZDI5OGY4MDhlMzI5MTJlZDc3NTE2ZDY3YjIzOGI3KiQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+ "authInfoBytes": "EhMKDQoEdXFvchIFNDgyMTUQmc8T",
+ "screens": [
+  {
+   "title": "Chain id",
+   "content": "qorechain-diana",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Address",
+   "content": "qor1ndvk6ae280lqxd0ndsur2lczvgsjztysrsnkq8",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Public key",
+   "content": "/cosmos.crypto.secp256k1.PubKey",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Key",
+   "content": "0201 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 01",
+   "indent": 1,
+   "expert": true
+  },
+  {
+   "title": "",
+   "content": "This transaction has 1 Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Message (1/1)",
+   "content": "/qorechain.crossvm.v1.MsgCrossVMCall",
+   "indent": 1,
+   "expert": false
+  },
+  {
+   "title": "Sender",
+   "content": "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Source vm",
+   "content": "cosmwasm",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Target vm",
+   "content": "evm",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Target contract",
+   "content": "0x9b5a797e9ed298f808e32912ed77516d67b238b7",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Payload",
+   "content": "SHA-256=97BD 07D0 1740 8BA2 C83F 4D58 3669 2254 43D5 95DF B0DC B3F3 EABB F0BB D7CE B568",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "",
+   "content": "End of Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Fees",
+   "content": "0.048215 qor",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Gas limit",
+   "content": "321'433",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Hash of raw bytes",
+   "content": "164a50054827d1f394a2658f261eaecdea4bbf00124935d33b4555c3016e2aa7",
+   "indent": 0,
+   "expert": true
+  }
+ ]
+}

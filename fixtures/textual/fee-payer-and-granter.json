@@ -1,0 +1,99 @@
+{
+ "name": "fee payer and granter",
+ "chainId": "qorechain-diana",
+ "source": "rpc-testnet.qore.host websocket, qorechain.pqc.v1.Textual/TextualSignDoc",
+ "bodyBytes": "CokBChwvY29zbW9zLmJhbmsudjFiZXRhMS5Nc2dTZW5kEmkKKnFvcjEwamRlaGxnamtzaDI0ZXEwM2xodGZtejUwY3ZsbXh4dnMzcnhoZxIqcW9yMXA0YThlbmhkZXBmM2M2bnNha2psOHJuNzl3cDZncHpkNXNqdXNtGg8KBHVxb3ISBzEwMDAwMDA=",
+ "authInfoBytes": "EmsKDQoEdXFvchIFNDgyMTUQmc8TGipxb3IxcDRhOGVuaGRlcGYzYzZuc2Framw4cm43OXdwNmdwemQ1c2p1c20iKnFvcjFwNGE4ZW5oZGVwZjNjNm5zYWtqbDhybjc5d3A2Z3B6ZDVzanVzbQ==",
+ "screens": [
+  {
+   "title": "Chain id",
+   "content": "qorechain-diana",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Address",
+   "content": "qor1ndvk6ae280lqxd0ndsur2lczvgsjztysrsnkq8",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Public key",
+   "content": "/cosmos.crypto.secp256k1.PubKey",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Key",
+   "content": "0201 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 01",
+   "indent": 1,
+   "expert": true
+  },
+  {
+   "title": "",
+   "content": "This transaction has 1 Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Message (1/1)",
+   "content": "/cosmos.bank.v1beta1.MsgSend",
+   "indent": 1,
+   "expert": false
+  },
+  {
+   "title": "From address",
+   "content": "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "To address",
+   "content": "qor1p4a8enhdepf3c6nsakjl8rn79wp6gpzd5sjusm",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Amount",
+   "content": "1 qor",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "",
+   "content": "End of Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Fees",
+   "content": "0.048215 qor",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Fee payer",
+   "content": "qor1p4a8enhdepf3c6nsakjl8rn79wp6gpzd5sjusm",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Fee granter",
+   "content": "qor1p4a8enhdepf3c6nsakjl8rn79wp6gpzd5sjusm",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Gas limit",
+   "content": "321'433",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Hash of raw bytes",
+   "content": "0ba784e67856a6b361998ff937029fcea451d8eb6d008a29c0f85cf44d3723d9",
+   "indent": 0,
+   "expert": true
+  }
+ ]
+}

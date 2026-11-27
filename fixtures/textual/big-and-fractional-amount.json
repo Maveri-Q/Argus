@@ -1,0 +1,87 @@
+{
+ "name": "big and fractional amount",
+ "chainId": "qorechain-diana",
+ "source": "rpc-testnet.qore.host websocket, qorechain.pqc.v1.Textual/TextualSignDoc",
+ "bodyBytes": "Co8BChwvY29zbW9zLmJhbmsudjFiZXRhMS5Nc2dTZW5kEm8KKnFvcjEwamRlaGxnamtzaDI0ZXEwM2xodGZtejUwY3ZsbXh4dnMzcnhoZxIqcW9yMXA0YThlbmhkZXBmM2M2bnNha2psOHJuNzl3cDZncHpkNXNqdXNtGhUKBHVxb3ISDTEyMzQ1Njc4OTAxMjM=",
+ "authInfoBytes": "Eg8KCQoEdXFvchIBMRCZzxM=",
+ "screens": [
+  {
+   "title": "Chain id",
+   "content": "qorechain-diana",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Address",
+   "content": "qor1ndvk6ae280lqxd0ndsur2lczvgsjztysrsnkq8",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Public key",
+   "content": "/cosmos.crypto.secp256k1.PubKey",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Key",
+   "content": "0201 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 01",
+   "indent": 1,
+   "expert": true
+  },
+  {
+   "title": "",
+   "content": "This transaction has 1 Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Message (1/1)",
+   "content": "/cosmos.bank.v1beta1.MsgSend",
+   "indent": 1,
+   "expert": false
+  },
+  {
+   "title": "From address",
+   "content": "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "To address",
+   "content": "qor1p4a8enhdepf3c6nsakjl8rn79wp6gpzd5sjusm",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Amount",
+   "content": "1'234'567.890123 qor",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "",
+   "content": "End of Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Fees",
+   "content": "0.000001 qor",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Gas limit",
+   "content": "321'433",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Hash of raw bytes",
+   "content": "26b447e41a40f2ebac48c4ef7002547274aa2836ada3c51292d4bfe556bc7eeb",
+   "indent": 0,
+   "expert": true
+  }
+ ]
+}

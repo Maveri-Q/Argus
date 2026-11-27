@@ -1,0 +1,93 @@
+{
+ "name": "real tx 4C77110C",
+ "chainId": "qorechain-diana",
+ "source": "rpc-testnet.qore.host websocket, qorechain.pqc.v1.Textual/TextualSignDoc",
+ "bodyBytes": "CokBChwvY29zbW9zLmJhbmsudjFiZXRhMS5Nc2dTZW5kEmkKKnFvcjEwamRlaGxnamtzaDI0ZXEwM2xodGZtejUwY3ZsbXh4dnMzcnhoZxIqcW9yMXA0YThlbmhkZXBmM2M2bnNha2psOHJuNzl3cDZncHpkNXNqdXNtGg8KBHVxb3ISBzEwMDAwMDASK2FyZ3VzOiBmaXJzdCAyLW9mLTMgTUwtRFNBLTg3IG11bHRpc2lnIHNlbmQ=",
+ "authInfoBytes": "CqQCCogCCikvY29zbW9zLmNyeXB0by5tdWx0aXNpZy5MZWdhY3lBbWlub1B1YktleRLaAQgCEkYKHy9jb3Ntb3MuY3J5cHRvLnNlY3AyNTZrMS5QdWJLZXkSIwohAnNS5bObdGtHPaxX5Uj1IYbxinWtVRFfaswOHHL+EiaeEkYKHy9jb3Ntb3MuY3J5cHRvLnNlY3AyNTZrMS5QdWJLZXkSIwohAqg2UPW/I+YIllxDjuLBhM5tWadXP/PSN3nRQNV1/xJpEkYKHy9jb3Ntb3MuY3J5cHRvLnNlY3AyNTZrMS5QdWJLZXkSIwohA4UffS1psrxAmEJD5J5T+f+yaMDUmXobX4qUGDH7wWLaEhUSEwoFCAMSAaASBAoCCAESBAoCCAEYARITCg0KBHVxb3ISBTQ4MjE1EJnPEw==",
+ "screens": [
+  {
+   "title": "Chain id",
+   "content": "qorechain-diana",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Address",
+   "content": "qor1ndvk6ae280lqxd0ndsur2lczvgsjztysrsnkq8",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Public key",
+   "content": "/cosmos.crypto.secp256k1.PubKey",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Key",
+   "content": "0201 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 01",
+   "indent": 1,
+   "expert": true
+  },
+  {
+   "title": "",
+   "content": "This transaction has 1 Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Message (1/1)",
+   "content": "/cosmos.bank.v1beta1.MsgSend",
+   "indent": 1,
+   "expert": false
+  },
+  {
+   "title": "From address",
+   "content": "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "To address",
+   "content": "qor1p4a8enhdepf3c6nsakjl8rn79wp6gpzd5sjusm",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Amount",
+   "content": "1 qor",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "",
+   "content": "End of Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Memo",
+   "content": "argus: first 2-of-3 ML-DSA-87 multisig send",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Fees",
+   "content": "0.048215 qor",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Gas limit",
+   "content": "321'433",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Hash of raw bytes",
+   "content": "c67f3a392777e6831bad7d3462841f4761d369057e5ff28f89f6ed5c9a3aab59",
+   "indent": 0,
+   "expert": true
+  }
+ ]
+}

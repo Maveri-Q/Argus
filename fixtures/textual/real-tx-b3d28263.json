@@ -1,0 +1,105 @@
+{
+ "name": "real tx B3D28263",
+ "chainId": "qorechain-diana",
+ "source": "rpc-testnet.qore.host websocket, qorechain.pqc.v1.Textual/TextualSignDoc",
+ "bodyBytes": "CpcCCiQvcW9yZWNoYWluLmNyb3Nzdm0udjEuTXNnQ3Jvc3NWTUNhbGwS7gEKKnFvcjEwamRlaGxnamtzaDI0ZXEwM2xodGZtejUwY3ZsbXh4dnMzcnhoZxIIY29zbXdhc20aA2V2bSIqMHg5YjVhNzk3ZTllZDI5OGY4MDhlMzI5MTJlZDc3NTE2ZDY3YjIzOGI3KoQBLXspnQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADVzZXQgYnkgYSAyLW9mLTMgTUwtRFNBLTg3IG11bHRpc2lnIHZpYSBNc2dDcm9zc1ZNQ2FsbAAAAAAAAAAAAAAAEi1hcmd1czogdHJlYXN1cnkgYWRtaW4gY2FsbCBpbnRvIGl0cyBFVk0gdmF1bHQ=",
+ "authInfoBytes": "CqQCCogCCikvY29zbW9zLmNyeXB0by5tdWx0aXNpZy5MZWdhY3lBbWlub1B1YktleRLaAQgCEkYKHy9jb3Ntb3MuY3J5cHRvLnNlY3AyNTZrMS5QdWJLZXkSIwohAnNS5bObdGtHPaxX5Uj1IYbxinWtVRFfaswOHHL+EiaeEkYKHy9jb3Ntb3MuY3J5cHRvLnNlY3AyNTZrMS5QdWJLZXkSIwohAqg2UPW/I+YIllxDjuLBhM5tWadXP/PSN3nRQNV1/xJpEkYKHy9jb3Ntb3MuY3J5cHRvLnNlY3AyNTZrMS5QdWJLZXkSIwohA4UffS1psrxAmEJD5J5T+f+yaMDUmXobX4qUGDH7wWLaEhUSEwoFCAMSAcASBAoCCAESBAoCCAEYAhITCg0KBHVxb3ISBTgwNDIyENHcIA==",
+ "screens": [
+  {
+   "title": "Chain id",
+   "content": "qorechain-diana",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Address",
+   "content": "qor1ndvk6ae280lqxd0ndsur2lczvgsjztysrsnkq8",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Public key",
+   "content": "/cosmos.crypto.secp256k1.PubKey",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Key",
+   "content": "0201 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 01",
+   "indent": 1,
+   "expert": true
+  },
+  {
+   "title": "",
+   "content": "This transaction has 1 Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Message (1/1)",
+   "content": "/qorechain.crossvm.v1.MsgCrossVMCall",
+   "indent": 1,
+   "expert": false
+  },
+  {
+   "title": "Sender",
+   "content": "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Source vm",
+   "content": "cosmwasm",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Target vm",
+   "content": "evm",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Target contract",
+   "content": "0x9b5a797e9ed298f808e32912ed77516d67b238b7",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Payload",
+   "content": "SHA-256=2C7F E4F2 9176 F91A 4F77 BAE1 D260 AB20 1F01 B2E2 939C CE4E 08F6 AF5C B041 868D",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "",
+   "content": "End of Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Memo",
+   "content": "argus: treasury admin call into its EVM vault",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Fees",
+   "content": "0.080422 qor",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Gas limit",
+   "content": "536'145",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Hash of raw bytes",
+   "content": "446f03bc7a15d273a6514b5daf82a436bf82deba8eff74b19123e8c4892f8dbc",
+   "indent": 0,
+   "expert": true
+  }
+ ]
+}

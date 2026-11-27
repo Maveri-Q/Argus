@@ -1,0 +1,75 @@
+{
+ "name": "no amount, no fee coins",
+ "chainId": "qorechain-diana",
+ "source": "rpc-testnet.qore.host websocket, qorechain.pqc.v1.Textual/TextualSignDoc",
+ "bodyBytes": "CngKHC9jb3Ntb3MuYmFuay52MWJldGExLk1zZ1NlbmQSWAoqcW9yMTBqZGVobGdqa3NoMjRlcTAzbGh0Zm16NTBjdmxteHh2czNyeGhnEipxb3IxcDRhOGVuaGRlcGYzYzZuc2Framw4cm43OXdwNmdwemQ1c2p1c20=",
+ "authInfoBytes": "EgQQmc8T",
+ "screens": [
+  {
+   "title": "Chain id",
+   "content": "qorechain-diana",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Address",
+   "content": "qor1ndvk6ae280lqxd0ndsur2lczvgsjztysrsnkq8",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Public key",
+   "content": "/cosmos.crypto.secp256k1.PubKey",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Key",
+   "content": "0201 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 01",
+   "indent": 1,
+   "expert": true
+  },
+  {
+   "title": "",
+   "content": "This transaction has 1 Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Message (1/1)",
+   "content": "/cosmos.bank.v1beta1.MsgSend",
+   "indent": 1,
+   "expert": false
+  },
+  {
+   "title": "From address",
+   "content": "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "To address",
+   "content": "qor1p4a8enhdepf3c6nsakjl8rn79wp6gpzd5sjusm",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "",
+   "content": "End of Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Gas limit",
+   "content": "321'433",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Hash of raw bytes",
+   "content": "dd97e05d77b8d0af8aa5dcbfda2122425cca470d2b0ff788754469921cbd33b8",
+   "indent": 0,
+   "expert": true
+  }
+ ]
+}

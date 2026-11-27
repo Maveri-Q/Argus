@@ -1,0 +1,123 @@
+{
+ "name": "cross-VM with funds and async",
+ "chainId": "qorechain-diana",
+ "source": "rpc-testnet.qore.host websocket, qorechain.pqc.v1.Textual/TextualSignDoc",
+ "bodyBytes": "Cq4BCiQvcW9yZWNoYWluLmNyb3Nzdm0udjEuTXNnQ3Jvc3NWTUNhbGwShQEKKnFvcjEwamRlaGxnamtzaDI0ZXEwM2xodGZtejUwY3ZsbXh4dnMzcnhoZxIIY29zbXdhc20aA2V2bSIqMHg5YjVhNzk3ZTllZDI5OGY4MDhlMzI5MTJlZDc3NTE2ZDY3YjIzOGI3KgMBAgMyDwoEdXFvchIHMjUwMDAwMDgBQKDCHkgC",
+ "authInfoBytes": "EhMKDQoEdXFvchIFNDgyMTUQmc8T",
+ "screens": [
+  {
+   "title": "Chain id",
+   "content": "qorechain-diana",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Address",
+   "content": "qor1ndvk6ae280lqxd0ndsur2lczvgsjztysrsnkq8",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Public key",
+   "content": "/cosmos.crypto.secp256k1.PubKey",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Key",
+   "content": "0201 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 0101 01",
+   "indent": 1,
+   "expert": true
+  },
+  {
+   "title": "",
+   "content": "This transaction has 1 Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Message (1/1)",
+   "content": "/qorechain.crossvm.v1.MsgCrossVMCall",
+   "indent": 1,
+   "expert": false
+  },
+  {
+   "title": "Sender",
+   "content": "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Source vm",
+   "content": "cosmwasm",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Target vm",
+   "content": "evm",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Target contract",
+   "content": "0x9b5a797e9ed298f808e32912ed77516d67b238b7",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Payload",
+   "content": "0102 03",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Funds",
+   "content": "2.5 qor",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Async",
+   "content": "True",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Async gas limit",
+   "content": "500'000",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "Async max factor",
+   "content": "2",
+   "indent": 2,
+   "expert": false
+  },
+  {
+   "title": "",
+   "content": "End of Message",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Fees",
+   "content": "0.048215 qor",
+   "indent": 0,
+   "expert": false
+  },
+  {
+   "title": "Gas limit",
+   "content": "321'433",
+   "indent": 0,
+   "expert": true
+  },
+  {
+   "title": "Hash of raw bytes",
+   "content": "ba22edb7f424d584bdd6a20bc6c7cf36fbf572d91e23ef23b803c8df3f8ef6d3",
+   "indent": 0,
+   "expert": true
+  }
+ ]
+}
