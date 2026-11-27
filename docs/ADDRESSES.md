@@ -39,6 +39,7 @@ Member numbers follow the multisig's own order (sorted by address).
 | 27 Nov, h 10867124 | alice registers her ML-KEM-1024 encryption key (QoreSeal, `MsgRegisterKEMKey`, hybrid-signed from her own account) for sealed proposals (`scripts/15-register-kem-keys.ts`). Card in `cards/` | `0BCC99F8FF0FC3F037E3D0242C24CD71B8C4ADCF3BA21EA216569AD92F566A0C` |
 | 27 Nov, h 10867144 | bob registers his ML-KEM-1024 key (same script) | `FE9278FA98A27FC1ABE9204ED443C240D7BE74C60D033F0CBE45E567C8BE38B6` |
 | 27 Nov, h 10867150 | carol registers her ML-KEM-1024 key (same script) | `8BEF402DA6D88A3B19AD1BA2078067028989B4D66E37E2A1D3D757CF1D41015C` |
+| 27 Nov 22:2x, h 10874076 | **First sealed proposal (QoreSeal).** Made on the live dashboard with "Seal it" on: encrypted with ML-KEM-1024 + X25519 to all 3 members, each card checked against the chain first. The relay stored only scrambled data (proposal id `f79db992…7ff0a`). alice (Android phone) and carol (laptop) unsealed it, checked it, signed both rounds; the last device built and sent the tx itself, and the relay accepted the hash only after finding it on chain. Vault note set to "sealed test" (read back over EVM RPC); treasury sequence 5 to 6 | `35683B9BE1913955512369DA401E67818AA32C7378F85C3291214BAA1CECB7AE` |
 
 ## Refused attempts (attack lab)
 
