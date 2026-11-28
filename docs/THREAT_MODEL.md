@@ -33,12 +33,12 @@ bytes it read, so the node cannot show the lines of some other transaction witho
 
 ### How the phone reaches the chain (no Argus server in between)
 
-Tested from a browser page on another site, 27 Nov 2026:
+Tested from a browser page on another site, 27 Nov 2026, and again on 28 Nov:
 
 | Endpoint | From a browser |
 |---|---|
-| REST `https://api-testnet.qore.host` | Blocked (no CORS headers) |
-| CometBFT RPC over HTTP `https://rpc-testnet.qore.host` | Blocked (no CORS headers) |
+| REST `https://api-testnet.qore.host` | Blocked on 27 Nov. **Allowed since 28 Nov** (`Access-Control-Allow-Origin: *`) |
+| CometBFT RPC over HTTP `https://rpc-testnet.qore.host` | Blocked on 27 Nov. **Allowed since 28 Nov** (`Access-Control-Allow-Origin: *`, POST) |
 | EVM RPC `https://evm-testnet.qore.host` | Allowed (`Access-Control-Allow-Origin: *`) |
 | EVM WebSocket `wss://evm-ws-testnet.qore.host` | Failed to connect |
 | **CometBFT RPC WebSocket `wss://rpc-testnet.qore.host/websocket`** | **Allowed** |
@@ -47,6 +47,10 @@ Over that WebSocket, `abci_query` reaches every query Argus needs: the treasury 
 set, the textual reading, and simulate. Broadcast uses `broadcast_tx_sync` on the same socket. So the phone and
 the dashboard talk to the chain directly, over TLS. The relay does not pass chain requests through, so it has
 no way to change the chain's answer. Users can point the app at their own node.
+
+On 28 Nov the QoreChain team turned on CORS for the public REST and RPC endpoints, after we asked on Discord.
+Thank you. The apps still use the WebSocket, which works the same. The HTTP endpoints are now a second, separate
+way a browser can check the chain.
 
 ### What it protects against
 

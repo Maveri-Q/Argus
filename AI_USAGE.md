@@ -371,3 +371,11 @@ Instead any member can run a relay with one command.
 Mistakes the AI made: the first draft of the tamper check would have credited Intent Lock for a "waiting for the
 proposer" note (it mentions the intent). Spotted while writing it; fixed, and a test now guards it.
 
+## 28 Nov 2026: QoreChain turned on CORS
+
+What happened: the QoreChain team approved Maverick's Discord request and turned on CORS for the public testnet
+REST (`api-testnet.qore.host`) and RPC over HTTP (`rpc-testnet.qore.host`). Thank you to the QoreChain team.
+
+What the AI did: checked the headers (`Access-Control-Allow-Origin: *` on GET, POST and the preflight), then ran
+both calls from the live Argus Eye page in a browser. Both answered (network qorechain-diana, block 10,935,248).
+Updated the threat model and a code comment. No app code changed: the apps keep using the RPC WebSocket.

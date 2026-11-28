@@ -1,7 +1,8 @@
 // Talk to QoreChain straight from a browser, with no Argus server in between.
 //
-// Tested 27 Nov 2026: the public REST (api-testnet) and CometBFT RPC HTTP (rpc-testnet) send no CORS
-// headers, so browsers block them. The CometBFT RPC WebSocket (wss://rpc-testnet.qore.host/websocket)
+// Tested 27 Nov 2026: the public REST (api-testnet) and CometBFT RPC HTTP (rpc-testnet) sent no CORS
+// headers, so browsers blocked them. Since 28 Nov the QoreChain team allows them (CORS on, after our request);
+// the apps keep using the WebSocket. The CometBFT RPC WebSocket (wss://rpc-testnet.qore.host/websocket)
 // accepts other origins, and abci_query over it reaches the chain's gRPC queries: accounts, the PQ member
 // set, tx decode, simulate, and the textual sign doc. So the phone asks the chain itself.
 // Works in browsers and in Node 22+ (global WebSocket).
