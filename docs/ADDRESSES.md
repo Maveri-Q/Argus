@@ -78,6 +78,10 @@ Member numbers follow the multisig's own order (sorted by address). First treasu
 | 28 Nov | the demo treasury registers its member set (bots sign the bootstrap inside the Worker) | `B239395BFBE1BF0F14A8BB94FBEE8B9BFDD16860F77242E3B73E40F4247D4EDC` |
 | 28 Nov | demo treasury pays the funder 0.01 QOR, judge + a bot. 21.8 s from a new key; attack refused at 25.0 s | `FD28DE355BD50A82E83A0DC07523184241D98020E1D705F886FCB369E744D6B3` |
 | 28 Nov | **Judge Mode live, clicked through on the public Argus Eye** as a stranger: payment confirmed 65 s after the first click (setup 20 s); the attack refused at 83 s | `742EDDB9C9F2809F971C670FF60664923983F4821F6B24FE550F207C6648360B` |
+| 28 Nov | **Be the hacker, live** (`scripts/21-judge-mode.ts run` against the deployed relay after the review-text fix): funder funds a new judge and demo treasury `qor19ct9gefkc0dvtnd39u9yx03f8ze8gk9em3k3nt` | `516A901A2FDB3B1245B39845EEB3D2B634C0B2F157272D70558A59BEC5820894` |
+| 28 Nov | the judge registers its ML-DSA-87 key | `8783026E339A3212B8C289DDBAADEB2489163646D2D48D104B9A5428C18F3017` |
+| 28 Nov | the demo treasury registers its member set | `27B753565B9FB0F5511572A8A9DC215854B67AB9FE3D7A54C97643481E949CDB` |
+| 28 Nov | demo treasury pays the funder 0.01 QOR, judge + a bot. Then all 4 tampers (no tx, nothing signed): "none" passed; recipient and amount caught by Intent Lock and Cross-Check; recipient+intent caught by Cross-Check only. PASS in 30.9 s | `DC24C588D66C5828603A1EBD40A9C93B4FD0C9560BBDB4DF48BB115E8073581C` |
 
 ## Refused attempts (attack lab)
 
