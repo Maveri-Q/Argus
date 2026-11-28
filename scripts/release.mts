@@ -10,7 +10,7 @@
 //                                       same files. Read-only. Prints PASS or what differs.
 //
 // The root hash is the SHA-256 of the lines "<sha256>  ./<path>" sorted by path, the same text as
-//   cd apps/eye/dist && find . -type f | sort | xargs sha256sum
+//   cd apps/eye/dist && find . -type f | LC_ALL=C sort | xargs sha256sum --text
 // so it can be checked without this script.
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";

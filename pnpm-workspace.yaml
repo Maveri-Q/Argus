@@ -1,3 +1,7 @@
 packages:
   - "packages/*"
   - "apps/*"
+# esbuild (Vite) and workerd (wrangler) need their install scripts. Newer pnpm refuses a fresh install without this.
+allowBuilds:
+  esbuild: true
+  workerd: true

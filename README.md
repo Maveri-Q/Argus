@@ -281,7 +281,8 @@ npx tsx scripts/release.mts check
 
 checks, for each app: the signature verifies; a fresh build from your checkout gives the same files (the build is
 reproducible: two builds give the same bytes); the live site serves exactly those files. Without the script:
-`cd apps/eye/dist && find . -type f | sort | xargs sha256sum | sha256sum` gives the root hash in the release file.
+`cd apps/eye/dist && find . -type f | LC_ALL=C sort | xargs sha256sum --text | sha256sum` gives the root hash in the
+release file (`--text` matters on Windows, where `sha256sum` otherwise puts a `*` before each path).
 
 What this does not do: stop a browser from loading a bad build. A browser has no way to refuse a page that fails
 such a check. So it is a check anyone can run, not a lock. The release key
