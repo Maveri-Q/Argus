@@ -24,8 +24,21 @@ export interface XRay {
   english: string[];
   call: { functionName: string; args: string[]; selector: string } | null;
   flags: Flag[];
-  verdict: "DO NOT SIGN" | "CHECK CAREFULLY" | "LOOKS ROUTINE";
+  /** DO NOT SIGN: looks like an attack. REVIEW: changes who controls the wallet (legitimate teams do this, and so
+   * do attackers who took over; same typed confirmation). CHECK CAREFULLY: unusual. LOOKS ROUTINE: nothing found. */
+  verdict: "DO NOT SIGN" | "REVIEW" | "CHECK CAREFULLY" | "LOOKS ROUTINE";
 }
+
+/** The words shown for each verdict. */
+export const VERDICT_TEXT: Record<XRay["verdict"], string> = {
+  "DO NOT SIGN": "DO NOT SIGN: looks like an attack",
+  REVIEW: "REVIEW: changes who controls the wallet",
+  "CHECK CAREFULLY": "CHECK CAREFULLY",
+  "LOOKS ROUTINE": "LOOKS ROUTINE",
+};
+
+/** A Safe's own owner and threshold functions, called on a Safe (not run inside it by a delegatecall). */
+const SAFE_CONTROL = new Set(["addOwnerWithThreshold", "removeOwner", "swapOwner", "changeThreshold"]);
 
 const ZERO = "0x0000000000000000000000000000000000000000";
 const MULTISEND = parseAbi(["function multiSend(bytes transactions)"]);
@@ -67,7 +80,9 @@ export function decodeMultiSend(data: string): { operation: number; to: string; 
 }
 
 const verdictOf = (flags: Flag[]): XRay["verdict"] =>
-  flags.some((f) => f.level === "CRITICAL") ? "DO NOT SIGN" : flags.some((f) => f.level === "HIGH" || f.level === "MEDIUM") ? "CHECK CAREFULLY" : "LOOKS ROUTINE";
+  flags.some((f) => f.level === "CRITICAL" && !f.control) ? "DO NOT SIGN"
+  : flags.some((f) => f.control) ? "REVIEW"
+  : flags.some((f) => f.level === "HIGH" || f.level === "MEDIUM") ? "CHECK CAREFULLY" : "LOOKS ROUTINE";
 
 /** Delegatecall into one of Safe's own official libraries: judge what the library does, not the delegatecall. */
 function officialLib(tx: SafeTx, addressBook: string[], depth: number): XRay | null {
@@ -148,9 +163,17 @@ export function xraySafeTx(tx: SafeTx, addressBook: string[] = [], depth = 0): X
     const why = CRITICAL_CALLS[call.functionName];
     // Adding or swapping in an owner the team already put on its trusted list: still serious, but not a hijack sign.
     const newOwner = call.functionName === "addOwnerWithThreshold" ? call.args[0] : call.functionName === "swapOwner" ? call.args[2] : undefined;
+    const control = SAFE_CONTROL.has(call.functionName) && tx.operation === 0 && Boolean(toSelf);
     if (why && toSelf && newOwner && known.has(newOwner.toLowerCase()))
       flags.push({ level: "HIGH", message: -1, title: `Owner change to a trusted address: ${call.functionName}`, why: `${why} The new owner ${newOwner} is on your trusted list. Still confirm with the team by voice: this gives that address signing power.` });
+    else if (control)
+      // Same friction as before (CRITICAL: typed phrase). Only the name differs: a planned owner change is normal
+      // team work, and an attacker who took over does the same thing, so every signer must check it with the team.
+      flags.push({ level: "CRITICAL", control: true, message: -1, title: `Changes who controls the wallet: ${call.functionName}`, why: `${why}${newOwner ? ` The new owner ${newOwner} is not on your trusted list.` : ""} Confirm with the team by voice before signing: done by the wrong person, this hands over the wallet.` });
     else if (why) flags.push({ level: "CRITICAL", message: -1, title: `Admin call: ${call.functionName}`, why });
+    const newThreshold = call.functionName === "addOwnerWithThreshold" ? call.args[1] : call.functionName === "removeOwner" ? call.args[2] : call.functionName === "changeThreshold" ? call.args[0] : undefined;
+    if (control && newThreshold === "1")
+      flags.push({ level: "CRITICAL", message: -1, title: "Leaves one signer in control", why: "After this, one key alone can move everything. Attackers do this to take a wallet over." });
     if (call.functionName === "approve" && BigInt(call.args[1]) === MAX_UINT)
       flags.push({ level: "HIGH", message: -1, title: "Unlimited approval", why: UNLIMITED_WHY });
     if (call.functionName === "transferOwnership" && !known.has(call.args[0].toLowerCase()))

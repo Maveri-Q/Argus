@@ -113,6 +113,15 @@ Hashes of the refused transactions: [docs/ADDRESSES.md](docs/ADDRESSES.md#refuse
 The X-Ray reads an Ethereum Safe transaction the way a careful signer should. The rules are fixed code
 (`packages/argus-core/src/safe-xray.ts`), the same ones the Argus phone uses. No AI decides anything.
 
+It gives one of four answers:
+
+| Answer | Meaning |
+|---|---|
+| **DO NOT SIGN: looks like an attack** | For example a delegatecall into an unknown contract, a takeover of another contract, or a drop to 1 signer |
+| **REVIEW: changes who controls the wallet** | Adds, swaps or removes a Safe owner, or changes the threshold. Teams do this on purpose; attackers who took over do it too. Same friction as DO NOT SIGN (on the phone: type the phrase), different name |
+| **CHECK CAREFULLY** | Unusual: an unknown function, an unlimited approval, a known automation contract |
+| **LOOKS ROUTINE** | Nothing found |
+
 ### Real attacks: 4 of 4 stopped
 
 Bytes fetched from mainnet nodes by `scripts/fetch-hack-fixtures.mts` into `fixtures/hacks/`. Run `npm run attack:hacks`.
@@ -125,6 +134,13 @@ Bytes fetched from mainnet nodes by `scripts/fetch-hack-fixtures.mts` into `fixt
 | [Radiant, BSC](https://bscscan.com/tx/0xd97b93f633aee356d992b49193e60a571b8c466bf46aaf072368f975dc11841c) | Same | Same | DO NOT SIGN |
 
 Loss figures: rekt.news ([Bybit](https://rekt.news/bybit-rekt), [WazirX](https://rekt.news/wazirx-rekt), [Radiant](https://rekt.news/radiant-capital-rekt2)).
+
+**Why only 4.** We add a hack only if it was a multisig where signers approved something other than what they saw,
+and we can fetch the exact signed bytes from the chain. Checked on 28 Nov and not added:
+- UXLINK (Sep 2025): the sources disagree on the cause, and several point to a leaked signer key, not blind signing.
+- Drift (Apr 2026): blind signing, but on a Solana multisig. The X-Ray reads Ethereum Safe transactions only.
+- Ronin, Harmony, Orbit Chain: stolen keys. The thieves signed what they meant to sign. No checker stops that, so
+  listing them here would be a false claim.
 
 ### Real normal transactions: false alarms
 
@@ -159,28 +175,34 @@ or threshold changes, found through Safe's own events because they are rare. Run
 | ETH transfers | 3 | 0 |
 | Safe upgrade via official SafeMigration | 1 | 0 |
 | Delegatecall into DeFi Saver's RecipeExecutor (built-in list) | 1 | 0 (was 1) |
-| Owner or threshold changes (4 direct, 2 in a batch) | 6 | 6, on purpose |
+| Owner or threshold changes (4 direct, 2 in a batch) | 6 | 0 (REVIEW: 6) |
 
-**Results, re-run on 28 Nov 2026 with the trusted lists:**
+**Results, re-run on 28 Nov 2026:**
 
-| Run | DO NOT SIGN | CHECK CAREFULLY | LOOKS ROUTINE |
-|---|---|---|---|
-| Before the lists | 7 | 44 | 0 |
-| Built-in list only (no team list) | 6 | 45 | 0 |
-| Best case: every address in each transaction on the team's list | 0 | 30 | 21 |
-| The 4 real hacks, best case (every address in them trusted) | **4 of 4** | 0 | 0 |
+| Run | DO NOT SIGN | REVIEW | CHECK CAREFULLY | LOOKS ROUTINE |
+|---|---|---|---|---|
+| Before the trusted lists (owner changes were DO NOT SIGN) | 7 | | 44 | 0 |
+| Built-in list only, owner changes still DO NOT SIGN | 6 | | 45 | 0 |
+| **Now: built-in list, owner changes named REVIEW** | **0** | 6 | 45 | 0 |
+| Best case: every address in each transaction on the team's list | 0 | 0 | 30 | 21 |
+| The 4 real hacks, best case (every address in them trusted) | **4 of 4** | 0 | 0 | 0 |
+
+So: 0 of 51 normal transactions looked like an attack. 6 of 51 changed who controls the wallet and asked for a
+careful review. No rule was loosened for this: the 6 still need the same typed confirmation on the phone. Only the
+name changed, from "looks like an attack" to "changes who controls the wallet", because that is what they are.
 
 - **Built-in list only.** The one false alarm is gone: a [delegatecall](https://etherscan.io/tx/0x0f5448a62552db4dec826a29358994e0839db6438c1cd786e7b428dee5a05a30)
   into DeFi Saver's RecipeExecutor. It is now CHECK CAREFULLY, because its code still runs as the Safe and Argus
-  does not read DeFi Saver's recipes. The 6 left are owner changes (`addOwnerWithThreshold`, `swapOwner`), stopped on
-  purpose when the new owner is not on the team's list.
+  does not read DeFi Saver's recipes. The 6 left are owner changes (`addOwnerWithThreshold`, `swapOwner`). They are now
+  REVIEW, not DO NOT SIGN, unless they leave one signer in control or run inside the Safe through a delegatecall.
 - **Best case.** This row is not measured from real teams. We put every address in each transaction on the list,
   as if the team had added its payees, contracts and new owners at setup. It shows the most the list can do. The 6
   owner changes become CHECK CAREFULLY. Of the 30 still CHECK CAREFULLY, 22 call a function Argus cannot read (it
   only knows common token and admin functions), 5 give unlimited token approvals, 6 change owners, 1 upgrades the
   Safe, 1 is the DeFi Saver call, and 1 sets a gas refund. Some have more than one reason.
-- **The hacks.** Even with every address in them trusted, all 4 are still DO NOT SIGN: each is a delegatecall
-  into an unknown contract, and no list softens that.
+- **The hacks.** Even with every address in them trusted, all 4 are still DO NOT SIGN. Bybit and WazirX are
+  delegatecalls into an unknown contract; Radiant hands another contract (the lending pool) to the attacker. No
+  list softens either.
 
 **What the check changed.** The first run stopped 8 of 51 and found a gap:
 - 5 batches (from 5 different Safes) gave unlimited token approvals. Argus called that DO NOT SIGN. Unlimited
@@ -198,10 +220,15 @@ a test key. You get a new 2-of-3 treasury on testnet: you and two bots. Then:
 
 1. **Send a test payment.** You propose 0.01 QOR. Your phone writes the intent from the bytes, you sign with
    ML-DSA-87, a bot checks everything a phone checks and signs, and it goes on chain.
-2. **Try the attack.** A "hacked relay" swaps the recipient after a bot signed. Your phone says DO NOT SIGN, and
-   so does the other bot.
+2. **Be the hacker.** A bot proposes a payment and signs it. You play a hacked relay and pick what to change: the
+   recipient, the amount, or the recipient *and* the intent sentence (the sneaky one). Or change nothing, as a
+   control. The relay serves your version and your phone fetches it fresh and checks it. It says which check caught
+   it: Intent Lock and Cross-Check for a plain swap, Cross-Check alone for the sneaky one, and nothing at all for the
+   control, because nothing was changed. You did the tampering, so it is not staged.
 
-The bots run the same checks as a phone, then stricter rules: one small payment, proposed by you. Limits and what
+Bots are labelled on every screen where members are listed: "Bot: demo stand-in. Real Argus treasuries have no
+bots." They run the same checks as a phone, then stricter rules: one small payment, proposed by you. If Judge Mode
+is paused (daily limit or low test QOR) or anything fails, the screen points to Hack Replay instead. Limits and what
 could go wrong: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md#judge-mode-demo-only). Tested live on 28 Nov: against
 the deployed relay, a new key to a confirmed payment in 21.8 seconds (`npx tsx scripts/21-judge-mode.ts run
 https://argus-relay.argus-qday.workers.dev`); and clicked through on the public Argus Eye as a stranger, payment
@@ -230,6 +257,36 @@ The old treasury keeps 0.5 QOR and its full history. A new member who uses a pho
 Eye: **Join a treasury** registers both keys and the card from the browser (tested 28 Nov, transactions in
 [docs/ADDRESSES.md](docs/ADDRESSES.md)).
 
+## What "post-quantum" covers here, exactly
+
+| Transaction | Signatures the chain checks | Quantum-safe? |
+|---|---|---|
+| Treasury payments and contract calls | 2 of 3 ML-DSA-87 **and** 2 of 3 secp256k1 | Yes. An attacker with every classical key is refused (code 325, attack lab 2) |
+| A member's own account, after their ML-DSA-87 key is registered | ML-DSA-87 and secp256k1 (hybrid) | Yes |
+| Registering a member's ML-DSA-87 key (the first step of joining) | secp256k1 only, plus a proof of possession of the new key | No. The chain requires this bootstrap. Do it early, before quantum computers exist |
+| Registering the treasury's member set (once, at setup) | secp256k1 multisig only | No, same reason |
+
+Classical public keys are visible on chain, as on every Cosmos chain. That is why the post-quantum signatures are
+required, not optional: once the member set is registered, the classical keys alone move nothing.
+
+## Signed releases: check that the app is the code on GitHub
+
+Bybit was robbed through a hacked web app. Argus Eye is a web app too, so each release is checkable:
+`releases/eye.json` and `releases/dashboard.json` list the SHA-256 of every file the site serves, name the commit
+they were built from, and carry an ML-DSA-87 signature by the Argus release key (`releases/release-key.json`).
+
+```
+npx tsx scripts/release.mts check
+```
+
+checks, for each app: the signature verifies; a fresh build from your checkout gives the same files (the build is
+reproducible: two builds give the same bytes); the live site serves exactly those files. Without the script:
+`cd apps/eye/dist && find . -type f | sort | xargs sha256sum | sha256sum` gives the root hash in the release file.
+
+What this does not do: stop a browser from loading a bad build. A browser has no way to refuse a page that fails
+such a check. So it is a check anyone can run, not a lock. The release key
+is trusted on first use: the copy in this repo at submission time is the one to trust.
+
 ## Sealed proposals (QoreSeal)
 
 Tick "Seal it" when making a proposal. It is encrypted with ML-KEM-1024 to every member's key, so the relay only
@@ -246,7 +303,7 @@ The relay checks that against the member's key on chain and refuses anyone else.
 
 - `npm run verify`: 38 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every
   treasury transaction again, from the raw bytes on chain.
-- `pnpm test`: 140 TypeScript tests. `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
+- `pnpm test`: 148 TypeScript tests. `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
 - [docs/AUDIT.md](docs/AUDIT.md): Slither (0 findings), Foundry, a QoreScan CBOM, dependency advisories, a
   self-review checklist and known limits.
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): what each defence stops and what it does not.

@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { fromBase64 } from "@cosmjs/encoding";
 import { generateMnemonic } from "@qorechain/sdk";
 import {
-  memberFromMnemonic, demoTreasuryKey, botVerdict, tamperedDemoProposal, DEMO_ATTACKER, DEMO_LIMITS,
+  memberFromMnemonic, demoTreasuryKey, botVerdict, demoTamper, caughtBy, DEMO_ATTACKER, DEMO_LIMITS, DEMO_TAMPERS,
   summaryFromBytes, checkIntent, verifyRound1, proposalId, type MemberKeys, type Review,
 } from "../src/index.ts";
 
@@ -77,22 +77,45 @@ describe("botVerdict", () => {
   });
 });
 
-describe("Try the attack: the tampered proposal", () => {
-  it("keeps the honest intent and the bot's signature over the honest bytes, with the recipient swapped", () => {
+describe("Be the hacker: each tamper and the checks that catch it", () => {
+  const setup = (change: (typeof DEMO_TAMPERS)[number]["id"]) => {
     const t = demoTreasuryKey(bots, judge.classicalPublicKey);
     const humanSlot = t.memberOrder.indexOf(judge.address);
-    const a = tamperedDemoProposal({ chainId: CHAIN, treasury: t.address, t, accountNumber: 7n, sequence: 1n, proposer: bots[0], honestTo: funder.address, humanSlot });
-    expect(proposalId(a.tampered)).not.toBe(proposalId(a.honest));
-    // the bot really signed the honest bytes, and that signature does not fit the tampered ones (Cross-Check)
+    const a = demoTamper({ chainId: CHAIN, treasury: t.address, t, accountNumber: 7n, sequence: 1n, proposer: bots[0], honestTo: funder.address, humanSlot, change });
+    const s = summaryFromBytes(fromBase64(a.served.bodyBytes), fromBase64(a.served.authInfoBytes));
+    const intentOk = checkIntent(s.memo, s.messages, t.address, 3).problems.length === 0;
+    const sigOk = verifyRound1(a.served, bots[0].pqPublicKey, a.proposerSig);
+    return { a, s, intentOk, sigOk };
+  };
+  it("the bot really signed the honest bytes", () => {
+    const { a } = setup("recipient");
     expect(verifyRound1(a.honest, bots[0].pqPublicKey, a.proposerSig)).toBe(true);
-    expect(verifyRound1(a.tampered, bots[0].pqPublicKey, a.proposerSig)).toBe(false);
-    // the intent still names the funder, the bytes pay the attacker (Intent Lock)
-    const s = summaryFromBytes(fromBase64(a.tampered.bodyBytes), fromBase64(a.tampered.authInfoBytes));
+  });
+  it("change nothing: Intent Lock and Cross-Check both pass (the control)", () => {
+    const { a, intentOk, sigOk } = setup("none");
+    expect(proposalId(a.served)).toBe(proposalId(a.honest));
+    expect(intentOk && sigOk).toBe(true);
+  });
+  it("swap the recipient: caught by Intent Lock and Cross-Check", () => {
+    const { s, intentOk, sigOk } = setup("recipient");
     expect((s.messages[0] as any).to).toBe(DEMO_ATTACKER);
-    const ic = checkIntent(s.memo, s.messages, t.address, 3);
-    expect(ic.problems.length).toBeGreaterThan(0);
-    // and the honest one is clean
-    const h = summaryFromBytes(fromBase64(a.honest.bodyBytes), fromBase64(a.honest.authInfoBytes));
-    expect(checkIntent(h.memo, h.messages, t.address, 3).problems).toEqual([]);
+    expect(intentOk).toBe(false);
+    expect(sigOk).toBe(false);
+  });
+  it("raise the amount: caught by Intent Lock and Cross-Check", () => {
+    const { s, intentOk, sigOk } = setup("amount");
+    expect((s.messages[0] as any).amount[0].amount).toBe("5000000");
+    expect(intentOk).toBe(false);
+    expect(sigOk).toBe(false);
+  });
+  it("swap the recipient and rewrite the intent: Intent Lock is fooled, Cross-Check still catches it", () => {
+    const { s, intentOk, sigOk } = setup("recipient+intent");
+    expect((s.messages[0] as any).to).toBe(DEMO_ATTACKER);
+    expect(intentOk).toBe(true);
+    expect(sigOk).toBe(false);
+  });
+  it("caughtBy names the checks from a review, and not Intent Lock for a waiting-for-proposer note", () => {
+    expect(caughtBy({ refusals: ['The signed intent says "a", but the transaction does this: "b".'], crossCheck: [{ slot: 1, ok: false }], chainAgrees: true })).toEqual(["Intent Lock", "Cross-Check"]);
+    expect(caughtBy({ refusals: ["Member 2 proposed this and has not confirmed it on their phone yet. Their signature on the intent comes first."], crossCheck: [{ slot: 1, ok: false }], chainAgrees: true })).toEqual(["Cross-Check"]);
   });
 });

@@ -9,7 +9,7 @@
 //   npx tsx scripts/21-judge-mode.ts run [relay URL]
 //                                            the whole judge route as a stranger, against a relay (default: a local
 //                                            in-process relay with these keys): new judge key, funding, PQ key,
-//                                            demo treasury, a 0.01 QOR payment co-signed by a bot, and the attack.
+//                                            demo treasury, a 0.01 QOR payment co-signed by a bot, and every "Be the hacker" tamper.
 // Safe to re-run: each setup step is skipped when it is already done.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,7 +20,7 @@ import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
 import { toBase64 } from "@cosmjs/encoding";
 import {
   ChainSocket, RelayClient, fetchBalances, fetchPqKey, registerPqKey, memberFromMnemonic, fetchAccount, fetchMemberSet,
-  buildProposal, decodeMessage, txByHash, intentSentence, intentMemo, reviewProposal, approveRound1, approveRound2, DEFAULT_RPC_HTTP,
+  buildProposal, decodeMessage, txByHash, DEMO_TAMPERS, caughtBy, intentSentence, intentMemo, reviewProposal, approveRound1, approveRound2, DEFAULT_RPC_HTTP,
   type MemberKeys,
 } from "../packages/argus-core/src/index.ts";
 import { createApp, type Store } from "../apps/relay/src/app.ts";
@@ -145,13 +145,18 @@ try {
       for (let i = 0; i < 30 && !(await txByHash(chain, b.hash).catch(() => null)); i++) await sleep(1500);
       console.log(`[${time()}] PAYMENT SENT, 2 of 3 ML-DSA-87 (judge + bot): ${b.hash}`);
 
-      const atk = await post(base, "/demo/attack", { address: judge.address });
-      r = await reviewProposal({ id: atk.id, relay, chain, chainId: NET.chainId, me: judge });
-      console.log(`[${time()}] attack: judge's review ${r.ok ? "PASSED (PROBLEM)" : "refused"}: ${r.refusals.join(" | ")}`);
-      console.log(`[${time()}] attack: the other bot (member ${atk.botB + 1}) ${atk.botBRefused ? "refused" : "SIGNED (PROBLEM)"}: ${atk.botBReasons.join(" | ")}`);
-      const co2 = await post(base, `/demo/cosign/${atk.id}`);
-      console.log(`[${time()}] attack: /demo/cosign on it -> ${co2.signed ? "SIGNED (PROBLEM)" : "refused"}`);
-      const ok = !r.ok && atk.botBRefused && !co2.signed;
+      // Be the hacker: every tamper the judge can pick, checked by the judge's own review.
+      // "none" must pass every check (the control); the rest must be refused; no bot may ever sign any of them.
+      let ok = true;
+      for (const t of DEMO_TAMPERS) {
+        const atk = await post(base, "/demo/tamper", { address: judge.address, change: t.id });
+        r = await reviewProposal({ id: atk.id, relay, chain, chainId: NET.chainId, me: judge });
+        const co2 = await post(base, `/demo/cosign/${atk.id}`);
+        const want = t.id === "none";
+        const good = r.ok === want && atk.botBChecksPassed === want && !co2.signed;
+        ok &&= good;
+        console.log(`[${time()}] tamper "${t.id}": judge's checks ${r.ok ? "passed" : `refused (caught by ${caughtBy(r).join(", ")})`}; other bot's checks ${atk.botBChecksPassed ? "passed" : "refused"}; bot signed: ${co2.signed} -> ${good ? "as expected" : "PROBLEM"}`);
+      }
       console.log(`\nResult: ${ok ? "PASS" : "FAIL"} in ${time()}`);
       process.exitCode = ok ? 0 : 1;
     } finally {

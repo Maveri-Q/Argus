@@ -67,7 +67,9 @@ describe("safe x-ray rules", () => {
   it("swapOwner on the Safe itself is critical", () => {
     const SAFE = "0x2222222222222222222222222222222222222222";
     const d = "0xe318b52b" + [PAYEE, PAYEE, PAYEE].map((a) => a.slice(2).padStart(64, "0")).join("");
-    expect(xraySafeTx({ safe: SAFE, to: SAFE, value: "0", data: d, operation: 0 }).flags.map((f) => f.title)).toContain("Admin call: swapOwner");
+    const x = xraySafeTx({ safe: SAFE, to: SAFE, value: "0", data: d, operation: 0 });
+    expect(x.flags.find((f) => f.title === "Changes who controls the wallet: swapOwner")?.level).toBe("CRITICAL");
+    expect(x.verdict).toBe("REVIEW");
   });
   it("delegatecall to any non-Safe contract is DO NOT SIGN, even one on the trusted list", () => {
     const LIB = "0x3333333333333333333333333333333333333333";
@@ -81,7 +83,10 @@ describe("safe x-ray rules", () => {
     const SAFE = "0x2222222222222222222222222222222222222222";
     const d = "0x0d582f13" + PAYEE.slice(2).padStart(64, "0") + (1n).toString(16).padStart(64, "0"); // addOwnerWithThreshold
     const x = xraySafeTx({ safe: SAFE, to: SAFE, value: "0", data: d, operation: 0 });
-    expect(x.flags.map((f) => f.title)).toContain("Admin call: addOwnerWithThreshold");
+    expect(x.flags.find((f) => f.title === "Changes who controls the wallet: addOwnerWithThreshold")?.level).toBe("CRITICAL");
+    // threshold 1 here: one key alone would control the Safe, so it stays DO NOT SIGN
+    expect(x.flags.map((f) => f.title)).toContain("Leaves one signer in control");
+    expect(x.verdict).toBe("DO NOT SIGN");
     expect(x.english[0]).toContain("the Safe itself");
   });
   it("a gas refund is high", () => {

@@ -1,3 +1,5 @@
+# Same bytes on every machine, so release builds are reproducible on Windows, macOS and Linux.
+* text=auto eol=lf
 *.pdf binary
 *.png binary
 *.jpg binary

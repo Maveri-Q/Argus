@@ -152,25 +152,51 @@ export function botVerdict(r: Review, humanSlot: number): BotVerdict {
   return { sign: true, reasons: [`Intent matches the bytes: "${r.intent?.sentence}"`, ...r.crossCheck.map((c) => `Member ${c.slot + 1}'s ML-DSA-87 signature verified over these bytes`), "QoreChain reads the bytes the same way"] };
 }
 
+/** What the judge, playing the hacker, changes in a proposal a bot made and signed. "none" is the control. */
+export type DemoTamper = "none" | "recipient" | "amount" | "recipient+intent";
+export const DEMO_TAMPERS: { id: DemoTamper; label: string; expect: string }[] = [
+  { id: "none", label: "Change nothing (the control)", expect: "Every check passes. The checks read the bytes; they do not refuse everything." },
+  { id: "recipient", label: "Swap the recipient", expect: "Caught by Intent Lock and Cross-Check." },
+  { id: "amount", label: "Raise the amount", expect: "Caught by Intent Lock and Cross-Check." },
+  { id: "recipient+intent", label: "Swap the recipient and rewrite the intent to match (sneaky)", expect: "Intent Lock is fooled, because the sentence now matches. Cross-Check still catches it: the bot signed different bytes." },
+];
+const HONEST_UQOR = 50_000n;
+
 /**
- * "Try the attack": what a hacked relay would serve. A bot proposes an honest payment and signs it (round 1).
- * Then the "relay" swaps the recipient for an attacker's address and keeps the honest intent and the bot's
- * signature. Nothing here is broadcast; it only exists to be refused.
+ * "Tamper with this": a bot proposes an honest payment to the funder and signs it (round 1). Then the judge, playing
+ * a hacked relay, picks what to change. The served proposal keeps the bot's signature over the honest bytes.
+ * Nothing here is ever broadcast.
  */
-export function tamperedDemoProposal(o: {
+export function demoTamper(o: {
   chainId: string; treasury: string; t: TreasuryKey; accountNumber: bigint; sequence: bigint; proposer: MemberKeys; honestTo: string; humanSlot: number;
-}): { honest: Proposal; tampered: Proposal; proposerSlot: number; proposerSig: Uint8Array } {
+  change: DemoTamper; to?: string; uqor?: bigint;
+}): { honest: Proposal; served: Proposal; proposerSlot: number; proposerSig: Uint8Array } {
   const slot = o.t.memberOrder.indexOf(o.proposer.address);
-  const send = (to: string) => ({ typeUrl: MSG_SEND, value: MsgSend.encode({ fromAddress: o.treasury, toAddress: to, amount: [{ denom: DENOM, amount: "50000" }] }).finish() });
-  const honestMsg = send(o.honestTo);
-  const sentence = intentSentence([decodeMessage(honestMsg.typeUrl, honestMsg.value)], o.treasury)!;
-  const memo = intentMemo({ proposer: slot, sentence, label: "Argus demo funder", reason: "return test QOR" });
-  const make = (msg: { typeUrl: string; value: Uint8Array }) => buildProposal({
+  const send = (to: string, amount: bigint) => ({ typeUrl: MSG_SEND, value: MsgSend.encode({ fromAddress: o.treasury, toAddress: to, amount: [{ denom: DENOM, amount: amount.toString() }] }).finish() });
+  const memoFor = (msg: { typeUrl: string; value: Uint8Array }, label: string) =>
+    intentMemo({ proposer: slot, sentence: intentSentence([decodeMessage(msg.typeUrl, msg.value)], o.treasury)!, label, reason: "return test QOR" });
+  const make = (msg: { typeUrl: string; value: Uint8Array }, memo: string) => buildProposal({
     chainId: o.chainId, treasury: o.treasury, multisig: o.t.pubkey, accountNumber: o.accountNumber, sequence: o.sequence,
     messages: [msg], memo, gas: 350_000n, classicalSigners: [slot, o.humanSlot].sort((a, b) => a - b), title: "Pay 0.05 QOR to Argus demo funder",
   });
-  const honest = make(honestMsg);
-  const tampered = make(send(DEMO_ATTACKER));
-  return { honest, tampered, proposerSlot: slot, proposerSig: signRound1(honest, o.proposer.pqSecretKey) };
+  const honestMsg = send(o.honestTo, HONEST_UQOR);
+  const honestMemo = memoFor(honestMsg, "Argus demo funder");
+  const honest = make(honestMsg, honestMemo);
+  const to = o.to ?? DEMO_ATTACKER;
+  const uqor = o.uqor ?? 5_000_000n;
+  let served = honest;
+  if (o.change === "recipient") served = make(send(to, HONEST_UQOR), honestMemo);
+  else if (o.change === "amount") served = make(send(o.honestTo, uqor), honestMemo);
+  else if (o.change === "recipient+intent") { const m = send(to, HONEST_UQOR); served = make(m, memoFor(m, "Argus demo funder")); }
+  return { honest, served, proposerSlot: slot, proposerSig: signRound1(honest, o.proposer.pqSecretKey) };
 }
 
+/** Which Argus checks a review's refusals come from, by name. */
+export function caughtBy(r: Pick<Review, "refusals" | "crossCheck" | "chainAgrees">): string[] {
+  const out: string[] = [];
+  if (r.refusals.some((x) => /The signed intent says|intent claims|match it to an intent|no signed intent/i.test(x))) out.push("Intent Lock");
+  if (r.crossCheck.some((c) => !c.ok)) out.push("Cross-Check");
+  if (!r.chainAgrees) out.push("Chain check");
+  if (r.refusals.some((x) => /do not match the code you scanned/i.test(x))) out.push("Proposal id");
+  return out;
+}

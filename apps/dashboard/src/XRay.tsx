@@ -1,7 +1,7 @@
 // Safe X-Ray + Hack Replay. Paste any Ethereum Safe transaction and see what it really does.
 // The replay cards use the real attack transactions, with bytes fetched from mainnet (fixtures/hacks).
 import { useState } from "react";
-import { xraySafeTx, safeTxFromCalldata, parseTrustedList, KNOWN_AUTOMATION, type SafeTx, type XRay } from "@argus/core";
+import { xraySafeTx, safeTxFromCalldata, parseTrustedList, KNOWN_AUTOMATION, VERDICT_TEXT, type SafeTx, type XRay } from "@argus/core";
 
 const LIST_KEY = "argus-trusted-list";
 const loadList = () => { try { return localStorage.getItem(LIST_KEY) ?? ""; } catch { return ""; } };
@@ -15,10 +15,10 @@ const HACKS = [bybit, wazirx, radiantArb, radiantBsc] as const;
 const EXPLORERS: Record<string, string> = { ethereum: "https://etherscan.io", arbitrum: "https://arbiscan.io", bsc: "https://bscscan.com" };
 
 function Result({ x }: { x: XRay }) {
-  const cls = x.verdict === "DO NOT SIGN" ? "bad" : x.verdict === "CHECK CAREFULLY" ? "warn" : "good";
+  const cls = x.verdict === "DO NOT SIGN" || x.verdict === "REVIEW" ? "bad" : x.verdict === "CHECK CAREFULLY" ? "warn" : "good";
   return (
     <>
-      <p className={cls}><strong>Argus: {x.verdict}</strong></p>
+      <p className={cls}><strong>Argus: {VERDICT_TEXT[x.verdict]}</strong></p>
       <ul>{x.english.map((e, i) => <li key={i} className="mono">{e}</li>)}</ul>
       {x.flags.map((f, i) => (
         <p key={i} className={f.level === "CRITICAL" ? "bad" : "warn"}><strong>{f.level}: {f.title}.</strong> {f.why}</p>
@@ -113,7 +113,7 @@ export function XRayPage() {
           <textarea rows={4} value={book} onChange={(e) => setBook(e.target.value)} spellCheck={false} placeholder={"0x1234…abcd Treasury ops wallet\n0xabcd…1234 Payroll contract"} />
           {list.problems.map((p, i) => <p key={i} className="bad small">{p}</p>)}
           <p className="small">What the list changes: payments and calls to these addresses lose the "not in your list" note, and adding or swapping in an owner from the list becomes
-            CHECK CAREFULLY instead of DO NOT SIGN. It never clears a delegatecall into an unknown contract or a threshold change. A hacked browser could edit this list, so the phone checks stay the real defence.</p>
+            CHECK CAREFULLY instead of REVIEW. It never clears a delegatecall into an unknown contract, a threshold change, or a drop to one signer. A hacked browser could edit this list, so the phone checks stay the real defence.</p>
           <p className="small"><strong>Built in (checked by us, with sources):</strong></p>
           <ul className="small">
             {Object.entries(KNOWN_AUTOMATION).map(([a, k]) => (

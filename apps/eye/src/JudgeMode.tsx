@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { toBase64 } from "@cosmjs/encoding";
 import { ChainSocket, fetchBalances, fetchPqKey, registerPqKey, type MemberKeys } from "@argus/core";
 import { deriveMember, newMnemonic } from "./keys.ts";
-import { loadDemo, saveDemo, demoPost, type DemoState } from "./demo.ts";
+import { loadDemo, saveDemo, demoPost, FALLBACK_URL, type DemoState } from "./demo.ts";
 import { CHAIN_ID, EXPLORER, type Settings } from "./settings.ts";
 
 type Step = { text: string; tx?: string; state: "doing" | "done" };
@@ -24,6 +24,11 @@ export function JudgeMode({ settings, onDone, onBack }: { settings: Settings; on
     (async () => {
       setErr("");
       setSteps([]);
+      const status = await fetch(settings.relay.replace(/\/$/, "") + "/demo/status").then((r) => r.json()).catch(() => null);
+      if (!status) throw new Error("Cannot reach the Argus relay right now.");
+      if (!status.enabled) throw new Error(status.usedToday >= status.perDay
+        ? `Judge Mode is paused: it made ${status.usedToday} demo treasuries today, the daily limit.`
+        : "Judge Mode is paused: the demo funder is low on test QOR. The team has been told.");
       const d: DemoState = loadDemo() ?? { mnemonic: newMnemonic() };
       saveDemo(d);
       add("Making a test key in this browser");
@@ -71,6 +76,7 @@ export function JudgeMode({ settings, onDone, onBack }: { settings: Settings; on
       {err && (
         <>
           <p className="bad">{err}</p>
+          <p>Meanwhile, try <a href={FALLBACK_URL} target="_blank" rel="noreferrer">Hack Replay</a>: the real Bybit, WazirX and Radiant attack transactions, checked by Argus. No setup needed.</p>
           <button onClick={() => setRun((n) => n + 1)}>Try again</button>
         </>
       )}

@@ -8,6 +8,9 @@ export interface Flag {
   message: number; // index of the message, -1 for the whole tx
   title: string;
   why: string;
+  /** A change of who controls a wallet (owners or threshold). Still CRITICAL, so the phone still asks for the
+   * typed phrase; the Safe X-Ray names it REVIEW instead of DO NOT SIGN, because teams do this on purpose too. */
+  control?: true;
 }
 
 const MAX_UINT256 = (1n << 256n) - 1n;

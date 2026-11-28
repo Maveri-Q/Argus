@@ -3,7 +3,7 @@
   "total": 51,
   "verdicts": {
     "CHECK CAREFULLY": 45,
-    "DO NOT SIGN": 6
+    "REVIEW": 6
   },
   "kinds": {
     "MultiSend batch": 24,
@@ -31,15 +31,15 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Call 1: Unknown function",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 2: Contract not on your trusted list",
         "HIGH Call 3: Unknown function",
-        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 3: Contract not on your trusted list",
         "HIGH Call 4: Unknown function",
-        "MEDIUM Call 4: Contract not in address book",
+        "MEDIUM Call 4: Contract not on your trusted list",
         "HIGH Call 5: Unknown function",
-        "MEDIUM Call 5: Contract not in address book"
+        "MEDIUM Call 5: Contract not on your trusted list"
       ]
     },
     {
@@ -49,8 +49,8 @@
       "kind": "token transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Recipient not in address book",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Recipient not on your trusted list",
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -60,10 +60,10 @@
       "kind": "MultiSend batch",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
-        "MEDIUM Call 2: Recipient not in address book",
-        "MEDIUM Call 2: Contract not in address book"
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
+        "MEDIUM Call 2: Recipient not on your trusted list",
+        "MEDIUM Call 2: Contract not on your trusted list"
       ]
     },
     {
@@ -83,7 +83,7 @@
       "kind": "ETH transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Contract not in address book"
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -93,10 +93,10 @@
       "kind": "MultiSend batch",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book"
+        "MEDIUM Call 2: Contract not on your trusted list"
       ]
     },
     {
@@ -107,16 +107,16 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Call 1: Unlimited approval",
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 2: Contract not on your trusted list",
         "HIGH Call 3: Unlimited approval",
-        "MEDIUM Call 3: Recipient not in address book",
-        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 3: Recipient not on your trusted list",
+        "MEDIUM Call 3: Contract not on your trusted list",
         "HIGH Call 4: Unlimited approval",
-        "MEDIUM Call 4: Recipient not in address book",
-        "MEDIUM Call 4: Contract not in address book"
+        "MEDIUM Call 4: Recipient not on your trusted list",
+        "MEDIUM Call 4: Contract not on your trusted list"
       ]
     },
     {
@@ -126,10 +126,10 @@
       "kind": "MultiSend batch",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book"
+        "MEDIUM Call 2: Contract not on your trusted list"
       ]
     },
     {
@@ -139,8 +139,8 @@
       "kind": "token transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Recipient not in address book",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Recipient not on your trusted list",
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -150,10 +150,10 @@
       "kind": "MultiSend batch",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book"
+        "MEDIUM Call 2: Contract not on your trusted list"
       ]
     },
     {
@@ -163,8 +163,8 @@
       "kind": "token transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Recipient not in address book",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Recipient not on your trusted list",
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -175,21 +175,21 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Call 1: Unknown function",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 2: Contract not on your trusted list",
         "HIGH Call 3: Unknown function",
-        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 3: Contract not on your trusted list",
         "HIGH Call 4: Unknown function",
-        "MEDIUM Call 4: Contract not in address book",
+        "MEDIUM Call 4: Contract not on your trusted list",
         "HIGH Call 5: Unknown function",
-        "MEDIUM Call 5: Contract not in address book",
+        "MEDIUM Call 5: Contract not on your trusted list",
         "HIGH Call 6: Unknown function",
-        "MEDIUM Call 6: Contract not in address book",
+        "MEDIUM Call 6: Contract not on your trusted list",
         "HIGH Call 7: Unknown function",
-        "MEDIUM Call 7: Contract not in address book",
+        "MEDIUM Call 7: Contract not on your trusted list",
         "HIGH Call 8: Unknown function",
-        "MEDIUM Call 8: Contract not in address book"
+        "MEDIUM Call 8: Contract not on your trusted list"
       ]
     },
     {
@@ -199,10 +199,10 @@
       "kind": "MultiSend batch",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Call 1: Contract not in address book",
-        "MEDIUM Call 2: Contract not in address book",
-        "MEDIUM Call 3: Contract not in address book",
-        "MEDIUM Call 4: Contract not in address book"
+        "MEDIUM Call 1: Contract not on your trusted list",
+        "MEDIUM Call 2: Contract not on your trusted list",
+        "MEDIUM Call 3: Contract not on your trusted list",
+        "MEDIUM Call 4: Contract not on your trusted list"
       ]
     },
     {
@@ -212,7 +212,7 @@
       "kind": "ETH transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Contract not in address book"
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -223,7 +223,7 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Unknown function",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -233,20 +233,20 @@
       "kind": "MultiSend batch",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
-        "MEDIUM Call 2: Recipient not in address book",
-        "MEDIUM Call 2: Contract not in address book",
-        "MEDIUM Call 3: Recipient not in address book",
-        "MEDIUM Call 3: Contract not in address book",
-        "MEDIUM Call 4: Recipient not in address book",
-        "MEDIUM Call 4: Contract not in address book",
-        "MEDIUM Call 5: Recipient not in address book",
-        "MEDIUM Call 5: Contract not in address book",
-        "MEDIUM Call 6: Recipient not in address book",
-        "MEDIUM Call 6: Contract not in address book",
-        "MEDIUM Call 7: Recipient not in address book",
-        "MEDIUM Call 7: Contract not in address book"
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
+        "MEDIUM Call 2: Recipient not on your trusted list",
+        "MEDIUM Call 2: Contract not on your trusted list",
+        "MEDIUM Call 3: Recipient not on your trusted list",
+        "MEDIUM Call 3: Contract not on your trusted list",
+        "MEDIUM Call 4: Recipient not on your trusted list",
+        "MEDIUM Call 4: Contract not on your trusted list",
+        "MEDIUM Call 5: Recipient not on your trusted list",
+        "MEDIUM Call 5: Contract not on your trusted list",
+        "MEDIUM Call 6: Recipient not on your trusted list",
+        "MEDIUM Call 6: Contract not on your trusted list",
+        "MEDIUM Call 7: Recipient not on your trusted list",
+        "MEDIUM Call 7: Contract not on your trusted list"
       ]
     },
     {
@@ -256,8 +256,8 @@
       "kind": "token transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Recipient not in address book",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Recipient not on your trusted list",
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -267,10 +267,10 @@
       "kind": "MultiSend batch",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
-        "MEDIUM Call 2: Recipient not in address book",
-        "MEDIUM Call 2: Contract not in address book"
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
+        "MEDIUM Call 2: Recipient not on your trusted list",
+        "MEDIUM Call 2: Contract not on your trusted list"
       ]
     },
     {
@@ -280,10 +280,10 @@
       "kind": "MultiSend batch",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Call 1: Contract not in address book",
-        "MEDIUM Call 2: Contract not in address book",
-        "MEDIUM Call 3: Contract not in address book",
-        "MEDIUM Call 4: Contract not in address book"
+        "MEDIUM Call 1: Contract not on your trusted list",
+        "MEDIUM Call 2: Contract not on your trusted list",
+        "MEDIUM Call 3: Contract not on your trusted list",
+        "MEDIUM Call 4: Contract not on your trusted list"
       ]
     },
     {
@@ -294,7 +294,7 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Unknown function",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -304,10 +304,10 @@
       "kind": "MultiSend batch",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Call 1: Contract not in address book",
-        "MEDIUM Call 2: Contract not in address book",
-        "MEDIUM Call 3: Contract not in address book",
-        "MEDIUM Call 4: Contract not in address book"
+        "MEDIUM Call 1: Contract not on your trusted list",
+        "MEDIUM Call 2: Contract not on your trusted list",
+        "MEDIUM Call 3: Contract not on your trusted list",
+        "MEDIUM Call 4: Contract not on your trusted list"
       ]
     },
     {
@@ -317,11 +317,11 @@
       "kind": "MultiSend batch",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Call 1: Contract not in address book",
-        "MEDIUM Call 2: Contract not in address book",
-        "MEDIUM Call 3: Contract not in address book",
-        "MEDIUM Call 4: Contract not in address book",
-        "MEDIUM Call 5: Contract not in address book"
+        "MEDIUM Call 1: Contract not on your trusted list",
+        "MEDIUM Call 2: Contract not on your trusted list",
+        "MEDIUM Call 3: Contract not on your trusted list",
+        "MEDIUM Call 4: Contract not on your trusted list",
+        "MEDIUM Call 5: Contract not on your trusted list"
       ]
     },
     {
@@ -331,8 +331,8 @@
       "kind": "token transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Recipient not in address book",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Recipient not on your trusted list",
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -343,15 +343,15 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Call 1: Unknown function",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 2: Contract not on your trusted list",
         "HIGH Call 3: Unknown function",
-        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 3: Contract not on your trusted list",
         "HIGH Call 4: Unknown function",
-        "MEDIUM Call 4: Contract not in address book",
+        "MEDIUM Call 4: Contract not on your trusted list",
         "HIGH Call 5: Unknown function",
-        "MEDIUM Call 5: Contract not in address book"
+        "MEDIUM Call 5: Contract not on your trusted list"
       ]
     },
     {
@@ -362,9 +362,9 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Call 1: Unknown function",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book"
+        "MEDIUM Call 2: Contract not on your trusted list"
       ]
     },
     {
@@ -374,8 +374,8 @@
       "kind": "token transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Recipient not in address book",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Recipient not on your trusted list",
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -385,8 +385,8 @@
       "kind": "token transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Recipient not in address book",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Recipient not on your trusted list",
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -397,16 +397,16 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Call 1: Unlimited approval",
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 2: Contract not on your trusted list",
         "HIGH Call 3: Unlimited approval",
-        "MEDIUM Call 3: Recipient not in address book",
-        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 3: Recipient not on your trusted list",
+        "MEDIUM Call 3: Contract not on your trusted list",
         "HIGH Call 4: Unlimited approval",
-        "MEDIUM Call 4: Recipient not in address book",
-        "MEDIUM Call 4: Contract not in address book"
+        "MEDIUM Call 4: Recipient not on your trusted list",
+        "MEDIUM Call 4: Contract not on your trusted list"
       ]
     },
     {
@@ -416,7 +416,7 @@
       "kind": "ETH transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Contract not in address book"
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -426,8 +426,8 @@
       "kind": "other contract call",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Recipient not in address book",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Recipient not on your trusted list",
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -438,7 +438,7 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Unknown function",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -448,14 +448,14 @@
       "kind": "MultiSend batch",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
-        "MEDIUM Call 2: Recipient not in address book",
-        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
+        "MEDIUM Call 2: Recipient not on your trusted list",
+        "MEDIUM Call 2: Contract not on your trusted list",
         "HIGH Call 3: Unknown function",
-        "MEDIUM Call 3: Contract not in address book",
-        "MEDIUM Call 4: Recipient not in address book",
-        "MEDIUM Call 4: Contract not in address book"
+        "MEDIUM Call 3: Contract not on your trusted list",
+        "MEDIUM Call 4: Recipient not on your trusted list",
+        "MEDIUM Call 4: Contract not on your trusted list"
       ]
     },
     {
@@ -466,16 +466,16 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Call 1: Unlimited approval",
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 2: Contract not on your trusted list",
         "HIGH Call 3: Unlimited approval",
-        "MEDIUM Call 3: Recipient not in address book",
-        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 3: Recipient not on your trusted list",
+        "MEDIUM Call 3: Contract not on your trusted list",
         "HIGH Call 4: Unlimited approval",
-        "MEDIUM Call 4: Recipient not in address book",
-        "MEDIUM Call 4: Contract not in address book"
+        "MEDIUM Call 4: Recipient not on your trusted list",
+        "MEDIUM Call 4: Contract not on your trusted list"
       ]
     },
     {
@@ -486,9 +486,9 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Call 1: Unknown function",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book"
+        "MEDIUM Call 2: Contract not on your trusted list"
       ]
     },
     {
@@ -499,16 +499,16 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Call 1: Unlimited approval",
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 2: Contract not on your trusted list",
         "HIGH Call 3: Unlimited approval",
-        "MEDIUM Call 3: Recipient not in address book",
-        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 3: Recipient not on your trusted list",
+        "MEDIUM Call 3: Contract not on your trusted list",
         "HIGH Call 4: Unlimited approval",
-        "MEDIUM Call 4: Recipient not in address book",
-        "MEDIUM Call 4: Contract not in address book"
+        "MEDIUM Call 4: Recipient not on your trusted list",
+        "MEDIUM Call 4: Contract not on your trusted list"
       ]
     },
     {
@@ -519,16 +519,16 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Call 1: Unlimited approval",
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 2: Contract not on your trusted list",
         "HIGH Call 3: Unlimited approval",
-        "MEDIUM Call 3: Recipient not in address book",
-        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 3: Recipient not on your trusted list",
+        "MEDIUM Call 3: Contract not on your trusted list",
         "HIGH Call 4: Unlimited approval",
-        "MEDIUM Call 4: Recipient not in address book",
-        "MEDIUM Call 4: Contract not in address book"
+        "MEDIUM Call 4: Recipient not on your trusted list",
+        "MEDIUM Call 4: Contract not on your trusted list"
       ]
     },
     {
@@ -539,15 +539,15 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Call 1: Unknown function",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 2: Contract not on your trusted list",
         "HIGH Call 3: Unknown function",
-        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 3: Contract not on your trusted list",
         "HIGH Call 4: Unknown function",
-        "MEDIUM Call 4: Contract not in address book",
+        "MEDIUM Call 4: Contract not on your trusted list",
         "HIGH Call 5: Unknown function",
-        "MEDIUM Call 5: Contract not in address book"
+        "MEDIUM Call 5: Contract not on your trusted list"
       ]
     },
     {
@@ -557,8 +557,8 @@
       "kind": "token transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Recipient not in address book",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Recipient not on your trusted list",
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -568,10 +568,10 @@
       "kind": "MultiSend batch",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Call 1: Recipient not in address book",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Recipient not on your trusted list",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book"
+        "MEDIUM Call 2: Contract not on your trusted list"
       ]
     },
     {
@@ -581,8 +581,8 @@
       "kind": "token transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Recipient not in address book",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Recipient not on your trusted list",
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -592,8 +592,8 @@
       "kind": "token transfer",
       "verdict": "CHECK CAREFULLY",
       "flags": [
-        "MEDIUM Recipient not in address book",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Recipient not on your trusted list",
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -604,7 +604,7 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Unknown function",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -615,7 +615,7 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Unknown function",
-        "MEDIUM Contract not in address book"
+        "MEDIUM Contract not on your trusted list"
       ]
     },
     {
@@ -626,19 +626,19 @@
       "verdict": "CHECK CAREFULLY",
       "flags": [
         "HIGH Call 1: Unknown function",
-        "MEDIUM Call 1: Contract not in address book",
+        "MEDIUM Call 1: Contract not on your trusted list",
         "HIGH Call 2: Unknown function",
-        "MEDIUM Call 2: Contract not in address book",
+        "MEDIUM Call 2: Contract not on your trusted list",
         "HIGH Call 3: Unknown function",
-        "MEDIUM Call 3: Contract not in address book",
+        "MEDIUM Call 3: Contract not on your trusted list",
         "HIGH Call 4: Unknown function",
-        "MEDIUM Call 4: Contract not in address book",
+        "MEDIUM Call 4: Contract not on your trusted list",
         "HIGH Call 5: Unknown function",
-        "MEDIUM Call 5: Contract not in address book",
+        "MEDIUM Call 5: Contract not on your trusted list",
         "HIGH Call 6: Unknown function",
-        "MEDIUM Call 6: Contract not in address book",
+        "MEDIUM Call 6: Contract not on your trusted list",
         "HIGH Call 7: Unknown function",
-        "MEDIUM Call 7: Contract not in address book"
+        "MEDIUM Call 7: Contract not on your trusted list"
       ]
     },
     {
@@ -657,9 +657,9 @@
       "source": "https://etherscan.io/tx/0xe86765cc9089c4b4fe99f3db8f55d23243cf8dc27a4ab3f5de544e02119d0c71",
       "how": "owner-change event",
       "kind": "owner/threshold change",
-      "verdict": "DO NOT SIGN",
+      "verdict": "REVIEW",
       "flags": [
-        "CRITICAL Admin call: addOwnerWithThreshold"
+        "CRITICAL Changes who controls the wallet: addOwnerWithThreshold"
       ]
     },
     {
@@ -667,9 +667,9 @@
       "source": "https://etherscan.io/tx/0xcb00cff17f1980ea14eb5bdd5e7c3afb65d295ad1d9a3bdd5b3edcee5291a7e4",
       "how": "owner-change event",
       "kind": "owner/threshold change",
-      "verdict": "DO NOT SIGN",
+      "verdict": "REVIEW",
       "flags": [
-        "CRITICAL Admin call: swapOwner"
+        "CRITICAL Changes who controls the wallet: swapOwner"
       ]
     },
     {
@@ -677,9 +677,9 @@
       "source": "https://etherscan.io/tx/0xc18476db5bf9d784f28b4ee2b6b5f2998836f6500375ee141ff64d8c06085af2",
       "how": "owner-change event",
       "kind": "owner/threshold change",
-      "verdict": "DO NOT SIGN",
+      "verdict": "REVIEW",
       "flags": [
-        "CRITICAL Admin call: swapOwner"
+        "CRITICAL Changes who controls the wallet: swapOwner"
       ]
     },
     {
@@ -687,9 +687,9 @@
       "source": "https://etherscan.io/tx/0xf8c36ea21a202de393971d375861ceefcb8767ac2f17f1a6cb2311e4c63f8d31",
       "how": "owner-change event",
       "kind": "owner/threshold change",
-      "verdict": "DO NOT SIGN",
+      "verdict": "REVIEW",
       "flags": [
-        "CRITICAL Admin call: addOwnerWithThreshold"
+        "CRITICAL Changes who controls the wallet: addOwnerWithThreshold"
       ]
     },
     {
@@ -697,10 +697,10 @@
       "source": "https://etherscan.io/tx/0x9565c590a9d32d7efa7158a97c7dea488c761cb27f3a934b8113f6463558f6f3",
       "how": "owner-change event",
       "kind": "owner/threshold change (in a batch)",
-      "verdict": "DO NOT SIGN",
+      "verdict": "REVIEW",
       "flags": [
-        "CRITICAL Call 1: Admin call: swapOwner",
-        "CRITICAL Call 2: Admin call: swapOwner"
+        "CRITICAL Call 1: Changes who controls the wallet: swapOwner",
+        "CRITICAL Call 2: Changes who controls the wallet: swapOwner"
       ]
     },
     {
@@ -708,10 +708,10 @@
       "source": "https://etherscan.io/tx/0x9d5d63d8bf5a50ef709ef8b89fecf6252e2c8a89a551890933276baa89c57aac",
       "how": "owner-change event",
       "kind": "owner/threshold change (in a batch)",
-      "verdict": "DO NOT SIGN",
+      "verdict": "REVIEW",
       "flags": [
-        "CRITICAL Call 1: Admin call: swapOwner",
-        "CRITICAL Call 2: Admin call: swapOwner"
+        "CRITICAL Call 1: Changes who controls the wallet: swapOwner",
+        "CRITICAL Call 2: Changes who controls the wallet: swapOwner"
       ]
     }
   ]

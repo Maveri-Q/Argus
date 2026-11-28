@@ -49,20 +49,31 @@ describe("built-in automation list", () => {
 });
 
 describe("team's trusted list", () => {
-  it("adding a trusted owner is CHECK CAREFULLY; adding an unknown one is DO NOT SIGN", () => {
+  it("adding a trusted owner is CHECK CAREFULLY; adding an unknown one is REVIEW, still CRITICAL (typed phrase)", () => {
     const add = self(encodeFunctionData({ abi, functionName: "addOwnerWithThreshold", args: [BOB, 2n] }));
     expect(xraySafeTx(add, [BOB]).verdict).toBe("CHECK CAREFULLY");
-    expect(xraySafeTx(add, [EVE]).verdict).toBe("DO NOT SIGN");
-    expect(xraySafeTx(add).verdict).toBe("DO NOT SIGN");
+    expect(xraySafeTx(add, [EVE]).verdict).toBe("REVIEW");
+    const x = xraySafeTx(add);
+    expect(x.verdict).toBe("REVIEW");
+    expect(x.flags.some((f) => f.level === "CRITICAL" && f.control)).toBe(true);
+  });
+
+  it("an owner change run inside the Safe by a delegatecall stays DO NOT SIGN", () => {
+    const add = { ...self(encodeFunctionData({ abi, functionName: "addOwnerWithThreshold", args: [BOB, 2n] })), operation: 1 };
+    expect(xraySafeTx(add, [BOB]).verdict).toBe("DO NOT SIGN");
+  });
+
+  it("a threshold change above 1 is REVIEW", () => {
+    expect(xraySafeTx(self(encodeFunctionData({ abi, functionName: "changeThreshold", args: [2n] }))).verdict).toBe("REVIEW");
   });
 
   it("swapOwner checks the NEW owner, not the old one", () => {
     const swap = self(encodeFunctionData({ abi, functionName: "swapOwner", args: ["0x0000000000000000000000000000000000000001", OLD, EVE] }));
-    expect(xraySafeTx(swap, [OLD]).verdict).toBe("DO NOT SIGN");
+    expect(xraySafeTx(swap, [OLD]).verdict).toBe("REVIEW");
     expect(xraySafeTx(swap, [EVE]).verdict).toBe("CHECK CAREFULLY");
   });
 
-  it("a threshold change stays DO NOT SIGN whatever the list says", () => {
+  it("a drop to 1 signer stays DO NOT SIGN whatever the list says", () => {
     const t = self(encodeFunctionData({ abi, functionName: "changeThreshold", args: [1n] }));
     expect(xraySafeTx(t, [SAFE, BOB]).verdict).toBe("DO NOT SIGN");
   });

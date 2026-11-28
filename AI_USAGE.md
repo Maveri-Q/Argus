@@ -346,3 +346,28 @@ Mistakes the AI made, and the fixes:
 - The first browser test used a fresh local address that the browser pane would not let reach the local relay.
   Added the judge button to the Unlock screen too, which also helps a judge who set up a key before.
 
+## 28 Nov 2026: fixes after a strict self-review
+
+What Maverick decided: after asking the AI to judge Argus strictly, he chose the fixes. Let the judge be the
+hacker; label the bots where judges look; always point to Hack Replay on failure; name owner changes REVIEW
+instead of loosening any rule; add only verified multisig blind-signing hacks.
+
+What the AI did:
+- Safe X-Ray: a REVIEW answer for owner and threshold changes on the Safe itself, with the same CRITICAL friction.
+  A drop to 1 signer, an owner change through a delegatecall, and a takeover of another contract stay DO NOT SIGN.
+  Re-run: 0 of 51 normal transactions DO NOT SIGN, 6 REVIEW; the 4 hacks still DO NOT SIGN.
+- Looked for more hacks. None passed the rule (UXLINK: cause disputed; Drift: Solana; Ronin and others: stolen
+  keys), so the list stays at 4 and the README says why.
+- Judge Mode: "Be the hacker" with a control case, bot labels, a paused-mode check, the Hack Replay fallback.
+  All four tampers tested live.
+- Signed, reproducible releases with an ML-DSA-87 release key and a check script.
+- Argus Eye gives round 2 by itself when opened, so a proposal no longer waits for a signer to come back.
+- Docs: what is and is not quantum-safe, the Intent Lock limit, the relay-down case.
+
+Not done, and why: carrying a whole proposal and its signatures inside the link, so the relay is not needed. Each
+ML-DSA-87 signature is 4,627 bytes, too big for a QR code, so this would need a second way to pass signatures.
+Instead any member can run a relay with one command.
+
+Mistakes the AI made: the first draft of the tamper check would have credited Intent Lock for a "waiting for the
+proposer" note (it mentions the intent). Spotted while writing it; fixed, and a test now guards it.
+

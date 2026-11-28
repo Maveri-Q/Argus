@@ -10,7 +10,10 @@ import { NewPayment } from "./NewPayment.tsx";
 import { Join } from "./Join.tsx";
 import { loadContacts, contactName } from "./contacts.ts";
 import { JudgeMode } from "./JudgeMode.tsx";
-import { loadDemo, clearDemo, demoPost, botNotes, type DemoState } from "./demo.ts";
+import { loadDemo, clearDemo, demoPost, botNotes, FALLBACK, type DemoState } from "./demo.ts";
+import { DemoHome } from "./DemoHome.tsx";
+import { AutoFinish } from "./AutoFinish.tsx";
+import { DEMO_TAMPERS, caughtBy } from "@argus/core";
 
 type View = { name: "loading" } | { name: "setup" } | { name: "unlock" } | { name: "home" } | { name: "review"; id: string } | { name: "settings" } | { name: "pay" } | { name: "join" } | { name: "judge" };
 
@@ -177,39 +180,7 @@ function Home({ me, settings, onOpen, onSettings, onPay, onJoin, onLeaveDemo }: 
   const [text, setText] = useState("");
   const [scanning, setScanning] = useState(false);
   const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  if (settings.demo) {
-    const attack = async () => {
-      setErr("");
-      setBusy(true);
-      try {
-        const a = await demoPost(settings.relay, "/demo/attack", { address: me.address });
-        botNotes.set(a.id, { signed: !a.botBRefused, reasons: a.botBReasons, attack: { proposer: a.botA } });
-        onOpen(a.id);
-      } catch (e: any) {
-        setErr(e.message);
-      } finally {
-        setBusy(false);
-      }
-    };
-    return (
-      <section>
-        <p className="warn">DEMO ONLY. Judge Mode on testnet. Your test key is unencrypted in this browser.</p>
-        <h1>Your demo treasury</h1>
-        <p>You and 2 bots. 2 of 3 must sign, with ML-DSA-87. The bots run the same checks as your phone and sign only small payments you propose.</p>
-        <p className="mono small"><a href={`${EXPLORER}/account/${settings.treasury}`} target="_blank" rel="noreferrer">{settings.treasury}</a></p>
-        <h2>1. Send a test payment</h2>
-        <p>You propose 0.01 QOR. Your phone writes the intent, you sign, a bot checks and signs, and it goes on chain.</p>
-        <button onClick={onPay}>Send a test payment</button>
-        <h2>2. Try the attack</h2>
-        <p>A hacked relay sends you a payment where the recipient was swapped after a bot signed it. See what your phone does.</p>
-        <button className="secondary" disabled={busy} onClick={attack}>{busy ? "Getting the tampered proposal…" : "Try the attack"}</button>
-        {err && <p className="bad">{err}</p>}
-        <p className="muted small">Your address: {me.address}</p>
-        <button className="link" onClick={onLeaveDemo}>Leave the demo</button>
-      </section>
-    );
-  }
+  if (settings.demo) return <DemoHome me={me} settings={settings} onOpen={onOpen} onPay={onPay} onLeave={onLeaveDemo} />;
   const open = (t: string) => {
     const id = idFromText(t);
     if (!id) return setErr("That is not an Argus proposal link.");
@@ -220,6 +191,7 @@ function Home({ me, settings, onOpen, onSettings, onPay, onJoin, onLeaveDemo }: 
       <h1>Ready to sign</h1>
       <p className="muted">Your address</p>
       <p className="mono">{me.address}</p>
+      <AutoFinish me={me} settings={settings} />
       <button onClick={() => setScanning(true)}>Scan a proposal QR</button>
       <button className="secondary" onClick={onPay}>New payment</button>
       <button className="secondary" onClick={onJoin}>Join a treasury</button>
@@ -353,13 +325,13 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
     }
   };
 
-  if (err && !review) return <section><h1>Cannot open this proposal</h1><p className="bad">{err}</p><button className="secondary" onClick={onClose}>Back</button></section>;
+  if (err && !review) return <section><h1>Cannot open this proposal</h1><p className="bad">{err}</p>{settings.demo && <p>{FALLBACK}</p>}<button className="secondary" onClick={onClose}>Back</button></section>;
   if (!review) return <section><p>Checking the proposal with the chain…</p></section>;
   const r = review;
   const contacts = loadContacts();
   const memberName = (slot: number) => {
     const a = r.memberSet.members[slot];
-    if (settings.demo && slot !== r.slot) return `Bot (member ${slot + 1})`;
+    if (settings.demo && slot !== r.slot) return `Bot (member ${slot + 1}, demo stand-in)`;
     const n = a ? contactName(contacts, a) : undefined;
     return slot === r.slot ? "You" : n ? `${n} (member ${slot + 1})` : `Member ${slot + 1}`;
   };
@@ -375,17 +347,32 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
       <h1>{r.ok ? (r.iAmProposer && !r.alreadySignedRound1 ? "Is this what you meant?" : "Check before you sign") : r.waitingForProposer ? "Not ready yet" : "Do not sign"}</h1>
       {r.sealed && <p className="good">Sealed. Only this treasury's members can read this proposal. The relay only stores scrambled data.</p>}
       {!r.ok && <div className={`box ${r.waitingForProposer ? "warn" : "bad"}`}>{r.refusals.map((x, i) => <p key={i}>{x}</p>)}</div>}
-      {settings.demo && botNotes.get(r.record.id)?.attack && (
-        <div className="box warn">
-          <p><strong>What the hacked relay did.</strong> Bot (member {botNotes.get(r.record.id)!.attack!.proposer + 1}) proposed "Pay 0.05 QOR to the Argus demo funder" and signed it. Then the relay swapped the recipient for an attacker's address. It kept the honest intent and the bot's signature, hoping you would not look.</p>
-        </div>
-      )}
-      {settings.demo && !r.ok && !r.waitingForProposer && <p className="good">This is the attack. Your phone caught it without trusting the relay. Nothing was signed and the money stays put.</p>}
-      {settings.demo && botNotes.get(r.record.id) && (() => {
+      {settings.demo && botNotes.get(r.record.id)?.attack && (() => {
+        const a = botNotes.get(r.record.id)!.attack!;
+        const t = DEMO_TAMPERS.find((x) => x.id === a.change)!;
+        const caught = caughtBy(r);
+        return (
+          <>
+            <div className="box warn">
+              <p><strong>What you did as the hacker:</strong> {a.change === "none" ? "you changed nothing." : `"${t.label}".`} Bot (member {a.proposer + 1}, demo stand-in) proposed "Pay 0.05 QOR to the Argus demo funder" and signed those bytes. The relay then served {a.change === "none" ? "them unchanged" : "your changed version, with the bot's signature still attached"}. This phone fetched it fresh from the relay and checked it.</p>
+              <p className="small">Expected: {t.expect}</p>
+            </div>
+            {r.ok
+              ? <p className="good">Every check passes, which is right: nothing was changed. (No need to sign: this is the bot's proposal, not yours.)</p>
+              : <p className="good"><strong>Caught by: {caught.join(", ") || "the checks above"}.</strong> Your phone refused without trusting the relay. Nothing was signed and the money stays put.</p>}
+            <div className={`box ${a.checksPassed ? "" : "bad"}`}>
+              <p><strong>The other bot (member {a.otherBot + 1}, demo stand-in) ran the same checks: {a.checksPassed ? "passed" : "refused"}.</strong></p>
+              {a.checkRefusals.map((x, i) => <p key={i} className="small">{x}</p>)}
+              <p className="small">It does not sign either way: bots only sign what the human member proposed.</p>
+            </div>
+          </>
+        );
+      })()}
+      {settings.demo && botNotes.get(r.record.id) && !botNotes.get(r.record.id)!.attack && (() => {
         const n = botNotes.get(r.record.id)!;
         return (
           <div className={`box ${n.signed ? "" : "bad"}`}>
-            <p><strong>{n.signed ? "A bot checked it and signed." : "The other bot checked it too, and refused."}</strong></p>
+            <p><strong>{n.signed ? "A bot (demo stand-in) checked it and signed." : "The bot refused."}</strong></p>
             {n.reasons.map((x, i) => <p key={i} className="small">{x}</p>)}
           </div>
         );
@@ -443,7 +430,7 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
 
       <p className="muted small">Treasury {r.proposal.treasury}, transaction #{r.proposal.sequence}. {r.slot >= 0 ? `You are member ${r.slot + 1} of ${r.memberSet.publicKeys.length}; ` : ""}{r.memberSet.threshold} of {r.memberSet.publicKeys.length} must sign. Post-quantum signatures so far: {Object.keys(r.record.pq).length}.</p>
 
-      {stage === "review" && r.ok && (
+      {stage === "review" && r.ok && !(settings.demo && botNotes.get(r.record.id)?.attack) && (
         <>
           {r.critical && (
             <label>Type <strong>{CRITICAL_PHRASE}</strong> to sign anyway

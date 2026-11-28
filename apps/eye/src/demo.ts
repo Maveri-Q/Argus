@@ -44,4 +44,12 @@ export async function demoPost(relay: string, path: string, body?: unknown): Pro
 }
 
 /** What a bot said about a proposal, shown on the review screen. Kept for this visit only. */
-export const botNotes = new Map<string, { signed: boolean; reasons: string[]; attack?: { proposer: number } }>();
+export const botNotes = new Map<string, {
+  signed: boolean;
+  reasons: string[];
+  attack?: { proposer: number; otherBot: number; change: string; checksPassed: boolean; checkRefusals: string[] };
+}>();
+
+/** Shown after any Judge Mode error, so a judge always has something else to try. */
+export const FALLBACK_URL = "https://argus-dashboard.argus-qday.workers.dev/#/xray";
+export const FALLBACK = "Meanwhile, try Hack Replay: the real Bybit, WazirX and Radiant transactions, checked by Argus (argus-dashboard.argus-qday.workers.dev, Safe X-Ray & Hack Replay).";

@@ -96,10 +96,16 @@ forwards a fixed list of read requests, plus a node-URL setting in the app. Be c
 
 - If all k signers run a malicious Argus build, they can be fooled. The chain check runs inside the app, so it
   does not stop this, and the fingerprint words do not help either, because every bad build shows the same wrong
-  words. Defences are outside the code: install and pin the app, check the published build hash, keep the app's
-  hosting separate from the dashboard and relay.
+  words. This is the Bybit attack, aimed at Argus itself.
 - The app is a web app served from a host. A hacked host could serve a bad build to people who load it fresh.
-  Mitigations: install it as an app (PWA), publish the build hash, and check it in the app's About page.
+  What we do: every release lists the SHA-256 of each served file and is signed with an ML-DSA-87 release key;
+  builds are reproducible; `scripts/release.mts check` compares the live site, a fresh build and the signature.
+  What that does not do: a browser cannot refuse a page that fails this check, so it detects, it does not
+  prevent. The release key is trusted on first use. Keep the app's hosting account separate and locked down.
+- The relay can go down or hold proposals back. Then nobody can coordinate, though nothing on chain is at risk.
+  Any member can run a relay with one command and point Settings at it. A proposal no longer stalls because a
+  signer did not come back for round 2: the app gives its final signature whenever it is opened (after the full
+  review and the final-body check).
 - The ML-DSA-87 and secp256k1 keys sit on the phone, encrypted with a passphrase. A phone that is unlocked and
   infected can still be used to sign.
 - The public testnet node can be slow or offline. Then the phone cannot check, and it will not sign.
@@ -159,6 +165,11 @@ ML-DSA-87 signature is 4627 bytes. The proposer's round-1 signature already cove
 What it stops (`scripts/17-intent-lock.ts`, 4 of 4 refused): a dashboard that changes the transaction after the
 intent was signed; one that also rewrites the intent and reuses a real signature; an intent "signed" with a
 non-member's key; an intent from a member slot that does not exist.
+
+**Its limit, said first:** the intent sentence is written by the proposer's own phone from the bytes. If that phone
+is hacked, the intent matches the bad payment, and Intent Lock passes. What still protects you is every other
+signer's own phone showing the sentence and the decoded payment, and Cross-Check, which catches any change made
+after someone signed. Intent Lock stops a hacked dashboard or relay; it does not stop a hacked proposer phone.
 
 What it does not stop: a proposer who means to pay the wrong person (the intent is honest about a bad idea; the
 other members must still agree), and a hacked proposer phone that writes a matching intent for a bad transaction.
@@ -225,10 +236,15 @@ What the judge's key is: a throwaway testnet key, kept unencrypted in that brows
 does not need a passphrase. The screen says so in a yellow DEMO ONLY line. Real keys are always encrypted (PBKDF2
 600,000 rounds, AES-GCM).
 
-"Try the attack": the relay plays a hacked relay, and says so. A bot proposes an honest payment and signs it. The
-relay then swaps the recipient for an attacker's address, keeps the honest intent and the bot's signature, and
-serves that to the judge. The judge's phone refuses it twice over (the intent does not match the bytes, and the
-bot's signature does not match these bytes), and the other bot refuses it too. It is never broadcast.
+"Be the hacker": the judge plays the hacked relay. A bot proposes an honest payment and signs it. The judge picks
+a change (none, the recipient, the amount, or the recipient plus a matching intent). The relay stores that version
+with the bot's signature, as a hacked relay would serve it, and the judge's phone fetches it fresh and checks it.
+The tampering happens on the relay, the checking on the phone. Results, tested live: no change passes every check;
+a swapped recipient or amount is caught by Intent Lock and Cross-Check; the sneaky one fools Intent Lock and is
+caught by Cross-Check. The other bot runs the same checks with the same results, and never signs (bots only sign
+what the human proposed). Nothing here is ever broadcast.
+
+Bots are labelled "Bot: demo stand-in. Real Argus treasuries have no bots." on every screen that lists members.
 
 If the bot keys leaked: an attacker could sign as both bots, so they would control every demo treasury (a few
 tenths of a test QOR each) and the funder's test QOR. Nothing else. The bots are not members of the real treasury.

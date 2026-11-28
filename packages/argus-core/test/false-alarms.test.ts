@@ -23,6 +23,14 @@ describe("false alarms on real normal Safe transactions", () => {
     }
   });
 
+  it("no normal transaction is DO NOT SIGN; the owner changes are REVIEW, with the same CRITICAL friction", () => {
+    const xs = f.items.map((it: any) => xraySafeTx(it.safeTx));
+    expect(xs.filter((x: any) => x.verdict === "DO NOT SIGN")).toHaveLength(0);
+    const review = xs.filter((x: any) => x.verdict === "REVIEW");
+    expect(review.length).toBe(6);
+    for (const x of review) expect(x.flags.some((fl: any) => fl.level === "CRITICAL" && fl.control)).toBe(true);
+  });
+
   it("every DO NOT SIGN has a named reason: owner change or delegatecall into a non-Safe contract", () => {
     for (const it of f.items) {
       const x = xraySafeTx(it.safeTx);

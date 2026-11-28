@@ -3,7 +3,8 @@
 // POST /demo/start     {address, classicalPublicKey}  -> funds the judge and their new demo treasury (one tx)
 // POST /demo/treasury  {address}                      -> registers the treasury's member set (bots + judge)
 // POST /demo/cosign/:id                               -> a bot reviews the proposal like a phone, and signs only if it passes
-// POST /demo/attack    {address}                      -> plays a hacked relay: stores a tampered proposal, a bot reviews it
+// POST /demo/tamper    {address, change, to?, uqor?}  -> the judge plays the hacker: a bot's signed proposal, changed as the
+//                                                       judge picks, stored as a hacked relay would serve it; the other bot reviews it
 //
 // The bot and funder keys exist only in this Worker's secrets and only ever sign for demo treasuries.
 import type { Hono } from "hono";
@@ -11,7 +12,7 @@ import { fromBase64, toBase64 } from "@cosmjs/encoding";
 import { pubkeyToAddress, encodeSecp256k1Pubkey } from "@cosmjs/amino";
 import {
   ChainSocket, RelayClient, reviewProposal, approveRound1, approveRound2, fetchBalances, fetchPqKey, fetchBaseAccount,
-  demoTreasuryKey, fundDemo, registerDemoMemberSet, demoTreasuryReady, botVerdict, tamperedDemoProposal, proposalId,
+  demoTreasuryKey, fundDemo, registerDemoMemberSet, demoTreasuryReady, botVerdict, demoTamper, DEMO_TAMPERS, proposalId, type DemoTamper,
   DEMO_LIMITS, DENOM, type MemberKeys,
 } from "@argus/core";
 import type { Store } from "./app.ts";
@@ -168,10 +169,24 @@ export function addDemoRoutes(app: Hono, o: {
     return c.json({ bot: botSlot, signed: true, reasons: v.reasons, broadcast: sent });
   }));
 
-  // 4. "Try the attack". The relay plays the hacked relay, labelled as such: it stores a tampered proposal directly.
-  app.post("/demo/attack", run(async (c) => {
+  // 4. "Tamper with this": the judge is the hacker. A bot proposes and signs an honest payment; the relay changes it
+  // the way the judge picked and serves the changed one, like a hacked relay would. The judge's own phone then
+  // fetches it fresh and checks it. Never broadcast: no bot signs it, and it is not the human's proposal.
+  app.post("/demo/tamper", run(async (c) => {
     const k = await keysOr(c);
-    const address = String((await body(c)).address ?? "");
+    const j = await body(c);
+    const address = String(j.address ?? "");
+    const change = String(j.change ?? "") as DemoTamper;
+    if (!DEMO_TAMPERS.some((t) => t.id === change)) return bad(c, "pick what to change");
+    let to: string | undefined, uqor: bigint | undefined;
+    if (j.to) {
+      to = String(j.to).trim();
+      if (!/^qor1[0-9a-z]{38}$/.test(to)) return bad(c, "That is not a QoreChain address (qor1…).");
+    }
+    if (j.uqor !== undefined) {
+      try { uqor = BigInt(j.uqor); } catch { return bad(c, "bad amount"); }
+      if (uqor <= 0n || uqor > 1_000_000_000_000n) return bad(c, "Pick an amount between 0 and 1,000,000 QOR.");
+    }
     const rec = await getJ(address);
     if (!rec || !(await o.store.get(`demo:t:${rec.treasury}`))) return bad(c, "Make your demo treasury first.", 404);
     const chain = new ChainSocket(o.rpc);
@@ -180,14 +195,19 @@ export function addDemoRoutes(app: Hono, o: {
     const t = demoTreasuryKey(k.bots, fromBase64(rec.classicalPublicKey));
     const humanSlot = t.memberOrder.indexOf(address);
     const [botA, botB] = k.bots;
-    const a = tamperedDemoProposal({ chainId: CHAIN_ID, treasury: rec.treasury, t, accountNumber: acc.accountNumber, sequence: acc.sequence, proposer: botA, honestTo: k.funder.address, humanSlot });
-    const id = proposalId(a.tampered);
+    const a = demoTamper({ chainId: CHAIN_ID, treasury: rec.treasury, t, accountNumber: acc.accountNumber, sequence: acc.sequence, proposer: botA, honestTo: k.funder.address, humanSlot, change, to, uqor });
+    const id = proposalId(a.served);
     await o.store.put(`p:${id}`, JSON.stringify({
-      id, proposal: a.tampered, treasury: rec.treasury, sequence: a.tampered.sequence, createdAt: now().toISOString(),
-      pq: { [String(a.proposerSlot)]: toBase64(a.proposerSig) }, classical: {}, demoAttack: true,
+      id, proposal: a.served, treasury: rec.treasury, sequence: a.served.sequence, createdAt: now().toISOString(),
+      pq: { [String(a.proposerSlot)]: toBase64(a.proposerSig) }, classical: {}, demoTamper: change,
     }));
     const review = await reviewProposal({ id, relay: relayFor(), chain, chainId: CHAIN_ID, me: botB });
-    const v = botVerdict(review, humanSlot);
-    return c.json({ id, botA: a.proposerSlot, botB: t.memberOrder.indexOf(botB.address), botBSigned: false, botBRefused: !v.sign, botBReasons: v.reasons });
+    return c.json({
+      id, change, botA: a.proposerSlot, botB: t.memberOrder.indexOf(botB.address),
+      // what the other bot's phone checks say (the same checks as the judge's phone)
+      botBChecksPassed: review.ok, botBRefusals: review.refusals,
+      // and whether it would sign: never, because a bot did not get this from the human member
+      botBSigned: false, botBReasons: botVerdict(review, humanSlot).reasons,
+    });
   }));
 }

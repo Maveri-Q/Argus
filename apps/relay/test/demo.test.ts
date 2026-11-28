@@ -70,8 +70,9 @@ describe("Judge Mode guards", () => {
     const r = await post(app(s), `/demo/cosign/${id}`, {});
     expect(r.status).toBe(403);
   });
-  it("the attack needs your own demo treasury first", async () => {
-    const r = await post(app(), "/demo/attack", { address: judge.address });
-    expect(r.status).toBe(404);
+  it("tampering needs your own demo treasury first, and a known change", async () => {
+    expect((await post(app(), "/demo/tamper", { address: judge.address, change: "recipient" })).status).toBe(404);
+    expect((await post(app(), "/demo/tamper", { address: judge.address, change: "everything" })).status).toBe(400);
+    expect((await post(app(), "/demo/tamper", { address: judge.address, change: "recipient", to: "0xabc" })).status).toBe(400);
   });
 });

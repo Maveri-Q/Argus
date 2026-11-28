@@ -127,7 +127,7 @@ export function NewPayment({ me, settings, onCreated, onBack }: { me: MemberKeys
       </label>
       <label>Who signs the final round with you
         <select value={cosigner} onChange={(e) => setCosigner(Number(e.target.value))}>
-          {t.addrs.map((a, i) => i !== t.slot && <option key={a} value={i}>Member {i + 1}: {demo ? "Bot" : contacts.find((c) => c.address === a)?.name ?? a.slice(0, 14) + "…"}</option>)}
+          {t.addrs.map((a, i) => i !== t.slot && <option key={a} value={i}>Member {i + 1}: {demo ? "Bot (demo stand-in; real treasuries have no bots)" : contacts.find((c) => c.address === a)?.name ?? a.slice(0, 14) + "…"}</option>)}
         </select>
       </label>
       {demo ? <p className="muted small">Judge Mode: not sealed, so the bots can read it. Change the address or amount if you like (bots sign up to 0.1 QOR).</p> : (
