@@ -14,11 +14,12 @@ Built for the "Build Before Q-Day" hackathon. Testnet only (`qorechain-diana`). 
 [phone signer (Argus Eye)](https://argus-eye.argus-qday.workers.dev) ·
 [Safe X-Ray and Hack Replay](https://argus-dashboard.argus-qday.workers.dev/#/xray)
 
-**Judges:** start with [JUDGES.md](JUDGES.md), a 5-minute route. **Check us:** `npm run verify` (28 of 28 PASS).
+**Judges:** start with [JUDGES.md](JUDGES.md), a 5-minute route. **Check us:** `npm run verify` (38 of 38 PASS).
 
 | | |
 |---|---|
-| Treasury (2 of 3, ML-DSA-87) | `qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg` |
+| Treasury (2 of 3, ML-DSA-87: alice, dave, carol) | `qor1s83yl4rzxwky3fuv8spk8qz9csrtqufg37h2mz` |
+| First treasury (alice, carol, bob), retired 28 Nov after bob lost his phone | `qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg` |
 | ArgusVault, an EVM contract the treasury owns | `0x9b5a797e9ed298f808e32912ed77516d67b238b7` |
 | Every address and transaction | [docs/ADDRESSES.md](docs/ADDRESSES.md) |
 
@@ -190,6 +191,29 @@ or threshold changes, found through Safe's own events because they are rare. Run
 
 Limits: one sample, one chain, one day. Argus judges the bytes; it does not know whether a contract's code is safe.
 
+## Lost phone recovery (done for real, 28 Nov)
+
+bob "lost his phone". alice and carol replaced him with dave and carried on. bob's key was never used.
+
+Why not just swap bob out? On QoreChain the post-quantum member set is tied to the treasury's classical multisig
+key: member i of the PQ set must be classical member i's own account (`x/pqc/types/multisig.go`, error 328). And an
+account's multisig key cannot change. So Argus recovers by moving to a new treasury, approved by 2 of the old members:
+
+| Step | Who signs | Transaction |
+|---|---|---|
+| dave joins: registers his ML-DSA-87 key (proof of possession) and ML-KEM-1024 key, publishes his card (Argus Eye "Join a treasury" code) | dave | [22E642BF…](https://explore.qore.network/tx/22E642BF1610E4642E92FB25FD23C40ADA0F53C9D6828A6E7345B27D0173027A), [133AF50A…](https://explore.qore.network/tx/133AF50AA2FAACC701BA7621BB22532D81203C67000F20EDAB1FC83719608944) |
+| 1. Old treasury starts handing the vault to the new one (`transferOwnership`, Ownable2Step) | alice + carol, ML-DSA-87 | [10DBDAA6…](https://explore.qore.network/tx/10DBDAA6C7327E8743648DBC48398E4AD9599759E89A251B55CDF6D9B2C8FEEC) |
+| 2. Old treasury sends its 27.74 QOR to the new one (Intent Lock memo) | alice + carol, ML-DSA-87 | [B3F2A0B3…](https://explore.qore.network/tx/B3F2A0B3A6B04ABF05323E8C5071B9CF4A40E379733C07A2806D16696B8D6B6E) |
+| 3. New treasury registers its member set: alice, dave, carol | carol + dave (classical bootstrap, as the chain requires) | [B60A4E6B…](https://explore.qore.network/tx/B60A4E6B76183C78806C93285184BA127AD9992E5E1047AFDBF24C4000A50F14) |
+| 4. New treasury accepts the vault (`acceptOwnership`) | carol + dave, ML-DSA-87 | [7AFA5C4E…](https://explore.qore.network/tx/7AFA5C4E328EBE394F2264529FAEF5686E548FB3B8E7ABD76E6A6A913E8D7E78) |
+| 5. First normal payment from the new treasury | dave + carol, ML-DSA-87 | [DA1B0692…](https://explore.qore.network/tx/DA1B069237DE00524D8D67FCE60B457C726FA74D35589FEEEC24A5DAD59C3695) |
+
+Run it: `npx tsx scripts/19-join.ts dave`, then `npx tsx scripts/20-recover-lost-phone.ts` (each step is skipped
+once done). `npm run verify` checks all of it again from the raw bytes, including that bob is not in the new set.
+The old treasury keeps 0.5 QOR and its full history. A new member who uses a phone does the "join" part in Argus
+Eye: **Join a treasury** registers both keys and the card from the browser (tested 28 Nov, transactions in
+[docs/ADDRESSES.md](docs/ADDRESSES.md)).
+
 ## Sealed proposals (QoreSeal)
 
 Tick "Seal it" when making a proposal. It is encrypted with ML-KEM-1024 to every member's key, so the relay only
@@ -197,9 +221,14 @@ stores scrambled data. Each member's key is checked against the chain before sea
 check it and sign. The last phone sends it. What sealing hides and what it does not:
 [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md#sealed-proposals-qoreseal). Check the keys: `npx tsx scripts/16-check-seal.mts`.
 
+The relay cannot read a sealed proposal, so every signature upload is itself signed: the member's ML-DSA-87 key
+signs the proposal id, a hash of the scrambled data, the round, the member number and a hash of the signature.
+The relay checks that against the member's key on chain and refuses anyone else. Live-chain test:
+`npx tsx scripts/18-signed-uploads.ts` (10 of 10, nothing sent).
+
 ## Proof
 
-- `npm run verify`: 28 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every
+- `npm run verify`: 38 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every
   treasury transaction again, from the raw bytes on chain.
 - `pnpm test`: 124 TypeScript tests. `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
 - [docs/AUDIT.md](docs/AUDIT.md): Slither (0 findings), Foundry, a QoreScan CBOM, dependency advisories, a

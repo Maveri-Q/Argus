@@ -19,7 +19,9 @@ import {
 
 const CHAIN_ID = "qorechain-diana";
 const EXPLORER = "https://explore.qore.network";
-const DEFAULT_TREASURY = "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg";
+// The current treasury (alice, dave, carol). The first one (alice, carol, bob) was retired on 28 Nov after bob lost his phone.
+const DEFAULT_TREASURY = "qor1s83yl4rzxwky3fuv8spk8qz9csrtqufg37h2mz";
+const RETIRED_TREASURY = "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg";
 const DEFAULT_VAULT = "0x9b5a797e9ed298f808e32912ed77516d67b238b7";
 const host = typeof location !== "undefined" ? location.hostname : "localhost";
 const RELAY = import.meta.env.VITE_RELAY_URL ?? `${location.protocol}//${host}:8787`;
@@ -92,6 +94,13 @@ export function App() {
       </header>
       {xray ? <XRayPage /> : <>
       <label className="inline">Treasury <input value={treasuryAddr} onChange={(e) => setTreasuryAddr(e.target.value.trim())} /></label>
+      <p className="small">
+        {treasuryAddr === DEFAULT_TREASURY
+          ? <>This treasury replaced the first one on 28 Nov, after bob lost his phone. alice and carol moved everything here with dave. <a href="#/" onClick={(e) => { e.preventDefault(); setTreasuryAddr(RETIRED_TREASURY); }}>See the first treasury and its history</a>.</>
+          : treasuryAddr === RETIRED_TREASURY
+            ? <>The first treasury (alice, carol, bob). Retired on 28 Nov: bob lost his phone. <a href="#/" onClick={(e) => { e.preventDefault(); setTreasuryAddr(DEFAULT_TREASURY); }}>Back to the current treasury</a>.</>
+            : null}
+      </p>
       {err && <p className="bad">{err}</p>}
       {open ? (
         <ProposalPage id={open} relay={relay} t={t} onBack={() => { go(null); setTick((x) => x + 1); }} />

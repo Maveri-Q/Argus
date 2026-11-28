@@ -292,3 +292,34 @@ Mistakes the AI made, and the fixes:
   Added `.gitattributes` to keep PDFs and images binary.
 - After a deploy, an open phone app kept showing the old version until a second reload. It now reloads once by
   itself when a new version takes over.
+
+## 28 Nov 2026: Step 2 (signed uploads, node setting, trusted lists, Join, lost phone recovery)
+
+What Maverick decided: the Step 2 list, and that bob plays the lost phone (his own phone and laptop hold alice and
+carol, so no one he uses lost access).
+
+What the AI did:
+- Signed uploads for sealed proposals: core helpers, relay check, 8 relay tests with real ML-DSA-87 keys, and
+  `scripts/18-signed-uploads.ts` against the live chain (10 of 10, 4 attacks refused, nothing sent).
+- "Test this node" in Argus Eye settings. Checked which public endpoints allow browsers: REST and RPC over HTTP send
+  no CORS headers, the EVM RPC and the RPC WebSocket work. Wrote the Discord request on that basis.
+- Trusted lists for the Safe X-Ray. Checked DeFi Saver's RecipeExecutor against DeFi Saver's own address file on
+  GitHub and Etherscan's verified source, and computed its function selector, before adding it. Re-ran the 51 real
+  transactions: 7 DO NOT SIGN before, 6 with the built-in list, 0 in the best case for a team list; the 4 hacks stay
+  DO NOT SIGN even with every address in them trusted.
+- "Join a treasury" in Argus Eye, over the RPC WebSocket only. dave joined with the same code from a script, and a
+  test phone joined from the browser page (both keys registered on testnet from the page).
+- Lost phone recovery by moving to a new treasury (5 testnet transactions), with bob's key never loaded. `npm run
+  verify` now checks both treasuries: 38 of 38.
+
+Mistakes the AI made, and the fixes:
+- The first relay test for "no member" signed with a key that did not exist and crashed. Fixed to sign with an
+  outsider key.
+- A test for the 4 hacks silently skipped every file, because it guessed the file names. It would have passed with
+  nothing checked. Now it reads the folder and asserts there are 4.
+- The first "best case" re-run missed addresses inside the call data and inside MultiSend batches, so it
+  understated what a team list can do (6 DO NOT SIGN instead of 0). Fixed before writing any number down.
+- The relay refused card uploads from browsers (CORS allowed GET and POST, not PUT). Found by testing the Join
+  screen in a browser; fixed and redeployed.
+- A closed chain connection raised an unhandled error in the browser console. Fixed in `ChainSocket`.
+

@@ -5,21 +5,22 @@ List every address below on the project page.
 
 | Role | qor1 address | EVM form |
 |---|---|---|
-| Treasury (2-of-3 multisig) | `qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg` | `0x7c9b9bfd12b42eaae40f8feeb4ec547e19fd98cc` |
+| **Treasury now** (2-of-3: alice, dave, carol), since the 28 Nov recovery | `qor1s83yl4rzxwky3fuv8spk8qz9csrtqufg37h2mz` | `0x81e24fd46233ac48a78c3c03638045c406b07128` |
+| First treasury (2-of-3: alice, carol, bob), retired 28 Nov, keeps 0.5 QOR and its history | `qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg` | `0x7c9b9bfd12b42eaae40f8feeb4ec547e19fd98cc` |
 | Member 0 (alice) | `qor1p4a8enhdepf3c6nsakjl8rn79wp6gpzd5sjusm` | |
 | Member 1 (carol) | `qor1363lkyqztapj4ncf8wp8cp9vn3s5eflwgyxtuy` | |
 | Member 2 (bob) | `qor1ll2h8u6yakfymch60xsl8eulaq3kezen3q29sj` | |
 | Deployer (eth_secp256k1 unified account, no power after deploy) | `qor1z3wgux3us5tjraluraptwn00039wtt368z236v` | `0x145c8e1a3c851721f7FC1F42B74dEF7C4Ae5ae3a` |
-| dave (new member for the lost-phone recovery; joined with `scripts/19-join.ts`, not a member yet) | `qor13c0kgm3uy9pz4ur7qljcm89mzc4l2nd6lazkpr` | |
+| dave (replaced bob in the new treasury; joined with `scripts/19-join.ts`) | `qor13c0kgm3uy9pz4ur7qljcm89mzc4l2nd6lazkpr` | |
 | Test phone (made in Argus Eye on a local copy to test "Join a treasury"; holds nothing of value) | `qor1aa7v9d8umnfhs7jx3ykdwy40uepdcv70pn3e8v` | |
 
 ## Contracts
 
 | Contract | EVM address | Owner |
 |---|---|---|
-| ArgusVault (Ownable2Step) | `0x9b5a797e9ed298f808e32912ed77516d67b238b7` | treasury `0x7c9b9bfd12b42eaae40f8feeb4ec547e19fd98cc` |
+| ArgusVault (Ownable2Step) | `0x9b5a797e9ed298f808e32912ed77516d67b238b7` | new treasury `0x81e24fd46233ac48a78c3c03638045c406b07128` (first treasury until 28 Nov) |
 
-Member numbers follow the multisig's own order (sorted by address).
+Member numbers follow the multisig's own order (sorted by address). First treasury: alice 1, carol 2, bob 3. New treasury: alice 1, dave 2, carol 3.
 
 ## Transactions
 
@@ -49,6 +50,11 @@ Member numbers follow the multisig's own order (sorted by address).
 | 28 Nov | alice sends 0.5 QOR to the test phone (`scripts/19-join.ts fund`) | `B7093CFA6D9A37B4C2755ED772FD4E41430FF2BA216CE9F6E0420FA2B074EAE8` |
 | 28 Nov | **Join a treasury, from a browser.** The test phone pressed "Register my ML-DSA-87 key" in Argus Eye; the page signed and sent it | `9B3E359BADD9B9A13EFAEF6533D30FE328B484D6A3E9B70A40E47E34499BBCC6` (h 10878149) |
 | 28 Nov | Same phone: "Register my encryption key" (ML-KEM-1024) | `D392233D3EF7EE73E4F6FF25C74FF6F9DD793836FCE8B4D443EC505DD8E8578F` (h 10878167) |
+| 28 Nov, h 10878489 | **Recovery 1.** bob lost his phone. First treasury starts handing ArgusVault to the new treasury (`transferOwnership`, cross-VM), alice + carol with ML-DSA-87. bob's key never loaded (`scripts/20-recover-lost-phone.ts`) | `10DBDAA6C7327E8743648DBC48398E4AD9599759E89A251B55CDF6D9B2C8FEEC` |
+| 28 Nov, h 10878492 | **Recovery 2.** First treasury sends 27.743638 QOR to the new treasury, alice + carol, Intent Lock memo | `B3F2A0B3A6B04ABF05323E8C5071B9CF4A40E379733C07A2806D16696B8D6B6E` |
+| 28 Nov, h 10878496 | **Recovery 3.** New treasury registers its member set alice, dave, carol (classical bootstrap, carol + dave) | `B60A4E6B76183C78806C93285184BA127AD9992E5E1047AFDBF24C4000A50F14` |
+| 28 Nov, h 10878505 | **Recovery 4.** New treasury accepts ArgusVault (`acceptOwnership`), carol + dave with ML-DSA-87 | `7AFA5C4E328EBE394F2264529FAEF5686E548FB3B8E7ABD76E6A6A913E8D7E78` |
+| 28 Nov, h 10878512 | **Recovery 5.** New treasury pays dave 0.1 QOR, dave + carol, Intent Lock memo. Business as usual | `DA1B069237DE00524D8D67FCE60B457C726FA74D35589FEEEC24A5DAD59C3695` |
 
 ## Refused attempts (attack lab)
 

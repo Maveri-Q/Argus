@@ -4,7 +4,9 @@ import { DEFAULT_RPC_WS } from "@argus/core";
 export const CHAIN_ID = "qorechain-diana";
 export const EXPLORER = "https://explore.qore.network";
 
-export const DEFAULT_TREASURY = "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg";
+// The current treasury (alice, dave, carol). The first one was retired on 28 Nov after bob lost his phone.
+export const DEFAULT_TREASURY = "qor1s83yl4rzxwky3fuv8spk8qz9csrtqufg37h2mz";
+const RETIRED_TREASURY = "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg";
 
 export interface Settings {
   relay: string;
@@ -20,7 +22,10 @@ const DEFAULTS: Settings = {
 
 export function loadSettings(): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    const s: Settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    // A phone that saved the retired treasury moves to the current one (same members, minus bob, plus dave).
+    if (s.treasury === RETIRED_TREASURY) s.treasury = DEFAULT_TREASURY;
+    return s;
   } catch {
     return DEFAULTS;
   }

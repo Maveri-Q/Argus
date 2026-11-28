@@ -24,27 +24,43 @@ import {
 const CHAIN_ID = "qorechain-diana";
 const RPC_HTTP = "https://rpc-testnet.qore.host";
 const RELAY = process.env.RELAY_URL ?? "https://argus-relay.argus-qday.workers.dev";
-const TREASURY = "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg";
-const TREASURY_EVM = "0x7c9b9bfd12b42eaae40f8feeb4ec547e19fd98cc";
 const VAULT = "0x9b5a797e9ed298f808e32912ed77516d67b238b7";
-const MEMBERS = [ // the multisig's own order
-  ["alice", "qor1p4a8enhdepf3c6nsakjl8rn79wp6gpzd5sjusm"],
-  ["carol", "qor1363lkyqztapj4ncf8wp8cp9vn3s5eflwgyxtuy"],
-  ["bob", "qor1ll2h8u6yakfymch60xsl8eulaq3kezen3q29sj"],
-] as const;
+const ADDR = {
+  alice: "qor1p4a8enhdepf3c6nsakjl8rn79wp6gpzd5sjusm",
+  carol: "qor1363lkyqztapj4ncf8wp8cp9vn3s5eflwgyxtuy",
+  bob: "qor1ll2h8u6yakfymch60xsl8eulaq3kezen3q29sj",
+  dave: "qor13c0kgm3uy9pz4ur7qljcm89mzc4l2nd6lazkpr",
+} as const;
+const MEMBERS = Object.entries(ADDR) as [string, string][];
+const nameOf = (a: string) => MEMBERS.find(([, x]) => x === a)?.[0] ?? a.slice(0, 12);
+
+// The first treasury (alice, carol, bob). bob lost his phone on 28 Nov, so alice and carol moved everything to a
+// new treasury with dave (scripts/20-recover-lost-phone.ts). Both are checked: the old one's history, the new one now.
+const OLD = { label: "old treasury", address: "qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg", evm: "0x7c9b9bfd12b42eaae40f8feeb4ec547e19fd98cc", members: [ADDR.alice, ADDR.carol, ADDR.bob] };
+const NEW = { label: "new treasury", address: "qor1s83yl4rzxwky3fuv8spk8qz9csrtqufg37h2mz", evm: "0x81e24fd46233ac48a78c3c03638045c406b07128", members: [ADDR.alice, ADDR.dave, ADDR.carol] };
 
 // Treasury transactions approved with post-quantum signatures (docs/ADDRESSES.md).
-const TREASURY_TXS: [string, string][] = [
+const OLD_TXS: [string, string][] = [
   ["Day 1: first PQ multisig send", "4C77110C0778FB7C77849C5186516EE035D482E0508D752740B17A49CF75E267"],
   ["Day 2: treasury calls its EVM vault (cross-VM)", "B3D282635D9F6C540AC78E2F92751C6786723BAF39CA63A0682ED32690B03444"],
   ["Proposal flow (argus-core)", "322D408E18365DC7661E936CC76FCCAB2C6EB9CD77DC91EDE1A2327C726E65D2"],
   ["Day 3: two-device phone signing", "B1B1E24549FCF35EC773605C8E2749542E0D83CBD3D464928AEDAFE3884EA46A"],
   ["Sealed proposal (QoreSeal)", "35683B9BE1913955512369DA401E67818AA32C7378F85C3291214BAA1CECB7AE"],
   ["Intent Lock: signed intent in the memo", "6CD5B5E20C2DD9524B1B001F56437EDDF3A38640C6D74B6F002A86EDCA22E160"],
+  ["Recovery 1: hand the vault to the new treasury (alice + carol)", "10DBDAA6C7327E8743648DBC48398E4AD9599759E89A251B55CDF6D9B2C8FEEC"],
+  ["Recovery 2: move the funds to the new treasury (alice + carol)", "B3F2A0B3A6B04ABF05323E8C5071B9CF4A40E379733C07A2806D16696B8D6B6E"],
+];
+const NEW_TXS: [string, string][] = [
+  ["Recovery 4: new treasury accepts the vault (carol + dave)", "7AFA5C4E328EBE394F2264529FAEF5686E548FB3B8E7ABD76E6A6A913E8D7E78"],
+  ["Recovery 5: first payment after the recovery (carol + dave)", "DA1B069237DE00524D8D67FCE60B457C726FA74D35589FEEEC24A5DAD59C3695"],
 ];
 // Transactions made after Intent Lock: the memo must hold the intent, it must match the bytes, and the proposer
 // must be one of the members whose ML-DSA-87 signature is in the transaction.
-const INTENT_TXS = new Set(["6CD5B5E20C2DD9524B1B001F56437EDDF3A38640C6D74B6F002A86EDCA22E160"]);
+const INTENT_TXS = new Set([
+  "6CD5B5E20C2DD9524B1B001F56437EDDF3A38640C6D74B6F002A86EDCA22E160",
+  "B3F2A0B3A6B04ABF05323E8C5071B9CF4A40E379733C07A2806D16696B8D6B6E",
+  "DA1B069237DE00524D8D67FCE60B457C726FA74D35589FEEEC24A5DAD59C3695",
+]);
 // Setup transactions (key registrations, member set, vault deploy window).
 const SETUP_TXS: [string, string][] = [
   ["alice registers ML-DSA-87 key", "4AAD70490685F45E3AC635109429D46265919534ED05F209F7FEB4703D1E23E2"],
@@ -54,6 +70,9 @@ const SETUP_TXS: [string, string][] = [
   ["alice registers ML-KEM-1024 key", "0BCC99F8FF0FC3F037E3D0242C24CD71B8C4ADCF3BA21EA216569AD92F566A0C"],
   ["bob registers ML-KEM-1024 key", "FE9278FA98A27FC1ABE9204ED443C240D7BE74C60D033F0CBE45E567C8BE38B6"],
   ["carol registers ML-KEM-1024 key", "8BEF402DA6D88A3B19AD1BA2078067028989B4D66E37E2A1D3D757CF1D41015C"],
+  ["dave registers ML-DSA-87 key (the Join code)", "22E642BF1610E4642E92FB25FD23C40ADA0F53C9D6828A6E7345B27D0173027A"],
+  ["dave registers ML-KEM-1024 key (the Join code)", "133AF50AA2FAACC701BA7621BB22532D81203C67000F20EDAB1FC83719608944"],
+  ["Recovery 3: new treasury registers alice, dave, carol", "B60A4E6B76183C78806C93285184BA127AD9992E5E1047AFDBF24C4000A50F14"],
 ];
 // Attacks the chain refused in CheckTx. A refused tx never enters a block, so its hash must NOT be found.
 const REFUSED_TXS: [string, string][] = [
@@ -105,62 +124,66 @@ try {
     });
   }
 
-  // 3. The treasury
-  const ms = await fetchMemberSet(c, TREASURY);
-  const acc = await fetchAccount(c, TREASURY);
-  await check("treasury", "PQ member set: 2 of 3, ML-DSA-87, version 1", () => {
-    must(ms, "no member set on chain");
-    must(ms!.threshold === 2 && ms!.members.length === 3, `${ms!.threshold} of ${ms!.members.length}`);
-    must(ms!.algorithmId === ALGORITHM_ML_DSA_87, `algorithm ${ms!.algorithmId}`);
-    must(MEMBERS.every(([, a], i) => ms!.members[i] === a), "members differ from the recorded ones");
-    must(ms!.version === "1", `version ${ms!.version} (a member swap would change it)`);
-    return `members alice, carol, bob; ${ms!.publicKeys.length} keys of ${ms!.publicKeys[0].length} bytes; version ${ms!.version}`;
-  });
-  await check("treasury", "Classical key is a 2-of-3 multisig that hashes to the address", () => {
-    must(acc.multisig, "no multisig key on chain");
-    must(acc.multisig!.value.threshold === "2" && acc.memberClassicalKeys.length === 3, "not 2 of 3");
-    return `account #${acc.accountNumber}, next sequence ${acc.sequence}`;
-  });
-  await check("treasury", "EVM form of the treasury", () => {
-    must(toEvmAddress(TREASURY).toLowerCase() === TREASURY_EVM, toEvmAddress(TREASURY));
-    return TREASURY_EVM;
-  });
-
-  // 4. Every treasury transaction: on chain, code 0, sent by the treasury, signed by >= 2 members with ML-DSA-87
-  for (const [what, hash] of TREASURY_TXS) {
-    await check("PQ signatures", what, async () => {
-      const t = await rawTx(hash);
-      must(t, "not found on chain");
-      must(t!.code === 0, `code ${t!.code}`);
-      const body = TxBody.decode(t!.raw.bodyBytes);
-      const auth = AuthInfo.decode(t!.raw.authInfoBytes);
-      const ext = body.extensionOptions.filter((o) => o.typeUrl === MULTISIG_SIG_TYPE_URL);
-      must(ext.length === 1, `${ext.length} PQ multisig extensions`);
-      const first = body.messages[0];
-      const sender = first.typeUrl === "/cosmos.bank.v1beta1.MsgSend" ? MsgSend.decode(first.value).fromAddress : null;
-      must(auth.signerInfos.length === 1, "expected one signer (the treasury)");
-      const seq = auth.signerInfos[0].sequence;
-      const sig = PQCMultisigSignature.decode(ext[0].value);
-      must(Number(sig.algorithmId) === ALGORITHM_ML_DSA_87, "not ML-DSA-87");
-      const slots = multisigSigners(sig.bitmap, ms!.members.length);
-      must(slots.length >= ms!.threshold && slots.length === sig.signatures.length, `${slots.length} signers`);
-      const signBytes = multisigSignBytes(CHAIN_ID, acc.accountNumber, seq, addressBytes(TREASURY), multisigBodyB0(body), multisigAuthInfoA0(auth));
-      slots.forEach((s, i) => {
-        must(sig.signatures[i].length === ML_DSA_87_SIGNATURE_SIZE, "wrong signature size");
-        must(pqcVerify(ms!.publicKeys[s], signBytes, sig.signatures[i]), `${MEMBERS[s][0]}'s signature does not verify`);
-      });
-      if (sender) must(sender === TREASURY, `sent from ${sender}`);
-      let extra = "";
-      if (INTENT_TXS.has(hash)) {
-        const sum = summaryFromBytes(t!.raw.bodyBytes, t!.raw.authInfoBytes);
-        const ic = checkIntent(sum.memo, sum.messages, TREASURY, ms!.members.length);
-        must(!ic.problems.length, ic.problems.join("; "));
-        must(slots.includes(ic.intent!.proposer), `the proposer (member ${ic.intent!.proposer + 1}) did not sign`);
-        extra = `; intent "${ic.intent!.sentence.slice(0, 30)}…" matches, signed by its proposer ${MEMBERS[ic.intent!.proposer][0]}`;
-      }
-      return `block ${t!.height}, sequence ${seq}; ${slots.map((s) => MEMBERS[s][0]).join(" + ")} ML-DSA-87 verified${extra}`;
+  // 3 and 4. Each treasury: member set and classical key on chain; every PQ transaction verified from the raw bytes
+  async function treasury(T: typeof OLD, txs: [string, string][]) {
+    const ms = await fetchMemberSet(c, T.address);
+    const acc = await fetchAccount(c, T.address);
+    await check(T.label, "PQ member set: 2 of 3, ML-DSA-87, version 1", () => {
+      must(ms, "no member set on chain");
+      must(ms!.threshold === 2 && ms!.members.length === 3, `${ms!.threshold} of ${ms!.members.length}`);
+      must(ms!.algorithmId === ALGORITHM_ML_DSA_87, `algorithm ${ms!.algorithmId}`);
+      must(T.members.every((a, i) => ms!.members[i] === a), "members differ from the recorded ones");
+      must(ms!.version === "1", `version ${ms!.version} (a member swap would change it)`);
+      return `members ${ms!.members.map(nameOf).join(", ")}; ${ms!.publicKeys.length} keys of ${ms!.publicKeys[0].length} bytes; version ${ms!.version}`;
     });
+    await check(T.label, "Classical key is a 2-of-3 multisig that hashes to the address; EVM form", () => {
+      must(acc.multisig, "no multisig key on chain");
+      must(acc.multisig!.value.threshold === "2" && acc.memberClassicalKeys.length === 3, "not 2 of 3");
+      must(toEvmAddress(T.address).toLowerCase() === T.evm, toEvmAddress(T.address));
+      return `account #${acc.accountNumber}, next sequence ${acc.sequence}, ${T.evm}`;
+    });
+    for (const [what, hash] of txs) {
+      await check("PQ signatures", what, async () => {
+        const t = await rawTx(hash);
+        must(t, "not found on chain");
+        must(t!.code === 0, `code ${t!.code}`);
+        const body = TxBody.decode(t!.raw.bodyBytes);
+        const auth = AuthInfo.decode(t!.raw.authInfoBytes);
+        const ext = body.extensionOptions.filter((o) => o.typeUrl === MULTISIG_SIG_TYPE_URL);
+        must(ext.length === 1, `${ext.length} PQ multisig extensions`);
+        const first = body.messages[0];
+        const sender = first.typeUrl === "/cosmos.bank.v1beta1.MsgSend" ? MsgSend.decode(first.value).fromAddress : null;
+        must(auth.signerInfos.length === 1, "expected one signer (the treasury)");
+        const seq = auth.signerInfos[0].sequence;
+        const sig = PQCMultisigSignature.decode(ext[0].value);
+        must(Number(sig.algorithmId) === ALGORITHM_ML_DSA_87, "not ML-DSA-87");
+        const slots = multisigSigners(sig.bitmap, ms!.members.length);
+        must(slots.length >= ms!.threshold && slots.length === sig.signatures.length, `${slots.length} signers`);
+        const signBytes = multisigSignBytes(CHAIN_ID, acc.accountNumber, seq, addressBytes(T.address), multisigBodyB0(body), multisigAuthInfoA0(auth));
+        slots.forEach((s, i) => {
+          must(sig.signatures[i].length === ML_DSA_87_SIGNATURE_SIZE, "wrong signature size");
+          must(pqcVerify(ms!.publicKeys[s], signBytes, sig.signatures[i]), `the signature of ${nameOf(ms!.members[s])} does not verify`);
+        });
+        if (sender) must(sender === T.address, `sent from ${sender}`);
+        let extra = "";
+        if (INTENT_TXS.has(hash)) {
+          const sum = summaryFromBytes(t!.raw.bodyBytes, t!.raw.authInfoBytes);
+          const ic = checkIntent(sum.memo, sum.messages, T.address, ms!.members.length);
+          must(!ic.problems.length, ic.problems.join("; "));
+          must(slots.includes(ic.intent!.proposer), `the proposer (member ${ic.intent!.proposer + 1}) did not sign`);
+          extra = `; intent matches, signed by its proposer ${nameOf(ms!.members[ic.intent!.proposer])}`;
+        }
+        return `block ${t!.height}, seq ${seq}; ${slots.map((x) => nameOf(ms!.members[x])).join(" + ")} ML-DSA-87 verified${extra}`;
+      });
+    }
+    return ms;
   }
+  await treasury(OLD, OLD_TXS);
+  const ms = await treasury(NEW, NEW_TXS);
+  await check("recovery", "bob (lost phone) is not in the new member set; dave is", () => {
+    must(ms && !ms.members.includes(ADDR.bob) && ms.members.includes(ADDR.dave), "member set is wrong");
+    return "new set: alice, dave, carol";
+  });
 
   // 5. Setup transactions exist and succeeded
   for (const [what, hash] of SETUP_TXS) {
@@ -180,17 +203,21 @@ try {
     });
   }
 
-  // 7. The EVM vault is owned by the treasury
-  await check("cross-VM", "ArgusVault owner() is the treasury", () => {
-    const r = qore("read-contract", "--to", VAULT, "--function", "owner()", "--returns", "address");
-    must(!r.reverted, `call reverted: ${r.revert_reason}`);
-    const owner = String(r.decoded?.[0] ?? "").toLowerCase();
-    must(owner === TREASURY_EVM, `owner is ${owner || "unknown"}`);
+  // 7. The EVM vault is owned by the new treasury (handed over with Ownable2Step), and nothing is pending
+  await check("cross-VM", "ArgusVault owner() is the new treasury, no handover pending", () => {
+    const read = (fn: string) => {
+      const r = qore("read-contract", "--to", VAULT, "--function", fn, "--returns", "address");
+      must(!r.reverted, `call reverted: ${r.revert_reason}`);
+      return String(r.decoded?.[0] ?? "").toLowerCase();
+    };
+    const owner = read("owner()");
+    must(owner === NEW.evm, `owner is ${owner || "unknown"}`);
+    must(/^0x0{40}$/.test(read("pendingOwner()")), "a handover is pending");
     return `${VAULT} owned by ${owner}`;
   });
 
   // 8. Sealed proposals: every member's encryption key on chain, and the relay's cards match it
-  await check("QoreSeal", "All 3 members can be sealed to (cards match the chain)", async () => {
+  await check("QoreSeal", "All 3 new members can be sealed to (cards match the chain)", async () => {
     const relay = new RelayClient(RELAY);
     const infos = await Promise.all(ms!.members.map(async (address, i) => ({
       address, pqPublicKey: ms!.publicKeys[i], kem: await fetchKemKey(c, address),

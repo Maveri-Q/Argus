@@ -13,6 +13,8 @@ Open the [dashboard](https://argus-dashboard.argus-qday.workers.dev).
 - **Treasury:** 2 of 3 members must sign with ML-DSA-87. This is read from the chain, not from our server.
 - **Owned EVM contract:** the treasury owns an EVM contract (ArgusVault). The note on it was last set by a
   sealed proposal, approved on a phone.
+- **A lost phone, recovered:** this is the second treasury. On 28 Nov bob "lost his phone", so alice and carol
+  moved the funds and the vault to a new treasury with dave. The link under the address opens the first one.
 - **Proposals:** the list at the bottom. The one marked "sealed" was encrypted to the members' keys. Open it: the
   dashboard cannot read it, only members' phones can.
 
@@ -53,7 +55,7 @@ pnpm install
 npm run verify
 ```
 
-28 read-only checks against the live chain. Among them: every treasury transaction carries a
+38 read-only checks against the live chain. Among them: every treasury transaction carries a
 `PQCMultisigSignature`, and **each ML-DSA-87 signature in it is verified again** from the raw bytes on chain,
 against the member keys the chain holds. The refused attacks are in no block. The vault's owner is the treasury.
 
@@ -72,6 +74,7 @@ npm run attack:hacks         # Bybit, WazirX, Radiant x2: DO NOT SIGN for 4 of 4
 | Treasury calls its EVM contract (cross-VM) | [B3D28263…](https://explore.qore.network/tx/B3D282635D9F6C540AC78E2F92751C6786723BAF39CA63A0682ED32690B03444) |
 | Two devices, signed on a real phone | [B1B1E245…](https://explore.qore.network/tx/B1B1E24549FCF35EC773605C8E2749542E0D83CBD3D464928AEDAFE3884EA46A) |
 | Sealed proposal (QoreSeal), sent by the phone itself | [35683B9B…](https://explore.qore.network/tx/35683B9BE1913955512369DA401E67818AA32C7378F85C3291214BAA1CECB7AE) |
+| Lost phone recovery: the new treasury (alice, dave, carol) takes the vault | [7AFA5C4E…](https://explore.qore.network/tx/7AFA5C4E328EBE394F2264529FAEF5686E548FB3B8E7ABD76E6A6A913E8D7E78) ([all 5 steps](README.md#lost-phone-recovery-done-for-real-28-nov)) |
 
 Refused attacks (Q-Day, below threshold, member swap) and every address: [docs/ADDRESSES.md](docs/ADDRESSES.md).
 

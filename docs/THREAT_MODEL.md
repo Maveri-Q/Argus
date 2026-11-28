@@ -180,3 +180,19 @@ Two lists make the X-Ray quieter on normal transactions. Neither can make an att
   into an unknown contract, a threshold change, removing an owner, or any other admin call.
 - Tested: `packages/argus-core/test/trusted.test.ts`. The 4 real hacks stay DO NOT SIGN even when every address in
   them is on the list.
+
+## A lost or stolen phone
+
+A 2-of-3 treasury survives one lost phone: the other two can still sign. But it now has no spare, and if the phone
+was stolen, its key may be in someone else's hands. So the two remaining members move to a new treasury with a new
+member. On QoreChain this is a migration, not a swap: the post-quantum member set is tied to the classical multisig
+key, and that key cannot change. Each step is approved by 2 of the old members with ML-DSA-87.
+
+What the thief can still do: nothing alone. One member key is below the threshold, and the chain refuses one
+post-quantum signature (code 323, tested). What they can do is race: if they also get a second key before the
+move, they control the old treasury. Move quickly.
+
+What carries over: funds, and contracts that use two-step ownership (ArgusVault is `Ownable2Step`, so the new
+treasury must accept, and a wrong address cannot take it by mistake). What does not: anything that names the old
+address, such as allowances or roles in other contracts. Those must be moved one by one. Done for real on 28 Nov:
+README, "Lost phone recovery".

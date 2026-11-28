@@ -9,7 +9,7 @@ Last run: 27 Nov 2026.
 
 | Check | Tool | Result |
 |---|---|---|
-| Everything Argus claims, against the live chain | `npm run verify` (uses `@qorechain/qore-cli`) | **28 of 28 PASS** |
+| Everything Argus claims, against the live chain | `npm run verify` (uses `@qorechain/qore-cli`) | **38 of 38 PASS** |
 | Contract static analysis | Slither 0.11.6, 102 detectors | **0 findings** on ArgusVault |
 | Contract tests | Foundry: 19 unit tests (3 fuzzed, 1,000 runs each) + 1 suite of 6 invariants (16,384 random calls) | **20 of 20 pass** |
 | Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, trusted lists, sealing, Intent Lock | **116 of 116 pass** |
@@ -40,7 +40,7 @@ Last run: 27 Nov 2026.
 ## 2. Contract: ArgusVault
 
 [`contracts/src/ArgusVault.sol`](../contracts/src/ArgusVault.sol), 59 lines. OpenZeppelin `Ownable2Step` and
-`SafeERC20` (v5.4.0). Owner: the treasury `0x7c9b9bfd…98cc`.
+`SafeERC20` (v5.4.0). Owner: the treasury, `0x81e24fd4…7128` since the 28 Nov recovery (before: `0x7c9b9bfd…98cc`).
 
 **Slither.** [`audit/slither.txt`](audit/slither.txt). 0 high, 0 medium, 0 low, 0 informational, 0 optimisation.
 OpenZeppelin files are left out of the findings (`--filter-paths`). How it was run: on Windows, Slither's
