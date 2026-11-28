@@ -25,6 +25,7 @@ import {
   type SealedProposal,
 } from "@argus/core";
 import type { Chain } from "./chain.ts";
+import { addDemoRoutes, type DemoKeys } from "./demo.ts";
 import { CHAIN_ID } from "./chain.ts";
 
 export interface Store {
@@ -51,7 +52,7 @@ const MAX_BODY = 64 * 1024;
 const ML_DSA_87_SIG = 4627;
 const HEX64 = /^[0-9a-f]{64}$/;
 
-export function createApp(opts: { store: Store; chain: Chain; origins?: string[] }) {
+export function createApp(opts: { store: Store; chain: Chain; origins?: string[]; demo?: { keys: () => Promise<DemoKeys | null>; rpc: string } }) {
   const { store, chain } = opts;
   const app = new Hono();
   app.use("*", cors({ origin: opts.origins ?? "*", allowMethods: ["GET", "POST", "PUT"], allowHeaders: ["content-type"] }));
@@ -283,6 +284,9 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     await save(r);
     return c.json(r.broadcast);
   }));
+
+  // Judge Mode (DEMO ONLY): bots that co-sign for demo treasuries, after the same checks a phone runs.
+  if (opts.demo) addDemoRoutes(app, { store, keys: opts.demo.keys, rpc: opts.demo.rpc, locked, self: (url, init) => Promise.resolve(app.fetch(new Request(url, init))) });
 
   app.onError((e, c) => c.json({ error: e.message }, 500));
   return app;

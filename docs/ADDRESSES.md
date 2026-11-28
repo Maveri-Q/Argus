@@ -13,6 +13,11 @@ List every address below on the project page.
 | Deployer (eth_secp256k1 unified account, no power after deploy) | `qor1z3wgux3us5tjraluraptwn00039wtt368z236v` | `0x145c8e1a3c851721f7FC1F42B74dEF7C4Ae5ae3a` |
 | dave (replaced bob in the new treasury; joined with `scripts/19-join.ts`) | `qor13c0kgm3uy9pz4ur7qljcm89mzc4l2nd6lazkpr` | |
 | Test phone (made in Argus Eye on a local copy to test "Join a treasury"; holds nothing of value) | `qor1aa7v9d8umnfhs7jx3ykdwy40uepdcv70pn3e8v` | |
+| Judge Mode funder (DEMO ONLY; sends test QOR to each judge and their demo treasury) | `qor1pcqpx5yjpqw8htz5qmfqdscazkgacznnjcvnja` | |
+| Judge Mode bot 1 (DEMO ONLY; member of demo treasuries only) | `qor1l8g5vt9ypymhz0tsp7xuqd3jup94fy7cmk80f6` | |
+| Judge Mode bot 2 (DEMO ONLY; member of demo treasuries only) | `qor17txy9vgme3z9w7qhrd9efkz8ya7surz0mefjpz` | |
+| Demo treasury from the script test (bots + a throwaway judge key) | `qor1j2r2f0g3593c9qqh7uzasjhre57zcaqd2vlz7t` | |
+| Demo treasury from the browser test (bots + a throwaway judge key made in Argus Eye) | `qor1dv35pjtteladsh26hxzyqgtn04t084yc2twtur` | |
 
 ## Contracts
 
@@ -55,6 +60,19 @@ Member numbers follow the multisig's own order (sorted by address). First treasu
 | 28 Nov, h 10878496 | **Recovery 3.** New treasury registers its member set alice, dave, carol (classical bootstrap, carol + dave) | `B60A4E6B76183C78806C93285184BA127AD9992E5E1047AFDBF24C4000A50F14` |
 | 28 Nov, h 10878505 | **Recovery 4.** New treasury accepts ArgusVault (`acceptOwnership`), carol + dave with ML-DSA-87 | `7AFA5C4E328EBE394F2264529FAEF5686E548FB3B8E7ABD76E6A6A913E8D7E78` |
 | 28 Nov, h 10878512 | **Recovery 5.** New treasury pays dave 0.1 QOR, dave + carol, Intent Lock memo. Business as usual | `DA1B069237DE00524D8D67FCE60B457C726FA74D35589FEEEC24A5DAD59C3695` |
+| 28 Nov | **Judge Mode setup** (`scripts/21-judge-mode.ts setup`). alice sends the demo funder 10 QOR | `115E3CBCC0228425710EA3A234871667D79477FAE20534D32745716888B835C7` |
+| 28 Nov | alice sends bot 1 0.5 QOR | `7011764609164DBD5F18A41F34887F68492E40C3B3B50C484E52C7F7BE02C63B` |
+| 28 Nov | bot 1 registers its ML-DSA-87 key (proof of possession) | `EE215A8F05D3AC7E1994D046CC66F6BA82C94ED9429DC95B81C76983049C8766` |
+| 28 Nov | alice sends bot 2 0.5 QOR | `A76DF91E884ABDD9DDE29B06FD8F1486898AC00551A0E2475D3A8D4CFDF5FF9E` |
+| 28 Nov | bot 2 registers its ML-DSA-87 key | `D855A9D6987EF967C29E95AECF84F86D6ADD13E64B1D93FF0D819C2D865F8BDB` |
+| 28 Nov | the funder registers its ML-DSA-87 key (the chain refuses classical-only sends from an account without one, code 8) | `0F30F220271067F3484F0AF8F97495FD4F61E267401664AB5284CD1FE094B661` |
+| 28 Nov | **Judge Mode, script test** (`scripts/21-judge-mode.ts run`, a stranger's key made in memory). Funder sends the judge 0.3 and the new demo treasury 0.4 QOR in one tx | `8C1E3B247FAE8B8541DACEB205580FA18690631DEE2181D5E06BEA5AB24B9EFE` |
+| 28 Nov | the judge registers its ML-DSA-87 key | `DEA2DAF3914AA3F546E8ED6B3D22AF1BED070BB74CBC67C601B033B3257A5001` |
+| 28 Nov | the demo treasury registers its member set (bot 1, bot 2, judge; classical bootstrap by the two bots) | `CB049FA0C712E0065CCE68303949DC93DF4ABED15F96FE319D3755C1B4940660` |
+| 28 Nov | demo treasury pays the funder 0.01 QOR: judge + a bot, ML-DSA-87, after the bot's own review. 30.6 s from a new key to here | `F916EF016A97ACE31B342A4B5A19376012BEF1F3FB3F162BF73D93CA788F671D` |
+| 28 Nov | **Judge Mode, browser test** (Argus Eye on a local copy, clicked through as a stranger). Funder funds the judge and the demo treasury | `EC9E33EE7A2EA1BDCCDED53C86EDF555C6E8AD3838A5EE3C30BF87E99B5FF653` |
+| 28 Nov | demo treasury registers its member set | `C357082EEE6D64CDFA7DA4D0B47DCD1515F9E0CD6FBEB11F133C88D02EF6170B` |
+| 28 Nov | demo treasury pays the funder 0.01 QOR, proposed and signed in the browser, co-signed by a bot | `412B0EF5789B8EEFD94743F959BE215896AA96DC03385C23CD7FB64AC92B719D` |
 
 ## Refused attempts (attack lab)
 

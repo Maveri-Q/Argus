@@ -12,8 +12,8 @@ Last run: 27 Nov 2026.
 | Everything Argus claims, against the live chain | `npm run verify` (uses `@qorechain/qore-cli`) | **38 of 38 PASS** |
 | Contract static analysis | Slither 0.11.6, 102 detectors | **0 findings** on ArgusVault |
 | Contract tests | Foundry: 19 unit tests (3 fuzzed, 1,000 runs each) + 1 suite of 6 invariants (16,384 random calls) | **20 of 20 pass** |
-| Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, trusted lists, sealing, Intent Lock | **116 of 116 pass** |
-| Relay tests | vitest: sealed-proposal rules and signed uploads, with a fake chain and real ML-DSA-87 keys | **8 of 8 pass** |
+| Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, trusted lists, sealing, Intent Lock, Judge Mode bot rules | **124 of 124 pass** |
+| Relay tests | vitest: sealed-proposal rules and signed uploads, Judge Mode guards and rate limits, with a fake chain and real keys | **16 of 16 pass** |
 | Multisig bytes match QoreChain's own Go code | 19 vectors from `qorechain-core` `x/pqc/types` | **byte for byte** |
 | Cryptography inventory | QoreScan 0.1.0, CycloneDX 1.6 CBOM | [`cbom.cdx.json`](audit/cbom.cdx.json), 42 entries |
 | Dependency advisories | `pnpm audit --prod` | 3, none in shipped code (see below) |

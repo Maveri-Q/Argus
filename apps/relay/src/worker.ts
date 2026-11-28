@@ -4,10 +4,16 @@
 import { DurableObject } from "cloudflare:workers";
 import { createApp, type Store } from "./app.ts";
 import { liveChain } from "./chain.ts";
+import { memberFromMnemonic, DEFAULT_RPC_HTTP } from "@argus/core";
+import type { DemoKeys } from "./demo.ts";
 
 interface Env {
   RELAY: DurableObjectNamespace<RelayObject>;
   ALLOWED_ORIGINS?: string; // comma-separated; unset = any origin
+  // Judge Mode (DEMO ONLY): testnet keys, set with `wrangler secret put`. Unset = Judge Mode off.
+  DEMO_FUNDER_MNEMONIC?: string;
+  DEMO_BOT1_MNEMONIC?: string;
+  DEMO_BOT2_MNEMONIC?: string;
 }
 
 export class RelayObject extends DurableObject<Env> {
@@ -19,7 +25,11 @@ export class RelayObject extends DurableObject<Env> {
       put: (k, v) => ctx.storage.put(k, v),
     };
     const origins = env.ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean);
-    this.app = createApp({ store, chain: liveChain(), origins: origins?.length ? origins : undefined });
+    let demoKeys: Promise<DemoKeys | null> | null = null;
+    const keys = () => (demoKeys ??= env.DEMO_FUNDER_MNEMONIC && env.DEMO_BOT1_MNEMONIC && env.DEMO_BOT2_MNEMONIC
+      ? Promise.all([env.DEMO_FUNDER_MNEMONIC, env.DEMO_BOT1_MNEMONIC, env.DEMO_BOT2_MNEMONIC].map(memberFromMnemonic)).then(([funder, b1, b2]) => ({ funder, bots: [b1, b2] as [typeof b1, typeof b2] }))
+      : Promise.resolve(null));
+    this.app = createApp({ store, chain: liveChain(), origins: origins?.length ? origins : undefined, demo: { keys, rpc: DEFAULT_RPC_HTTP } });
   }
   fetch(req: Request) {
     return this.app.fetch(req);

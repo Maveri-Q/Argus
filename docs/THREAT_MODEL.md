@@ -196,3 +196,40 @@ What carries over: funds, and contracts that use two-step ownership (ArgusVault 
 treasury must accept, and a wrong address cannot take it by mistake). What does not: anything that names the old
 address, such as allowances or roles in other contracts. Those must be moved one by one. Done for real on 28 Nov:
 README, "Lost phone recovery".
+
+## Judge Mode (DEMO ONLY)
+
+A judge can try Argus alone. Argus Eye makes a test key in their browser, and the relay makes them a new 2-of-3
+treasury with two bots as the other members. Code: `packages/argus-core/src/demo.ts`, `apps/relay/src/demo.ts`.
+
+What the bots are: two testnet keys held in the relay Worker's secrets, next to a funder key. They are a stand-in
+for the judge's friends. They are not part of real Argus: the real treasury's members are people with phones, and
+no server holds any of their keys.
+
+What a bot checks before it signs:
+1. Everything a member's phone checks, with the same code (`reviewProposal`): the bytes match the id, the
+   treasury and transaction number match the chain, the Intent Lock sentence matches the bytes, every signature
+   already given verifies over these bytes (Cross-Check), and QoreChain reads the bytes the same way.
+2. Then stricter rules, because nobody watches a bot (`botVerdict`): one plain QOR payment from this treasury, at
+   most 0.1 QOR, no CRITICAL or HIGH warning, and proposed by the human member. A bot never signs what a bot
+   proposed, so the bots can never move a demo treasury's funds without the judge.
+
+Limits on the server:
+- Bots sign only for treasuries the relay made in Judge Mode.
+- Funding is tiny: 0.3 QOR to the judge (for one key registration) and 0.4 QOR to the demo treasury.
+- At most 3 demo treasuries per visitor address per day, 20 in total per day. One per judge key: asking again
+  returns the same one without paying twice. The funder stops below 1 QOR and says so.
+- Not sealed: the bots have no encryption keys, so demo proposals are plain.
+
+What the judge's key is: a throwaway testnet key, kept unencrypted in that browser on purpose, so a stranger
+does not need a passphrase. The screen says so in a yellow DEMO ONLY line. Real keys are always encrypted (PBKDF2
+600,000 rounds, AES-GCM).
+
+"Try the attack": the relay plays a hacked relay, and says so. A bot proposes an honest payment and signs it. The
+relay then swaps the recipient for an attacker's address, keeps the honest intent and the bot's signature, and
+serves that to the judge. The judge's phone refuses it twice over (the intent does not match the bytes, and the
+bot's signature does not match these bytes), and the other bot refuses it too. It is never broadcast.
+
+If the bot keys leaked: an attacker could sign as both bots, so they would control every demo treasury (a few
+tenths of a test QOR each) and the funder's test QOR. Nothing else. The bots are not members of the real treasury.
+

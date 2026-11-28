@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { createApp, type Store } from "./app.ts";
 import { liveChain } from "./chain.ts";
+import { memberFromMnemonic, DEFAULT_RPC_HTTP } from "@argus/core";
 
 const DIR = join(import.meta.dirname, "..", ".data");
 mkdirSync(DIR, { recursive: true });
@@ -19,5 +20,15 @@ const store: Store = {
 };
 
 const port = Number(process.env.PORT ?? 8787);
-serve({ fetch: createApp({ store, chain: liveChain() }).fetch, port, hostname: "0.0.0.0" });
+// Judge Mode (DEMO ONLY): uses secrets/demo.json if it exists (made by scripts/21-judge-mode.ts setup).
+const DEMO = join(import.meta.dirname, "..", "..", "..", "secrets", "demo.json");
+const demoKeys = existsSync(DEMO)
+  ? (() => {
+      const d = JSON.parse(readFileSync(DEMO, "utf8"));
+      const k = Promise.all([d.funder, d.bot1, d.bot2].map(memberFromMnemonic)).then(([funder, b1, b2]) => ({ funder, bots: [b1, b2] as [typeof b1, typeof b2] }));
+      return () => k;
+    })()
+  : async () => null;
+serve({ fetch: createApp({ store, chain: liveChain(), demo: { keys: demoKeys, rpc: DEFAULT_RPC_HTTP } }).fetch, port, hostname: "0.0.0.0" });
+if (existsSync(DEMO)) console.log("Judge Mode on (secrets/demo.json)");
 console.log(`argus relay on http://localhost:${port}`);

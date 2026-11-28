@@ -23,12 +23,14 @@ function toUqor(amount: string): string {
 export function NewPayment({ me, settings, onCreated, onBack }: { me: MemberKeys; settings: Settings; onCreated: (id: string) => void; onBack: () => void }) {
   const [t, setT] = useState<{ acc: ChainAccount; ms: ChainMemberSet; slot: number; addrs: string[] } | null>(null);
   const [contacts, setContacts] = useState<Contact[]>(loadContacts());
-  const [to, setTo] = useState("");
-  const [label, setLabel] = useState("");
-  const [amount, setAmount] = useState("");
-  const [reason, setReason] = useState("");
+  // Judge Mode: a ready-made test payment back to the demo funder. Not sealed: the bots have no encryption keys.
+  const demo = settings.demo;
+  const [to, setTo] = useState(demo?.funder ?? "");
+  const [label, setLabel] = useState(demo ? "Argus demo funder" : "");
+  const [amount, setAmount] = useState(demo ? "0.01" : "");
+  const [reason, setReason] = useState(demo ? "judge test" : "");
   const [cosigner, setCosigner] = useState(-1);
-  const [sealed, setSealed] = useState(true);
+  const [sealed, setSealed] = useState(!demo);
   const [preview, setPreview] = useState<{ sentence: string; memo: string } | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -84,7 +86,7 @@ export function NewPayment({ me, settings, onCreated, onBack }: { me: MemberKeys
       });
       const relay = new RelayClient(settings.relay);
       const { id } = sealed ? await relay.createSealed(await sealForMembers(p, t.ms, relay, c)) : await relay.create(p);
-      if (label.trim() && !contacts.some((x) => x.address === to.trim())) {
+      if (!demo && label.trim() && !contacts.some((x) => x.address === to.trim())) {
         const next = [...contacts, { name: label.trim(), address: to.trim() }];
         saveContacts(next);
         setContacts(next);
@@ -114,7 +116,7 @@ export function NewPayment({ me, settings, onCreated, onBack }: { me: MemberKeys
       <label>Address
         <input value={to} onChange={(e) => { setTo(e.target.value); setPreview(null); }} placeholder="qor1…" autoCapitalize="none" spellCheck={false} />
       </label>
-      <label>Name for this person (optional, saved to your contacts)
+      <label>{demo ? "Name for this person (optional)" : "Name for this person (optional, saved to your contacts)"}
         <input value={label} onChange={(e) => { setLabel(e.target.value); setPreview(null); }} placeholder="Bob (designer)" />
       </label>
       <label>Amount (QOR)
@@ -125,13 +127,15 @@ export function NewPayment({ me, settings, onCreated, onBack }: { me: MemberKeys
       </label>
       <label>Who signs the final round with you
         <select value={cosigner} onChange={(e) => setCosigner(Number(e.target.value))}>
-          {t.addrs.map((a, i) => i !== t.slot && <option key={a} value={i}>Member {i + 1}: {contacts.find((c) => c.address === a)?.name ?? a.slice(0, 14) + "…"}</option>)}
+          {t.addrs.map((a, i) => i !== t.slot && <option key={a} value={i}>Member {i + 1}: {demo ? "Bot" : contacts.find((c) => c.address === a)?.name ?? a.slice(0, 14) + "…"}</option>)}
         </select>
       </label>
-      <label className="row">
-        <input type="checkbox" checked={sealed} onChange={(e) => setSealed(e.target.checked)} />
-        <span>Seal it, so only members can read it</span>
-      </label>
+      {demo ? <p className="muted small">Judge Mode: not sealed, so the bots can read it. Change the address or amount if you like (bots sign up to 0.1 QOR).</p> : (
+        <label className="row">
+          <input type="checkbox" checked={sealed} onChange={(e) => setSealed(e.target.checked)} />
+          <span>Seal it, so only members can read it</span>
+        </label>
+      )}
       {!preview && <button onClick={check}>Next</button>}
       {preview && (
         <>

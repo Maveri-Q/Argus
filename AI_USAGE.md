@@ -323,3 +323,26 @@ Mistakes the AI made, and the fixes:
   screen in a browser; fixed and redeployed.
 - A closed chain connection raised an unhandled error in the browser console. Fixed in `ChainSocket`.
 
+## 28 Nov 2026: Step 3 (Judge Mode)
+
+What Maverick decided: a "Try it as a judge" button with 2 server bots, a "Try the attack" button, DEMO ONLY
+labels, tiny funding, rate limits, documented in the threat model, under 2 minutes for a stranger.
+
+What the AI did:
+- Measured Cloudflare's CPU limits with a temporary Worker (deleted after): the Durable Object the relay already
+  uses signs 1,000 ML-DSA-87 messages in one request, so bots fit there.
+- Let the shared chain client talk plain HTTP JSON-RPC on servers (browsers still use the WebSocket), so the bots
+  run the exact `reviewProposal` a phone runs.
+- Wrote the bot rules (`botVerdict`), the demo routes with rate limits, the Argus Eye screens, 8 core tests and 8
+  relay tests.
+- Made the funder and bot keys (`secrets/demo.json`, never printed) and funded them from alice on testnet.
+- Ran the whole route against the live testnet as a stranger, from a script (30.6 s, PASS) and by clicking
+  through Argus Eye in a browser. Every transaction is in docs/ADDRESSES.md.
+
+Mistakes the AI made, and the fixes:
+- The funder first sent with a classical signature only. The chain refused it (code 8: an account with no
+  post-quantum key may not send classical-only). Found on the first live run; the funder now registers its
+  ML-DSA-87 key and signs with both.
+- The first browser test used a fresh local address that the browser pane would not let reach the local relay.
+  Added the judge button to the Unlock screen too, which also helps a judge who set up a key before.
+

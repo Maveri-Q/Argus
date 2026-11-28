@@ -12,6 +12,7 @@ export interface Settings {
   relay: string;
   node: string;
   treasury: string; // the treasury this phone proposes payments for
+  demo?: { funder: string }; // Judge Mode only; never saved
 }
 const KEY = "argus-eye-settings";
 const DEFAULTS: Settings = {
@@ -32,7 +33,8 @@ export function loadSettings(): Settings {
 }
 export function saveSettings(s: Settings) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    const { demo: _demo, ...keep } = s;
+    localStorage.setItem(KEY, JSON.stringify(keep));
   } catch {
     /* private mode: settings last for this visit only */
   }

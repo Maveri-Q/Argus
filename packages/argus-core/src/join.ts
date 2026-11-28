@@ -105,10 +105,10 @@ export async function joinStatus(c: ChainSocket, relay: RelayClient, me: MemberK
 const classicalKey = (me: MemberKeys) => ({ type: "secp256k1" as const, privateKey: me.classicalPrivateKey, publicKey: me.classicalPublicKey });
 
 /** Sign, simulate for gas, broadcast (retrying once with the other sign-bytes version), wait for the block. */
-async function sendOwnTx(c: ChainSocket, chainId: string, me: MemberKeys, msg: { typeUrl: string; value: Uint8Array }, memo: string, mode: "classicalOnly" | "hybrid"): Promise<string> {
+export async function sendOwnTx(c: ChainSocket, chainId: string, me: MemberKeys, msgs: { typeUrl: string; value: Uint8Array } | { typeUrl: string; value: Uint8Array }[], memo: string, mode: "classicalOnly" | "hybrid"): Promise<string> {
   const acc = await fetchBaseAccount(c, me.address);
   if (!acc) throw new Error("This address has no QOR yet, so it does not exist on chain. Ask a member to send it 1 QOR first.");
-  const bodyBytes = TxBody.encode(TxBody.fromPartial({ messages: [msg], memo })).finish();
+  const bodyBytes = TxBody.encode(TxBody.fromPartial({ messages: Array.isArray(msgs) ? msgs : [msgs], memo })).finish();
   const sign = (gas: number, version: SignBytesVersion) =>
     signHybrid({
       chainId, accountNumber: acc.accountNumber, bodyBytes,

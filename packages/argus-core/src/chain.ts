@@ -25,13 +25,22 @@ export interface AbciResult {
   height: string;
 }
 
+export const DEFAULT_RPC_HTTP = "https://rpc-testnet.qore.host";
+
 export class ChainSocket {
   private ws!: WebSocket;
   private next = 1;
   private pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void; timer: any }>();
   private opened: Promise<void>;
+  /** http(s):// URL = plain JSON-RPC over HTTP POST. For servers (the Judge Mode bots): no CORS there. */
+  private readonly http: boolean;
 
   constructor(readonly url: string = DEFAULT_RPC_WS, private timeoutMs = 15000) {
+    this.http = /^https?:\/\//.test(url);
+    if (this.http) {
+      this.opened = Promise.resolve();
+      return;
+    }
     this.opened = new Promise((resolve, reject) => {
       this.ws = new WebSocket(url);
       this.ws.onopen = () => resolve();
@@ -62,6 +71,18 @@ export class ChainSocket {
   async call(method: string, params: Record<string, unknown>): Promise<any> {
     await this.opened;
     const id = this.next++;
+    if (this.http) {
+      const r = await fetch(this.url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      }).catch((e) => { throw new Error(`${method}: cannot reach ${this.url} (${e.message})`); });
+      const j: any = await r.json().catch(() => ({}));
+      if (j.error) throw new Error(`${j.error.message}: ${j.error.data ?? ""}`);
+      if (!r.ok || !("result" in j)) throw new Error(`${method}: HTTP ${r.status}`);
+      return j.result;
+    }
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
@@ -86,6 +107,7 @@ export class ChainSocket {
   }
 
   close() {
+    if (this.http) return;
     try {
       this.ws.close();
     } catch {

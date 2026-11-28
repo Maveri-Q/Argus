@@ -43,11 +43,12 @@ export interface RelayRecord {
 }
 
 export class RelayClient {
-  constructor(readonly base: string) {}
+  /** fetcher: the relay itself passes its own app here, so its demo bots can use this client in-process. */
+  constructor(readonly base: string, private fetcher: (url: string, init: RequestInit) => Promise<Response> = (u, i) => fetch(u, i)) {}
   private async req(method: string, path: string, body?: unknown) {
     let r: Response;
     try {
-      r = await fetch(this.base.replace(/\/$/, "") + path, {
+      r = await this.fetcher(this.base.replace(/\/$/, "") + path, {
         method,
         headers: body ? { "content-type": "application/json" } : undefined,
         body: body ? JSON.stringify(body) : undefined,

@@ -191,6 +191,21 @@ or threshold changes, found through Safe's own events because they are rare. Run
 
 Limits: one sample, one chain, one day. Argus judges the bytes; it does not know whether a contract's code is safe.
 
+## Judge Mode: try it alone in about a minute (DEMO ONLY)
+
+Open [Argus Eye](https://argus-eye.argus-qday.workers.dev) and tap **Try it as a judge (demo)**. Your browser makes
+a test key. You get a new 2-of-3 treasury on testnet: you and two bots. Then:
+
+1. **Send a test payment.** You propose 0.01 QOR. Your phone writes the intent from the bytes, you sign with
+   ML-DSA-87, a bot checks everything a phone checks and signs, and it goes on chain.
+2. **Try the attack.** A "hacked relay" swaps the recipient after a bot signed. Your phone says DO NOT SIGN, and
+   so does the other bot.
+
+The bots run the same checks as a phone, then stricter rules: one small payment, proposed by you. Limits and what
+could go wrong: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md#judge-mode-demo-only). Tested end to end on 28 Nov,
+from a new key to a confirmed payment in 30.6 seconds (`npx tsx scripts/21-judge-mode.ts run`), and clicked
+through in a browser. Transactions in [docs/ADDRESSES.md](docs/ADDRESSES.md).
+
 ## Lost phone recovery (done for real, 28 Nov)
 
 bob "lost his phone". alice and carol replaced him with dave and carried on. bob's key was never used.
@@ -230,7 +245,7 @@ The relay checks that against the member's key on chain and refuses anyone else.
 
 - `npm run verify`: 38 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every
   treasury transaction again, from the raw bytes on chain.
-- `pnpm test`: 124 TypeScript tests. `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
+- `pnpm test`: 140 TypeScript tests. `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
 - [docs/AUDIT.md](docs/AUDIT.md): Slither (0 findings), Foundry, a QoreScan CBOM, dependency advisories, a
   self-review checklist and known limits.
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): what each defence stops and what it does not.

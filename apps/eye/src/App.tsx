@@ -9,8 +9,10 @@ import { loadSettings, saveSettings, isDefaultNode, CHAIN_ID, EXPLORER, type Set
 import { NewPayment } from "./NewPayment.tsx";
 import { Join } from "./Join.tsx";
 import { loadContacts, contactName } from "./contacts.ts";
+import { JudgeMode } from "./JudgeMode.tsx";
+import { loadDemo, clearDemo, demoPost, botNotes, type DemoState } from "./demo.ts";
 
-type View = { name: "loading" } | { name: "setup" } | { name: "unlock" } | { name: "home" } | { name: "review"; id: string } | { name: "settings" } | { name: "pay" } | { name: "join" };
+type View = { name: "loading" } | { name: "setup" } | { name: "unlock" } | { name: "home" } | { name: "review"; id: string } | { name: "settings" } | { name: "pay" } | { name: "join" } | { name: "judge" };
 
 /** The proposal id from a scanned link (…#/p/<64 hex>) or a pasted id. */
 export function idFromText(t: string): string | null {
@@ -21,11 +23,16 @@ export function idFromText(t: string): string | null {
 export function App() {
   const [view, setView] = useState<View>({ name: "loading" });
   const [me, setMe] = useState<MemberKeys | null>(null);
-  const [settings, setSettings] = useState<Settings>(loadSettings());
+  const [saved, setSettings] = useState<Settings>(loadSettings());
+  const [demo, setDemo] = useState<DemoState | null>(loadDemo());
+  // Judge Mode: this browser proposes for its demo treasury. Saved settings are left alone.
+  const settings: Settings = demo?.treasury ? { ...saved, treasury: demo.treasury, demo: { funder: demo.funder ?? "" } } : saved;
   const [pendingId, setPendingId] = useState<string | null>(idFromText(location.hash));
 
   useEffect(() => {
-    loadVault().then((v) => setView(v ? { name: "unlock" } : { name: "setup" }), () => setView({ name: "setup" }));
+    const d = loadDemo();
+    if (d?.treasury) deriveMember(d.mnemonic).then((k) => { setMe(k); setView({ name: "home" }); }, () => setView({ name: "setup" }));
+    else loadVault().then((v) => setView(v ? { name: "unlock" } : { name: "setup" }), () => setView({ name: "setup" }));
     const onHash = () => setPendingId(idFromText(location.hash));
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -46,10 +53,12 @@ export function App() {
         <span className="muted">testnet · {CHAIN_ID}</span>
       </header>
       {view.name === "loading" && <p>Loading…</p>}
-      {view.name === "setup" && <Setup onDone={unlocked} />}
-      {view.name === "unlock" && <Unlock onDone={unlocked} onReset={() => setView({ name: "setup" })} />}
+      {view.name === "setup" && <Setup onDone={unlocked} onJudge={() => setView({ name: "judge" })} />}
+      {view.name === "judge" && <JudgeMode settings={settings} onDone={(k, d) => { setDemo(d); unlocked(k); }} onBack={async () => setView((await loadVault().catch(() => undefined)) ? { name: "unlock" } : { name: "setup" })} />}
+      {view.name === "unlock" && <Unlock onDone={unlocked} onReset={() => setView({ name: "setup" })} onJudge={() => setView({ name: "judge" })} />}
       {view.name === "home" && me && (
-        <Home me={me} settings={settings} onOpen={(id) => { location.hash = `#/p/${id}`; setPendingId(id); }} onSettings={() => setView({ name: "settings" })} onPay={() => setView({ name: "pay" })} onJoin={() => setView({ name: "join" })} />
+        <Home me={me} settings={settings} onOpen={(id) => { location.hash = `#/p/${id}`; setPendingId(id); }} onSettings={() => setView({ name: "settings" })} onPay={() => setView({ name: "pay" })} onJoin={() => setView({ name: "join" })}
+          onLeaveDemo={async () => { if (!confirm("Leave Judge Mode? The test key is removed from this browser.")) return; clearDemo(); setDemo(null); setMe(null); history.replaceState(null, "", location.pathname); setPendingId(null); setView((await loadVault().catch(() => undefined)) ? { name: "unlock" } : { name: "setup" }); }} />
       )}
       {view.name === "join" && me && (
         <Join me={me} settings={settings} onBack={() => setView({ name: "home" })} />
@@ -69,7 +78,7 @@ export function App() {
 
 // ---------- setup / unlock
 
-function Setup({ onDone }: { onDone: (k: MemberKeys) => void }) {
+function Setup({ onDone, onJudge }: { onDone: (k: MemberKeys) => void; onJudge: () => void }) {
   const [mode, setMode] = useState<"choose" | "new" | "import">("choose");
   const [phrase, setPhrase] = useState("");
   const [pass, setPass] = useState("");
@@ -101,6 +110,9 @@ function Setup({ onDone }: { onDone: (k: MemberKeys) => void }) {
         <p>This phone will hold your keys for one treasury. They never leave the phone.</p>
         <button onClick={() => { setPhrase(newMnemonic()); setMode("new"); }}>Create a new key</button>
         <button className="secondary" onClick={() => setMode("import")}>I have a recovery phrase</button>
+        <h2>Just looking?</h2>
+        <p>Try Argus in about a minute, with no friends needed. You get a test treasury with 2 bots as the other members.</p>
+        <button className="secondary" onClick={onJudge}>Try it as a judge (demo)</button>
       </section>
     );
   return (
@@ -128,7 +140,7 @@ function Setup({ onDone }: { onDone: (k: MemberKeys) => void }) {
   );
 }
 
-function Unlock({ onDone, onReset }: { onDone: (k: MemberKeys) => void; onReset: () => void }) {
+function Unlock({ onDone, onReset, onJudge }: { onDone: (k: MemberKeys) => void; onReset: () => void; onJudge: () => void }) {
   const [pass, setPass] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -154,16 +166,50 @@ function Unlock({ onDone, onReset }: { onDone: (k: MemberKeys) => void; onReset:
         <p>Remove the key from this phone and set it up again from your recovery phrase.</p>
         <button className="danger" onClick={async () => { if (confirm("Remove the key from this phone? You need your recovery phrase to set it up again.")) { await wipeVault(); onReset(); } }}>Remove key from this phone</button>
       </details>
+      <button className="link" onClick={onJudge}>Just looking? Try it as a judge (demo)</button>
     </section>
   );
 }
 
 // ---------- home
 
-function Home({ me, settings, onOpen, onSettings, onPay, onJoin }: { me: MemberKeys; settings: Settings; onOpen: (id: string) => void; onSettings: () => void; onPay: () => void; onJoin: () => void }) {
+function Home({ me, settings, onOpen, onSettings, onPay, onJoin, onLeaveDemo }: { me: MemberKeys; settings: Settings; onOpen: (id: string) => void; onSettings: () => void; onPay: () => void; onJoin: () => void; onLeaveDemo: () => void }) {
   const [text, setText] = useState("");
   const [scanning, setScanning] = useState(false);
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (settings.demo) {
+    const attack = async () => {
+      setErr("");
+      setBusy(true);
+      try {
+        const a = await demoPost(settings.relay, "/demo/attack", { address: me.address });
+        botNotes.set(a.id, { signed: !a.botBRefused, reasons: a.botBReasons, attack: { proposer: a.botA } });
+        onOpen(a.id);
+      } catch (e: any) {
+        setErr(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+    return (
+      <section>
+        <p className="warn">DEMO ONLY. Judge Mode on testnet. Your test key is unencrypted in this browser.</p>
+        <h1>Your demo treasury</h1>
+        <p>You and 2 bots. 2 of 3 must sign, with ML-DSA-87. The bots run the same checks as your phone and sign only small payments you propose.</p>
+        <p className="mono small"><a href={`${EXPLORER}/account/${settings.treasury}`} target="_blank" rel="noreferrer">{settings.treasury}</a></p>
+        <h2>1. Send a test payment</h2>
+        <p>You propose 0.01 QOR. Your phone writes the intent, you sign, a bot checks and signs, and it goes on chain.</p>
+        <button onClick={onPay}>Send a test payment</button>
+        <h2>2. Try the attack</h2>
+        <p>A hacked relay sends you a payment where the recipient was swapped after a bot signed it. See what your phone does.</p>
+        <button className="secondary" disabled={busy} onClick={attack}>{busy ? "Getting the tampered proposal…" : "Try the attack"}</button>
+        {err && <p className="bad">{err}</p>}
+        <p className="muted small">Your address: {me.address}</p>
+        <button className="link" onClick={onLeaveDemo}>Leave the demo</button>
+      </section>
+    );
+  }
   const open = (t: string) => {
     const id = idFromText(t);
     if (!id) return setErr("That is not an Argus proposal link.");
@@ -263,10 +309,17 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
       while (!stop) {
         try {
           const r = await approveRound2(review, me, relay, chainRef.current ?? undefined);
+          if (r.done && !r.hash && settings.demo) {
+            const now = await relay.get(review.record.id);
+            if (!now.txBytes) { setNote("Waiting for the bot's final signature…"); await new Promise((ok) => setTimeout(ok, 3000)); continue; }
+            const b = now.broadcast ?? (await relay.broadcast(review.record.id));
+            if (b.code !== 0) throw new Error(`The chain refused it: code ${b.code} ${b.rawLog ?? ""}`);
+            r.hash = b.hash;
+          }
           if (r.done || !review.inRound2Set) {
             setStage("done");
             if (r.hash) setSentHash(r.hash);
-            setNote(r.hash ? "All signatures are in. This phone sent the transaction to the chain." : r.done ? "Your final signature is in." : "Your post-quantum signature is in. You are not in the round-2 set, so you are done.");
+            setNote(r.hash ? (settings.demo ? "Sent. 2 of 3 post-quantum signatures: yours and a bot's." : "All signatures are in. This phone sent the transaction to the chain.") : r.done ? "Your final signature is in." : "Your post-quantum signature is in. You are not in the round-2 set, so you are done.");
             return;
           }
           setNote(r.why ?? "");
@@ -286,6 +339,13 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
     setStage("signing");
     try {
       await approveRound1(review, me, relay, phrase);
+      if (settings.demo) {
+        setStage("waiting");
+        const co = await demoPost(settings.relay, `/demo/cosign/${review.record.id}`);
+        botNotes.set(review.record.id, { signed: co.signed, reasons: co.reasons });
+        if (!co.signed) throw new Error("The bot refused: " + co.reasons.join(" "));
+        return;
+      }
       setStage("waiting");
     } catch (e: any) {
       setErr(e.message);
@@ -299,6 +359,7 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
   const contacts = loadContacts();
   const memberName = (slot: number) => {
     const a = r.memberSet.members[slot];
+    if (settings.demo && slot !== r.slot) return `Bot (member ${slot + 1})`;
     const n = a ? contactName(contacts, a) : undefined;
     return slot === r.slot ? "You" : n ? `${n} (member ${slot + 1})` : `Member ${slot + 1}`;
   };
@@ -314,6 +375,21 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
       <h1>{r.ok ? (r.iAmProposer && !r.alreadySignedRound1 ? "Is this what you meant?" : "Check before you sign") : r.waitingForProposer ? "Not ready yet" : "Do not sign"}</h1>
       {r.sealed && <p className="good">Sealed. Only this treasury's members can read this proposal. The relay only stores scrambled data.</p>}
       {!r.ok && <div className={`box ${r.waitingForProposer ? "warn" : "bad"}`}>{r.refusals.map((x, i) => <p key={i}>{x}</p>)}</div>}
+      {settings.demo && botNotes.get(r.record.id)?.attack && (
+        <div className="box warn">
+          <p><strong>What the hacked relay did.</strong> Bot (member {botNotes.get(r.record.id)!.attack!.proposer + 1}) proposed "Pay 0.05 QOR to the Argus demo funder" and signed it. Then the relay swapped the recipient for an attacker's address. It kept the honest intent and the bot's signature, hoping you would not look.</p>
+        </div>
+      )}
+      {settings.demo && !r.ok && !r.waitingForProposer && <p className="good">This is the attack. Your phone caught it without trusting the relay. Nothing was signed and the money stays put.</p>}
+      {settings.demo && botNotes.get(r.record.id) && (() => {
+        const n = botNotes.get(r.record.id)!;
+        return (
+          <div className={`box ${n.signed ? "" : "bad"}`}>
+            <p><strong>{n.signed ? "A bot checked it and signed." : "The other bot checked it too, and refused."}</strong></p>
+            {n.reasons.map((x, i) => <p key={i} className="small">{x}</p>)}
+          </div>
+        );
+      })()}
 
       {r.intent && (
         <>
