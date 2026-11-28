@@ -73,6 +73,11 @@ Member numbers follow the multisig's own order (sorted by address). First treasu
 | 28 Nov | **Judge Mode, browser test** (Argus Eye on a local copy, clicked through as a stranger). Funder funds the judge and the demo treasury | `EC9E33EE7A2EA1BDCCDED53C86EDF555C6E8AD3838A5EE3C30BF87E99B5FF653` |
 | 28 Nov | demo treasury registers its member set | `C357082EEE6D64CDFA7DA4D0B47DCD1515F9E0CD6FBEB11F133C88D02EF6170B` |
 | 28 Nov | demo treasury pays the funder 0.01 QOR, proposed and signed in the browser, co-signed by a bot | `412B0EF5789B8EEFD94743F959BE215896AA96DC03385C23CD7FB64AC92B719D` |
+| 28 Nov | **Judge Mode live** (relay on Cloudflare, `scripts/21-judge-mode.ts run https://argus-relay.argus-qday.workers.dev`): funder funds a new judge and demo treasury | `A26DBECD22A470731E83F6FEB2896BC39888BE94817D4D19AB266E62DA259A09` |
+| 28 Nov | the judge registers its ML-DSA-87 key | `021A92EC8E3793D7678F7AED21F7F7A601F4D7DB8A0C3F4A86AB0E0FA6A00665` |
+| 28 Nov | the demo treasury registers its member set (bots sign the bootstrap inside the Worker) | `B239395BFBE1BF0F14A8BB94FBEE8B9BFDD16860F77242E3B73E40F4247D4EDC` |
+| 28 Nov | demo treasury pays the funder 0.01 QOR, judge + a bot. 21.8 s from a new key; attack refused at 25.0 s | `FD28DE355BD50A82E83A0DC07523184241D98020E1D705F886FCB369E744D6B3` |
+| 28 Nov | **Judge Mode live, clicked through on the public Argus Eye** as a stranger: payment confirmed 65 s after the first click (setup 20 s); the attack refused at 83 s | `742EDDB9C9F2809F971C670FF60664923983F4821F6B24FE550F207C6648360B` |
 
 ## Refused attempts (attack lab)
 

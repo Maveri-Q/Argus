@@ -202,9 +202,10 @@ a test key. You get a new 2-of-3 treasury on testnet: you and two bots. Then:
    so does the other bot.
 
 The bots run the same checks as a phone, then stricter rules: one small payment, proposed by you. Limits and what
-could go wrong: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md#judge-mode-demo-only). Tested end to end on 28 Nov,
-from a new key to a confirmed payment in 30.6 seconds (`npx tsx scripts/21-judge-mode.ts run`), and clicked
-through in a browser. Transactions in [docs/ADDRESSES.md](docs/ADDRESSES.md).
+could go wrong: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md#judge-mode-demo-only). Tested live on 28 Nov: against
+the deployed relay, a new key to a confirmed payment in 21.8 seconds (`npx tsx scripts/21-judge-mode.ts run
+https://argus-relay.argus-qday.workers.dev`); and clicked through on the public Argus Eye as a stranger, payment
+confirmed 65 seconds after the first click. Transactions in [docs/ADDRESSES.md](docs/ADDRESSES.md).
 
 ## Lost phone recovery (done for real, 28 Nov)
 
