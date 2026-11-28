@@ -68,6 +68,7 @@ export class RelayClient {
   createSealed = (sealed: SealedProposal): Promise<{ id: string }> => this.req("POST", "/sealed", { sealed });
   reportBroadcast = (id: string, hash: string) => this.req("POST", `/proposals/${id}/broadcasted`, { hash });
   card = (address: string): Promise<{ card: any }> => this.req("GET", `/cards/${address}`);
+  putCard = (address: string, card: unknown) => this.req("PUT", `/cards/${address}`, { card });
 }
 
 export interface Review {

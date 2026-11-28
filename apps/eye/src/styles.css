@@ -31,3 +31,4 @@ button.link { background: none; color: var(--accent); padding: 4px 0; text-align
 details { margin: 10px 0; }
 .intent { font-size: 1.1rem; font-weight: 600; word-break: break-word; margin: 4px 0; }
 select { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+p.warn { color: var(--warn); }

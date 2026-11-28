@@ -55,6 +55,8 @@ export class ChainSocket {
         else p.resolve(j.result);
       };
     });
+    // A socket closed before it was used must not raise an unhandled error; calls still see the failure.
+    this.opened.catch(() => {});
   }
 
   async call(method: string, params: Record<string, unknown>): Promise<any> {

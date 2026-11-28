@@ -10,6 +10,8 @@ List every address below on the project page.
 | Member 1 (carol) | `qor1363lkyqztapj4ncf8wp8cp9vn3s5eflwgyxtuy` | |
 | Member 2 (bob) | `qor1ll2h8u6yakfymch60xsl8eulaq3kezen3q29sj` | |
 | Deployer (eth_secp256k1 unified account, no power after deploy) | `qor1z3wgux3us5tjraluraptwn00039wtt368z236v` | `0x145c8e1a3c851721f7FC1F42B74dEF7C4Ae5ae3a` |
+| dave (new member for the lost-phone recovery; joined with `scripts/19-join.ts`, not a member yet) | `qor13c0kgm3uy9pz4ur7qljcm89mzc4l2nd6lazkpr` | |
+| Test phone (made in Argus Eye on a local copy to test "Join a treasury"; holds nothing of value) | `qor1aa7v9d8umnfhs7jx3ykdwy40uepdcv70pn3e8v` | |
 
 ## Contracts
 
@@ -41,6 +43,12 @@ Member numbers follow the multisig's own order (sorted by address).
 | 27 Nov, h 10867150 | carol registers her ML-KEM-1024 key (same script) | `8BEF402DA6D88A3B19AD1BA2078067028989B4D66E37E2A1D3D757CF1D41015C` |
 | 27 Nov 22:2x, h 10874076 | **First sealed proposal (QoreSeal).** Made on the live dashboard with "Seal it" on: encrypted with ML-KEM-1024 + X25519 to all 3 members, each card checked against the chain first. The relay stored only scrambled data (proposal id `f79db992…7ff0a`). alice (Android phone) and carol (laptop) unsealed it, checked it, signed both rounds; the last device built and sent the tx itself, and the relay accepted the hash only after finding it on chain. Vault note set to "sealed test" (read back over EVM RPC); treasury sequence 5 to 6 | `35683B9BE1913955512369DA401E67818AA32C7378F85C3291214BAA1CECB7AE` |
 | 27 Nov, h 10876390 | **Intent Lock + Cross-Check** (`scripts/17-intent-lock.ts --broadcast`). alice proposed the payment the way Argus Eye's "New payment" does: the phone built the tx and wrote the intent from it into the memo ("Argus intent v1, member 1: Pay 0.1 QOR to qor1p4a8… \| to: alice (test) \| why: Intent Lock test"). carol's phone verified alice's ML-DSA-87 signature over the exact bytes and the intent against the decoded bytes, then signed. Treasury sends 0.1 QOR to alice. Sequence 6 | `6CD5B5E20C2DD9524B1B001F56437EDDF3A38640C6D74B6F002A86EDCA22E160` |
+| 28 Nov | alice sends dave 2 QOR so his account exists (`scripts/19-join.ts dave`) | `7BE4A56820192F199F9D43B016A6E87371B1E1ACC5F0A1C098D6E911263D55CE` |
+| 28 Nov | dave registers his ML-DSA-87 key (classical-only bootstrap, proof of possession), sent over the RPC WebSocket by the same code as Argus Eye's "Join a treasury" | `22E642BF1610E4642E92FB25FD23C40ADA0F53C9D6828A6E7345B27D0173027A` |
+| 28 Nov | dave registers his ML-KEM-1024 key (hybrid-signed, same code). Card published to the relay, checked against the chain | `133AF50AA2FAACC701BA7621BB22532D81203C67000F20EDAB1FC83719608944` |
+| 28 Nov | alice sends 0.5 QOR to the test phone (`scripts/19-join.ts fund`) | `B7093CFA6D9A37B4C2755ED772FD4E41430FF2BA216CE9F6E0420FA2B074EAE8` |
+| 28 Nov | **Join a treasury, from a browser.** The test phone pressed "Register my ML-DSA-87 key" in Argus Eye; the page signed and sent it | `9B3E359BADD9B9A13EFAEF6533D30FE328B484D6A3E9B70A40E47E34499BBCC6` (h 10878149) |
+| 28 Nov | Same phone: "Register my encryption key" (ML-KEM-1024) | `D392233D3EF7EE73E4F6FF25C74FF6F9DD793836FCE8B4D443EC505DD8E8578F` (h 10878167) |
 
 ## Refused attempts (attack lab)
 

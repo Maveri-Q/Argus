@@ -13,3 +13,4 @@ export * from "./chain.ts";
 export * from "./textual.ts";
 export * from "./signer.ts";
 export * from "./trusted.ts";
+export * from "./join.ts";

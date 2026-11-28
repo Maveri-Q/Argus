@@ -7,9 +7,10 @@ import { loadVault, saveVault, unlockVault, wipeVault } from "./vault.ts";
 import { deriveMember, newMnemonic, isValidMnemonic } from "./keys.ts";
 import { loadSettings, saveSettings, isDefaultNode, CHAIN_ID, EXPLORER, type Settings } from "./settings.ts";
 import { NewPayment } from "./NewPayment.tsx";
+import { Join } from "./Join.tsx";
 import { loadContacts, contactName } from "./contacts.ts";
 
-type View = { name: "loading" } | { name: "setup" } | { name: "unlock" } | { name: "home" } | { name: "review"; id: string } | { name: "settings" } | { name: "pay" };
+type View = { name: "loading" } | { name: "setup" } | { name: "unlock" } | { name: "home" } | { name: "review"; id: string } | { name: "settings" } | { name: "pay" } | { name: "join" };
 
 /** The proposal id from a scanned link (…#/p/<64 hex>) or a pasted id. */
 export function idFromText(t: string): string | null {
@@ -48,7 +49,10 @@ export function App() {
       {view.name === "setup" && <Setup onDone={unlocked} />}
       {view.name === "unlock" && <Unlock onDone={unlocked} onReset={() => setView({ name: "setup" })} />}
       {view.name === "home" && me && (
-        <Home me={me} settings={settings} onOpen={(id) => { location.hash = `#/p/${id}`; setPendingId(id); }} onSettings={() => setView({ name: "settings" })} onPay={() => setView({ name: "pay" })} />
+        <Home me={me} settings={settings} onOpen={(id) => { location.hash = `#/p/${id}`; setPendingId(id); }} onSettings={() => setView({ name: "settings" })} onPay={() => setView({ name: "pay" })} onJoin={() => setView({ name: "join" })} />
+      )}
+      {view.name === "join" && me && (
+        <Join me={me} settings={settings} onBack={() => setView({ name: "home" })} />
       )}
       {view.name === "pay" && me && (
         <NewPayment me={me} settings={settings} onCreated={(id) => { location.hash = `#/p/${id}`; setPendingId(id); }} onBack={() => setView({ name: "home" })} />
@@ -156,7 +160,7 @@ function Unlock({ onDone, onReset }: { onDone: (k: MemberKeys) => void; onReset:
 
 // ---------- home
 
-function Home({ me, settings, onOpen, onSettings, onPay }: { me: MemberKeys; settings: Settings; onOpen: (id: string) => void; onSettings: () => void; onPay: () => void }) {
+function Home({ me, settings, onOpen, onSettings, onPay, onJoin }: { me: MemberKeys; settings: Settings; onOpen: (id: string) => void; onSettings: () => void; onPay: () => void; onJoin: () => void }) {
   const [text, setText] = useState("");
   const [scanning, setScanning] = useState(false);
   const [err, setErr] = useState("");
@@ -172,6 +176,7 @@ function Home({ me, settings, onOpen, onSettings, onPay }: { me: MemberKeys; set
       <p className="mono">{me.address}</p>
       <button onClick={() => setScanning(true)}>Scan a proposal QR</button>
       <button className="secondary" onClick={onPay}>New payment</button>
+      <button className="secondary" onClick={onJoin}>Join a treasury</button>
       {scanning && <Scanner onResult={(t) => { setScanning(false); open(t); }} onCancel={() => setScanning(false)} />}
       <label>Or paste the proposal link
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="https://…#/p/…" autoCapitalize="none" />

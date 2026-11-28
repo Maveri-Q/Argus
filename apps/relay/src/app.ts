@@ -54,7 +54,7 @@ const HEX64 = /^[0-9a-f]{64}$/;
 export function createApp(opts: { store: Store; chain: Chain; origins?: string[] }) {
   const { store, chain } = opts;
   const app = new Hono();
-  app.use("*", cors({ origin: opts.origins ?? "*", allowMethods: ["GET", "POST"], allowHeaders: ["content-type"] }));
+  app.use("*", cors({ origin: opts.origins ?? "*", allowMethods: ["GET", "POST", "PUT"], allowHeaders: ["content-type"] }));
 
   const load = async (id: string): Promise<Record | null> => {
     const s = await store.get(`p:${id}`);
