@@ -150,7 +150,9 @@ export async function reviewProposal(opts: { id: string; relay: RelayClient; cha
   const proposer = ic.intent && !ic.problems.length ? ic.intent.proposer : -1;
   const iAmProposer = proposer >= 0 && proposer === slot;
   let waitingForProposer = false;
-  if (proposer >= 0 && !iAmProposer && !crossCheck.some((c) => c.slot === proposer && c.ok)) {
+  // Only when the proposer gave no signature at all. A signature that fails Cross-Check is already a refusal of
+  // its own, and "has not confirmed yet" would be the wrong reason.
+  if (proposer >= 0 && !iAmProposer && !crossCheck.some((c) => c.slot === proposer)) {
     refusals.push(`Member ${proposer + 1} proposed this and has not confirmed it on their phone yet. Their signature on the intent comes first.`);
     waitingForProposer = true;
   }
