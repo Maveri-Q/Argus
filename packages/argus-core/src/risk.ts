@@ -1,6 +1,6 @@
 // Risk flags for a decoded QoreChain transaction. Ethereum Safe transactions use the same call rules (safe-xray.ts).
 // CRITICAL means the phone makes the signer type a confirmation phrase before it will sign.
-import type { Intent, TxSummary } from "./decode.ts";
+import { formatCoin, type Intent, type TxSummary } from "./decode.ts";
 
 export type Level = "CRITICAL" | "HIGH" | "MEDIUM" | "INFO";
 export interface Flag {
@@ -14,6 +14,9 @@ export interface Flag {
 }
 
 const MAX_UINT256 = (1n << 256n) - 1n;
+const UNLIMITED_FROM = 1n << 128n;
+/** A normal Argus fee is about 0.05 QOR. Above 1 QOR the signer must type the phrase. */
+export const MAX_FEE_UQOR = 1_000_000n;
 
 export const CRITICAL_CALLS: Record<string, string> = {
   transferOwnership: "Hands control of this contract to another address. This is how Radiant lost its lending pools.",
@@ -43,16 +46,23 @@ function flagsFor(i: Intent, idx: number, treasury: string): Flag[] {
       break;
     case "bank.send":
       if (i.from !== treasury) f.push({ level: "CRITICAL", message: idx, title: "Not from this treasury", why: `Sends from ${i.from}.` });
+      if (i.amount.some((c) => c.denom !== "uqor"))
+        f.push({ level: "HIGH", message: idx, title: "Sends a token other than QOR", why: `Sends ${i.amount.map((c) => c.denom).join(", ")}. Check every amount, not only the first.` });
       break;
     case "crossvm.call": {
       if (i.sender !== treasury) f.push({ level: "CRITICAL", message: idx, title: "Not from this treasury", why: `Sender is ${i.sender}.` });
+      if (i.targetVm.toLowerCase() === "evm" && !/^0x[0-9a-f]{40}$/i.test(i.targetContract)) {
+        f.push({ level: "CRITICAL", message: idx, title: "Not a contract address", why: `${i.targetContract} is not one 20-byte address, so you cannot know which contract runs.` });
+        break;
+      }
       if (!i.call) {
         f.push({ level: "CRITICAL", message: idx, title: "Unknown contract call", why: "Argus cannot read the call data, so it could do anything the contract allows." });
         break;
       }
       const why = CRITICAL_CALLS[i.call.functionName];
       if (why) f.push({ level: "CRITICAL", message: idx, title: `Admin call: ${i.call.functionName}`, why });
-      if (i.call.functionName === "approve" && BigInt(i.call.args[1]) === MAX_UINT256)
+      // 2^128 or more is as good as unlimited (nobody reads a 39-digit number), not only exactly 2^256 - 1.
+      if (i.call.functionName === "approve" && BigInt(i.call.args[1]) >= UNLIMITED_FROM)
         f.push({ level: "HIGH", message: idx, title: "Unlimited approval", why: UNLIMITED_WHY });
       if (i.call.functionName === "setPaused" && i.call.args[0] === "false")
         f.push({ level: "HIGH", message: idx, title: "Unpause", why: "Turns releases back on." });
@@ -69,6 +79,11 @@ function flagsFor(i: Intent, idx: number, treasury: string): Flag[] {
 export function assessRisk(s: TxSummary, treasury: string): Flag[] {
   const flags = s.messages.flatMap((m, i) => flagsFor(m, i, treasury));
   if (s.messages.length === 0) flags.push({ level: "HIGH", message: -1, title: "No messages", why: "This transaction does nothing." });
+  // The fee is not in the intent sentence, so it gets its own rule: a hacked dashboard could otherwise burn the
+  // treasury into fees with every check green.
+  const feeUqor = s.fee.amount.filter((c) => c.denom === "uqor").reduce((a, c) => a + BigInt(c.amount), 0n);
+  if (feeUqor > MAX_FEE_UQOR) flags.push({ level: "CRITICAL", message: -1, title: "Very high fee", why: `The fee is ${s.fee.amount.map(formatCoin).join(" + ")}. A normal fee is about 0.05 QOR. The fee goes to validators and does not come back.` });
+  if (s.fee.amount.some((c) => c.denom !== "uqor")) flags.push({ level: "HIGH", message: -1, title: "Fee in another token", why: `The fee is ${s.fee.amount.map(formatCoin).join(" + ")}.` });
   if (s.fee.granter || s.fee.payer) flags.push({ level: "HIGH", message: -1, title: "Someone else pays the fee", why: `payer ${s.fee.payer || "-"}, granter ${s.fee.granter || "-"}` });
   if (s.nonCriticalExtensionOptions.length) flags.push({ level: "HIGH", message: -1, title: "Extra extensions", why: s.nonCriticalExtensionOptions.join(", ") });
   return flags;

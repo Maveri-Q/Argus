@@ -174,8 +174,8 @@ export async function reviewProposal(opts: { id: string; relay: RelayClient; cha
     chainLines: chain.chain,
     chainAgrees: chain.ok,
     fingerprint: proposalFingerprint(p),
-    // For sealed proposals the relay cannot check signatures, so only a stored signature that verifies counts.
-    alreadySignedRound1: slot >= 0 && Boolean(record.pq[String(slot)]) && (!record.sealed || verifyRound1(p, opts.me.pqPublicKey, fromBase64(record.pq[String(slot)]))),
+    // Only a stored signature that verifies on this phone counts. Never take the relay's word for it.
+    alreadySignedRound1: slot >= 0 && Boolean(record.pq[String(slot)]) && verifyRound1(p, opts.me.pqPublicKey, fromBase64(record.pq[String(slot)])),
     inRound2Set: p.classicalSigners.includes(slot),
     sealed: Boolean(record.sealed),
     intent: ic.intent,
@@ -201,6 +201,8 @@ export async function approveRound1(r: Review, me: MemberKeys, relay: RelayClien
  * signature completes round 2 assembles the transaction and broadcasts it straight to the chain.
  */
 export async function approveRound2(r: Review, me: MemberKeys, relay: RelayClient, chain?: ChainSocket): Promise<{ done: boolean; why?: string; hash?: string }> {
+  // Same rule as round 1: a review that refused means no signature, whatever screen asked for it.
+  if (!r.ok) throw new Error("Refusing to sign: " + r.refusals.join(" "));
   if (!r.inRound2Set) return { done: false, why: "You are not in the round-2 set for this proposal." };
   const rec = await relay.get(r.record.id);
   let fb: Uint8Array;

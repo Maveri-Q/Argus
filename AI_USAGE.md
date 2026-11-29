@@ -379,3 +379,23 @@ REST (`api-testnet.qore.host`) and RPC over HTTP (`rpc-testnet.qore.host`). Than
 What the AI did: checked the headers (`Access-Control-Allow-Origin: *` on GET, POST and the preflight), then ran
 both calls from the live Argus Eye page in a browser. Both answered (network qorechain-diana, block 10,935,248).
 Updated the threat model and a code comment. No app code changed: the apps keep using the RPC WebSocket.
+
+## 29 Nov 2026: second review, scored with hidden bugs
+
+What Maverick decided: no public request for a code review (he did not want to share the idea before the
+deadline). Instead, a stronger AI review: several reviewers with one area each, proof by failing tests, a check of
+every finding, hidden bugs to score them, and a second model. The AI also drafted a Discord message for him,
+with questions to the QoreChain team about how the PQC multisig is meant to work.
+
+What the AI did:
+- Hid 3 bugs in a copy of the code (no git history). All 148 tests still passed, which showed 3 test gaps.
+- Ran 4 fresh reviewers (2 Claude Opus, 2 Claude Sonnet; 2 Fable runs stopped at once because that model needs
+  paid credits, so they were rerun on Sonnet). They found 3 of 3 hidden bugs.
+- Ran every reviewer test on the real code. 12 real findings; fixed 11, each with its test now in the repo. The
+  round-2 signer set not being in the 4-word code is a stated limit.
+- Wrote docs/AUDIT.md section 8 and saved the 4 reports.
+
+Mistakes the AI made: the first attempt to make the review copy failed, and because the commands were chained
+with ";" the hidden bugs were written into the real repo for a moment. Undone from git at once, before anything
+was committed or deployed. Every later step stopped on the first error. Two reviewer tests checked the hidden bug
+itself and were rewritten to check the fix; the files say so.

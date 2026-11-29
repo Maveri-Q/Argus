@@ -3,7 +3,7 @@
 What we checked, with which tools, and what is still open. Every result below can be reproduced from this
 repo. The raw outputs are in [`docs/audit/`](audit/). Testnet only.
 
-Last run: 27 Nov 2026.
+Last run: 29 Nov 2026.
 
 ## Summary
 
@@ -12,12 +12,13 @@ Last run: 27 Nov 2026.
 | Everything Argus claims, against the live chain | `npm run verify` (uses `@qorechain/qore-cli`) | **38 of 38 PASS** |
 | Contract static analysis | Slither 0.11.6, 102 detectors | **0 findings** on ArgusVault |
 | Contract tests | Foundry: 19 unit tests (3 fuzzed, 1,000 runs each) + 1 suite of 6 invariants (16,384 random calls) | **20 of 20 pass** |
-| Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, trusted lists, sealing, Intent Lock, Judge Mode bot rules and tampers | **132 of 132 pass** |
-| Relay tests | vitest: sealed-proposal rules and signed uploads, Judge Mode guards and rate limits, with a fake chain and real keys | **16 of 16 pass** |
+| Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, trusted lists, sealing, Intent Lock, Judge Mode bot rules and tampers | **152 of 152 pass** (20 from the second review, section 8) |
+| Relay tests | vitest: sealed-proposal rules and signed uploads, Judge Mode guards and rate limits, with a fake chain and real keys | **21 of 21 pass** (5 from the second review) |
 | The live apps are the code in this repo | `scripts/release.mts check`: ML-DSA-87 release signature, reproducible rebuild, live files | see README, Signed releases |
 | Multisig bytes match QoreChain's own Go code | 19 vectors from `qorechain-core` `x/pqc/types` | **byte for byte** |
 | Cryptography inventory | QoreScan 0.1.0, CycloneDX 1.6 CBOM | [`cbom.cdx.json`](audit/cbom.cdx.json), 42 entries |
 | Dependency advisories | `pnpm audit --prod` | 3, none in shipped code (see below) |
+| Second review, scored with 3 hidden bugs | 4 fresh AI agents (Opus and Sonnet), each with one area | **3 of 3 hidden bugs found**, 12 real findings, 11 fixed (section 8) |
 | QCAI AI audit (QoreChain dashboard) | as in Workshop 2 | **92/100, 2 findings, both explained** (section 7) |
 
 ## 1. `npm run verify`: the live chain
@@ -132,7 +133,12 @@ the 2-of-3 member set, which `npm run verify` checks.
 - **Classical keys are still there.** Round 2 uses secp256k1 because the chain needs a classical multisig
   signature too. A quantum attacker who breaks them still needs 2 of 3 ML-DSA-87 signatures.
 - **Testnet only, one public node.** If the node is down, phones refuse to sign rather than sign blind.
-- **No human audit.** These are tools and our own review.
+- **The 4-word code does not cover who signs round 2.** The proposal id is the hash of the chain's own round-1
+  sign bytes, and those leave out the round-2 signer list. A hacked relay can show different phones different
+  round-2 lists under the same 4 words. That can stall a payment. It cannot get an unapproved payment signed: the
+  body, memo, fee and messages are all inside the hash. Found in the second review (section 8); a test marks it as
+  a known failure.
+- **No human audit.** These are tools, our own review, and a second review by AI agents (section 8).
 
 ## 7. QCAI AI audit (QoreChain dashboard)
 
@@ -150,3 +156,52 @@ expect for Solidity: the ML-DSA-87 check happens on the chain, before the EVM ru
 **Stage 2.** Workshop 2's flow is: fix, then audit again. We changed no contract code (both findings are explained,
 not fixed), and the contract is deployed, so stage 2 is this same contract. ArgusVault was written after the main
 design, so there is no buggy first draft to compare.
+
+## 8. Second review: 4 AI reviewers, scored with hidden bugs (29 Nov 2026)
+
+**This is not a human audit.** Four fresh AI agents reviewed the code. They saw only the repo and
+[THREAT_MODEL.md](THREAT_MODEL.md), not how it was built. Two ran on Claude Opus and two on Claude Sonnet, so they
+did not all share one model's blind spots. Their reports are in [`audit/review-2026-11-29/`](audit/review-2026-11-29/).
+
+**How we scored them.** Before the review, we hid 3 real-looking bugs in their copy of the code, one per area,
+and did not tell them. All 148 existing tests still passed with the bugs in. That told us our tests had 3 gaps.
+
+| Hidden bug | Area | Found? |
+|---|---|---|
+| The intent sentence showed only the first coin of a payment | Intent Lock | **Yes** (2 reviewers) |
+| The phone did not check the proposal's chain id | Signed bytes | **Yes** (2 reviewers) |
+| The Judge Mode limit trusted the `X-Forwarded-For` header, which anyone can fake | Judge Mode | **Yes** |
+
+**3 of 3 found.** That is why the rest of their results are worth taking seriously. It does not prove they found
+everything.
+
+**Rules.** A finding counted only with a test that fails. Then we ran every test on the real code (without the
+hidden bugs). Only tests that still failed there counted as real. Their tests are now part of the repo
+(`packages/argus-core/test/review/`, `apps/relay/test/review/`). Two were rewritten where they tested the hidden
+bug itself, and the files say so.
+
+**Real findings, all fixed except the last one:**
+
+| # | Severity | Finding | Fix |
+|---|---|---|---|
+| 1 | Medium | Reopening a proposal you signed in round 1 gave the round-2 signature even when the fresh review said "Do not sign". "Already signed" also took the relay's word. | Round 2 refuses unless the review passes. "Already signed" means a signature that verifies on this phone. |
+| 2 | Medium | Any fee passed with no warning, and the fee is not in the intent sentence. | A fee above 1 QOR is CRITICAL (type the phrase). A fee in another token is HIGH. |
+| 3 | Medium | A member-set change showed only 8 hex digits (32 bits) of each key, and not the algorithm. | 16 hex digits (64 bits) and the algorithm name are in the sentence. |
+| 4 | Medium | The relay recorded any transaction of the treasury as a proposal's broadcast, and could overwrite a result. | The hash must be the proposal's own transaction (or, for sealed ones, use its sequence). A recorded result is never replaced by another hash. |
+| 5 | Medium | Anyone could flood a treasury's proposal list and push real proposals out. | When the list is full, unsigned proposals go first. A proposal a member has signed is never pushed out. |
+| 6 | Medium | A Judge Mode payment that timed out was not counted, so a retry could make the funder pay again. | The attempt is counted before paying. |
+| 7 | Low-medium | "Tamper with this" had no limit, so it could fill the relay's storage. | 30 a day per judge, and one stored record per judge. |
+| 8 | Low | `approve(x, 2^256 - 2)` was not flagged as unlimited. | Any amount of 2^128 or more is flagged. |
+| 9 | Low | An EVM target that was not one 20-byte address was accepted. | It is refused (no sentence) and flagged CRITICAL. |
+| 10 | Low | Invisible and right-to-left characters could reorder the sentence on screen. | They are shown as `\u{...}` in the sentence and in the proposer's words. |
+| 11 | Low | The settings of a queued call (gas, max factor) were not in the sentence. | They are now. |
+| 12 | Low | Not covered by the 4-word code: who signs round 2. | **Not fixed** (see section 6). It can stall a payment, not steal one. Changing the id would touch every app 3 days before the deadline. |
+| 13 | Suggestion | A payment in a token other than QOR had no warning. | Now HIGH. |
+
+**Concerns without a failing test** (listed in the reports, not fixed): the relay's `title` is not signed
+(display only); the chain's PQC multisig check is in closed code, so some byte-level edge cases could not be
+checked against it; one node is trusted for the member set.
+
+**Mistake we made while setting this up.** The first attempt to make the reviewers' copy failed, and the hidden
+bugs were briefly written into the real repo instead. They were undone from git at once. Nothing was committed or
+deployed with them.

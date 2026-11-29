@@ -105,7 +105,7 @@ describe("decoder edge cases", () => {
   it("dangerous EVM admin calls are CRITICAL; unreadable calldata too; unlimited approval HIGH", () => {
     const abi = parseAbi(["function renounceOwnership()", "function upgradeTo(address)", "function approve(address,uint256)"]);
     const mk = (data: string) => ({
-      messages: [{ type: "crossvm.call" as const, sender: TREASURY, targetVm: "evm", targetContract: "0xabc", payloadHex: data.slice(2), funds: [], async: false, asyncGasLimit: "0", asyncMaxFactor: "0", call: decodeCalldata(data.slice(2)) }],
+      messages: [{ type: "crossvm.call" as const, sender: TREASURY, targetVm: "evm", targetContract: "0x00000000000000000000000000000000000000ab", payloadHex: data.slice(2), funds: [], async: false, asyncGasLimit: "0", asyncMaxFactor: "0", call: decodeCalldata(data.slice(2)) }],
       memo: "", timeoutHeight: "0", fee: { amount: [], gasLimit: "0", payer: "", granter: "" }, extensionOptions: [], nonCriticalExtensionOptions: [],
     });
     expect(hasCritical(assessRisk(mk(encodeFunctionData({ abi, functionName: "renounceOwnership" })), TREASURY))).toBe(true);

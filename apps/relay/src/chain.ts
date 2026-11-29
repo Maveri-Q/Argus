@@ -26,7 +26,7 @@ export interface Chain {
   /** "" if the QoreSeal recipient card matches the account's ML-KEM and ML-DSA keys on chain, else why not. */
   checkCard(address: string, card: unknown): Promise<string>;
   /** A committed tx, or null. sender = the first message's sender. */
-  txResult(hash: string): Promise<{ code: number; rawLog: string; sender: string } | null>;
+  txResult(hash: string): Promise<{ code: number; rawLog: string; sender: string; sequence?: string } | null>;
 }
 
 export function liveChain(rest = NODE_REST, f: typeof fetch = fetch): Chain {
@@ -75,7 +75,7 @@ export function liveChain(rest = NODE_REST, f: typeof fetch = fetch): Chain {
       if (!r.ok) return null;
       const j: any = await r.json();
       const m = j.tx?.body?.messages?.[0] ?? {};
-      return { code: Number(j.tx_response.code), rawLog: j.tx_response.raw_log ?? "", sender: m.from_address ?? m.sender ?? "" };
+      return { code: Number(j.tx_response.code), rawLog: j.tx_response.raw_log ?? "", sender: m.from_address ?? m.sender ?? "", sequence: String(j.tx?.auth_info?.signer_infos?.[0]?.sequence ?? "") };
     },
     async broadcast(txBase64) {
       const r = await f(rest + "/cosmos/tx/v1beta1/txs", {

@@ -264,7 +264,8 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
       .then((r) => {
         if (cancelled) return;
         setReview(r);
-        if (r.alreadySignedRound1) setStage("waiting");
+        // Go on to round 2 only if the fresh review passes. A refusal is shown, never signed past.
+        if (r.alreadySignedRound1 && r.ok) setStage("waiting");
       })
       .catch((e) => !cancelled && setErr(e.message));
     return () => {

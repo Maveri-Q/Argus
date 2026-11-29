@@ -23,6 +23,11 @@ export interface SignedIntent {
 }
 
 const coins = (cs: Coin[]) => (cs.length ? cs.map(formatCoin).join(" + ") : "nothing");
+const EVM_ADDRESS = /^0x[0-9a-f]{40}$/i;
+const algorithmName = (id: number) => (id === 1 ? "ML-DSA-87" : `algorithm ${id}`);
+/** Invisible and direction-changing characters (control and format, e.g. U+202E) written as \u{202e}, so they
+ * cannot hide or reorder the rest of the sentence on screen. */
+export const visible = (s: string) => s.replace(/[\p{Cc}\p{Cf}]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
 
 /** The one sentence for these messages, or null if Argus cannot say what they do. */
 export function intentSentence(messages: Intent[], treasury: string): string | null {
@@ -34,12 +39,16 @@ export function intentSentence(messages: Intent[], treasury: string): string | n
         break;
       case "crossvm.call": {
         if (!m.call) return null;
+        // An EVM target must be exactly one 20-byte address. Anything else is not something Argus can name.
+        if (m.targetVm.toLowerCase() === "evm" && !EVM_ADDRESS.test(m.targetContract)) return null;
         const funds = m.funds.length ? `, sending ${coins(m.funds)}` : "";
-        parts.push(`On ${m.targetVm.toUpperCase()} contract ${m.targetContract}, call ${m.call.functionName}(${m.call.args.map((a) => JSON.stringify(a)).join(", ")})${funds}${m.async ? ", queued" : ""}`);
+        const queued = m.async ? `, queued (gas ${m.asyncGasLimit}, max factor ${m.asyncMaxFactor})` : "";
+        parts.push(`On ${m.targetVm.toUpperCase()} contract ${m.targetContract}, call ${m.call.functionName}(${m.call.args.map((a) => visible(JSON.stringify(a))).join(", ")})${funds}${queued}`);
         break;
       }
       case "pqc.registerMultisig":
-        parts.push(`Replace the member set: ${m.memberKeyHashes.length} members (keys ${m.memberKeyHashes.map((h) => h.slice(0, 8)).join(", ")}), ${m.threshold} must sign`);
+        // 16 hex digits (64 bits) of each key hash: far too many to grind a look-alike key. The algorithm is named.
+        parts.push(`Replace the member set: ${m.memberKeyHashes.length} ${algorithmName(m.algorithmId)} members (keys ${m.memberKeyHashes.map((h) => h.slice(0, 16)).join(", ")}), ${m.threshold} must sign`);
         break;
       default:
         return null;
@@ -48,7 +57,7 @@ export function intentSentence(messages: Intent[], treasury: string): string | n
   return parts.length ? parts.join("; ") : null;
 }
 
-const clean = (s?: string) => (s ?? "").replace(/[\r\n|]+/g, " ").replace(/\s+/g, " ").trim();
+const clean = (s?: string) => (s ?? "").replace(/[\r\n|]+/g, " ").replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/\s+/g, " ").trim();
 
 /** The memo text. Throws if it does not fit in 256 bytes (then shorten the label or reason). */
 export function intentMemo(i: SignedIntent): string {
@@ -70,9 +79,10 @@ export function parseIntentMemo(memo: string): SignedIntent | null {
   let rest = memo.slice(m[0].length);
   const out: SignedIntent = { proposer: Number(m[1]) - 1, sentence: "" };
   const why = rest.lastIndexOf(" | why: ");
-  if (why >= 0) { out.reason = rest.slice(why + 8); rest = rest.slice(0, why); }
+  // The proposer's own words are shown with hidden characters made visible (a memo can be written by hand).
+  if (why >= 0) { out.reason = visible(rest.slice(why + 8)); rest = rest.slice(0, why); }
   const to = rest.lastIndexOf(" | to: ");
-  if (to >= 0) { out.label = rest.slice(to + 7); rest = rest.slice(0, to); }
+  if (to >= 0) { out.label = visible(rest.slice(to + 7)); rest = rest.slice(0, to); }
   out.sentence = rest;
   return out;
 }

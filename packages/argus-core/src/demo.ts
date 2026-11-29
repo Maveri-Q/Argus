@@ -30,6 +30,8 @@ export const DEMO_LIMITS = {
   /** New demo treasuries per address of the visitor (per day) and in total (per day). */
   perIpPerDay: 3,
   perDay: 20,
+  /** "Tamper with this" tries per judge per day (each one is checked by a bot, so it costs the relay work). */
+  tampersPerDay: 30,
   /** The funder stops below this balance, and says so. */
   funderFloorUqor: 1_000_000n,
 };

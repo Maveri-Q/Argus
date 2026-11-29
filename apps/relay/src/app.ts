@@ -9,7 +9,7 @@
 // cannot fake the chain's answers.
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { fromBase64, toBase64, fromBech32 } from "@cosmjs/encoding";
+import { fromBase64, toBase64, toHex, fromBech32 } from "@cosmjs/encoding";
 import { Secp256k1, Secp256k1Signature, sha256 } from "@cosmjs/crypto";
 import { SignDoc } from "cosmjs-types/cosmos/tx/v1beta1/tx";
 import {
@@ -78,6 +78,23 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     return JSON.parse(t);
   };
 
+  // A treasury's list keeps at most LIST_MAX proposals. Anyone may post an unsigned proposal, so when the list is
+  // full the oldest ones with no signature go first. A proposal a member has signed is never pushed out: only a
+  // member can add a signature (each is checked against their key on chain), so junk cannot crowd it out.
+  const LIST_MAX = 200;
+  const addToList = async (treasury: string, id: string) => {
+    const listKey = `t:${treasury}`;
+    const list: string[] = JSON.parse((await store.get(listKey)) ?? "[]");
+    if (list.includes(id)) return;
+    let next = [id, ...list];
+    if (next.length > LIST_MAX) {
+      const recs = await Promise.all(next.map(load));
+      const signed = new Set(next.filter((x, i) => recs[i] && Object.keys(recs[i]!.pq).length > 0));
+      for (let i = next.length - 1; i > 0 && next.length > LIST_MAX; i--) if (!signed.has(next[i])) next.splice(i, 1);
+    }
+    await store.put(listKey, JSON.stringify(next));
+  };
+
   app.get("/health", (c) => c.json({ ok: true, chainId: CHAIN_ID }));
 
   // ---- proposals
@@ -97,9 +114,7 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     await locked(`t:${p.treasury}`, async () => {
       if (await load(id)) return;
       await save({ id, proposal: p, treasury: p.treasury, sequence: p.sequence, createdAt: new Date().toISOString(), pq: {}, classical: {} });
-      const listKey = `t:${p.treasury}`;
-      const list: string[] = JSON.parse((await store.get(listKey)) ?? "[]");
-      if (!list.includes(id)) await store.put(listKey, JSON.stringify([id, ...list].slice(0, 200)));
+      await addToList(p.treasury, id);
     });
     return c.json({ id });
   });
@@ -151,9 +166,7 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     await locked(`t:${s.treasury}`, async () => {
       if (await load(s.id)) return;
       await save({ id: s.id, sealed: s, treasury: s.treasury, sequence: s.sequence, createdAt: new Date().toISOString(), pq: {}, classical: {} });
-      const listKey = `t:${s.treasury}`;
-      const list: string[] = JSON.parse((await store.get(listKey)) ?? "[]");
-      if (!list.includes(s.id)) await store.put(listKey, JSON.stringify([s.id, ...list].slice(0, 200)));
+      await addToList(s.treasury, s.id);
     });
     return c.json({ id: s.id });
   });
@@ -200,9 +213,16 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     } catch (e: any) {
       return bad(c, "bad request: " + e.message);
     }
+    // Never replace a recorded result, and accept only the transaction this proposal became: for a plain proposal
+    // the relay has the bytes, so the hash must be theirs; a sealed one must at least use the proposal's sequence.
+    // (The same hash may come again: the block result replaces the first, CheckTx-only answer.)
+    if (r.broadcast && r.broadcast.hash !== hash) return bad(c, "this proposal already has a recorded broadcast", 409);
+    if (!r.sealed && (!r.txBytes || hash !== toHex(sha256(fromBase64(r.txBytes))).toUpperCase()))
+      return bad(c, "that hash is not this proposal's transaction");
     const tx = await chain.txResult(hash);
     if (!tx) return bad(c, "the chain does not have this transaction (yet)", 404);
     if (tx.sender !== r.treasury) return bad(c, "that transaction is not from this treasury");
+    if (r.sealed && tx.sequence !== String(r.sequence)) return bad(c, "that transaction uses another sequence than this proposal");
     r.broadcast = { hash, code: tx.code, rawLog: tx.rawLog };
     await save(r);
     return c.json(r.broadcast);

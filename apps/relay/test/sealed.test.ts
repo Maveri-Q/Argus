@@ -23,7 +23,7 @@ function memStore(): Store {
 const keys = [0, 1, 2].map(() => generatePqcKeypair());
 const outsider = generatePqcKeypair();
 
-function fakeChain(txs: Record<string, { code: number; rawLog: string; sender: string }> = {}): Chain {
+function fakeChain(txs: Record<string, { code: number; rawLog: string; sender: string; sequence?: string }> = {}): Chain {
   const t: TreasuryOnChain = {
     address: TREASURY, accountNumber: 1n, sequence: 5n, pubkey: {} as any,
     memberClassicalKeys: [new Uint8Array(33), new Uint8Array(33), new Uint8Array(33)],
@@ -52,7 +52,7 @@ const post = (path: string, body: unknown) =>
   app.request(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 beforeEach(() => {
-  app = createApp({ store: memStore(), chain: fakeChain({ [HASH]: { code: 0, rawLog: "", sender: TREASURY }, ["EF".repeat(32)]: { code: 0, rawLog: "", sender: OTHER } }) });
+  app = createApp({ store: memStore(), chain: fakeChain({ [HASH]: { code: 0, rawLog: "", sender: TREASURY, sequence: "5" }, ["EF".repeat(32)]: { code: 0, rawLog: "", sender: OTHER, sequence: "5" }, ["AB".repeat(32)]: { code: 0, rawLog: "", sender: TREASURY, sequence: "4" }, ["BC".repeat(32)]: { code: 0, rawLog: "", sender: TREASURY, sequence: "5" } }) });
 });
 
 describe("sealed proposals on the relay", () => {
@@ -111,9 +111,14 @@ describe("sealed proposals on the relay", () => {
     expect((await post(`/proposals/${ID}/broadcasted`, { hash: "00".repeat(32) })).status).toBe(404);
     expect((await post(`/proposals/${ID}/broadcasted`, { hash: "EF".repeat(32) })).status).toBe(400);
     expect((await post(`/proposals/${ID}/broadcasted`, { hash: "nothex" })).status).toBe(400);
+    // An older transaction of the same treasury (another sequence) is not this proposal's.
+    expect((await post(`/proposals/${ID}/broadcasted`, { hash: "AB".repeat(32) })).status).toBe(400);
     const ok = await post(`/proposals/${ID}/broadcasted`, { hash: HASH.toLowerCase() });
     expect(ok.status).toBe(200);
     expect((await ok.json()).hash).toBe(HASH);
+    // Once recorded, another hash cannot replace it; the same hash may report again.
+    expect((await post(`/proposals/${ID}/broadcasted`, { hash: "BC".repeat(32) })).status).toBe(409);
+    expect((await post(`/proposals/${ID}/broadcasted`, { hash: HASH })).status).toBe(200);
   });
 
   it("will not broadcast a sealed proposal itself (it cannot build it)", async () => {

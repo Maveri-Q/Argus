@@ -105,11 +105,13 @@ export function addDemoRoutes(app: Hono, o: {
       const bal = BigInt((await fetchBalances(chain, k.funder.address)).find((b) => b.denom === DENOM)?.amount ?? "0");
       if (bal < DEMO_LIMITS.funderFloorUqor) return bad(c, "The demo funder is out of test QOR. The team has been told. Try again later.", 503);
       const t = demoTreasuryKey(k.bots, pub);
+      // Count the attempt BEFORE paying: if the payment times out after it was sent, it still counts, so a retry
+      // cannot make the funder pay again past the limits.
+      await o.store.put(ipKey, String(ipUsed + 1));
+      await o.store.put(dayKey, String(dayUsed + 1));
       const fundTx = await fundDemo(chain, CHAIN_ID, k.funder, address, t.address);
       const rec: JudgeRecord = { judge: address, classicalPublicKey: toBase64(pub), treasury: t.address, fundTx, createdAt: now().toISOString() };
       await o.store.put(`demo:j:${address}`, JSON.stringify(rec));
-      await o.store.put(ipKey, String(ipUsed + 1));
-      await o.store.put(dayKey, String(dayUsed + 1));
       return c.json(rec);
     });
   }));
@@ -189,6 +191,10 @@ export function addDemoRoutes(app: Hono, o: {
     }
     const rec = await getJ(address);
     if (!rec || !(await o.store.get(`demo:t:${rec.treasury}`))) return bad(c, "Make your demo treasury first.", 404);
+    const tcKey = `demo:tc:${now().toISOString().slice(0, 10)}:${address}`;
+    const tc = Number((await o.store.get(tcKey)) ?? "0");
+    if (tc >= DEMO_LIMITS.tampersPerDay) return bad(c, `You tried ${tc} tampers today. That is the limit. Try again tomorrow.`, 429);
+    await o.store.put(tcKey, String(tc + 1));
     const chain = new ChainSocket(o.rpc);
     const acc = await fetchBaseAccount(chain, rec.treasury);
     if (!acc) return bad(c, "The demo treasury is not on chain yet.", 409);
@@ -197,6 +203,11 @@ export function addDemoRoutes(app: Hono, o: {
     const [botA, botB] = k.bots;
     const a = demoTamper({ chainId: CHAIN_ID, treasury: rec.treasury, t, accountNumber: acc.accountNumber, sequence: acc.sequence, proposer: botA, honestTo: k.funder.address, humanSlot, change, to, uqor });
     const id = proposalId(a.served);
+    // One tamper record per judge: the previous one is cleared, so looping this cannot fill the relay's storage.
+    const lastKey = `demo:tamper:${address}`;
+    const last = await o.store.get(lastKey);
+    if (last && last !== id) await o.store.put(`p:${last}`, "");
+    await o.store.put(lastKey, id);
     await o.store.put(`p:${id}`, JSON.stringify({
       id, proposal: a.served, treasury: rec.treasury, sequence: a.served.sequence, createdAt: now().toISOString(),
       pq: { [String(a.proposerSlot)]: toBase64(a.proposerSig) }, classical: {}, demoTamper: change,

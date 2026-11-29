@@ -304,9 +304,12 @@ The relay checks that against the member's key on chain and refuses anyone else.
 
 - `npm run verify`: 38 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every
   treasury transaction again, from the raw bytes on chain.
-- `pnpm test`: 148 TypeScript tests. `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
+- `pnpm test`: 173 TypeScript tests (25 of them from the second review). `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
 - [docs/AUDIT.md](docs/AUDIT.md): Slither (0 findings), Foundry, a QoreScan CBOM, dependency advisories, a
   self-review checklist and known limits.
+- A second review by 4 fresh AI agents, scored with 3 bugs we hid in their copy: **they found 3 of 3**, plus 12
+  real problems. 11 are fixed, each with a test; one is a stated limit. It is not a human audit.
+  [docs/AUDIT.md, section 8](docs/AUDIT.md#8-second-review-4-ai-reviewers-scored-with-hidden-bugs-29-nov-2026).
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): what each defence stops and what it does not.
 
 ## Run it yourself
