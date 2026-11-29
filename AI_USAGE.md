@@ -399,3 +399,22 @@ Mistakes the AI made: the first attempt to make the review copy failed, and beca
 with ";" the hidden bugs were written into the real repo for a moment. Undone from git at once, before anything
 was committed or deployed. Every later step stopped on the first error. Two reviewer tests checked the hidden bug
 itself and were rewritten to check the fix; the files say so.
+
+## 29 Nov 2026: Argus Eye redesign
+
+What Maverick did: asked for a new look that does not feel generic, picked the idea from a mockup (the peacock
+feather eye from the Argus myth), and approved building it.
+
+What the AI did:
+- Looked through godly.website and awwwards.com for references and drew the mockup.
+- Wrote the eye (apps/eye/src/Ocellus.tsx), the new styles, the new review screen and the receipt. The signing
+  logic is unchanged: the same refusals, the same CRITICAL phrase, the same round 1 and round 2 calls.
+- Each ring of the eye and each tick in the sentence comes from the finished review on the phone. They appear one
+  by one after the checks are done; nothing is ticked on a timer before a result exists.
+- Signing is now "press and hold the eye" (keyboard: hold Space or Enter).
+- Tested by hand on testnet at phone size: Judge Mode setup, a payment signed by holding the eye, the receipt,
+  and two "swap the recipient" tampers, which turned the eye red and showed "Do not sign". The 4 transactions
+  are in docs/ADDRESSES.md.
+
+Mistakes the AI made: one scripted edit dropped part of the CRITICAL-phrase input. The type check caught it at
+once and it was put back by hand before anything was committed.

@@ -80,7 +80,7 @@ export function DemoHome({ me, settings, onOpen, onPay, onLeave }: { me: MemberK
           <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
         </label>
       )}
-      <button className="secondary" disabled={busy} onClick={tamper}>{busy ? "The relay is changing it…" : "Tamper with this"}</button>
+      <button className="danger" disabled={busy} onClick={tamper}>{busy ? "The relay is changing it…" : "Tamper with this"}</button>
       {err && <p className="bad">{err} {FALLBACK}</p>}
       <p className="muted small">Your address: {me.address}</p>
       <button className="link" onClick={onLeave}>Leave the demo</button>
