@@ -69,7 +69,7 @@ h1 { font-weight: 850; font-stretch: 115%; font-size: 1.9rem; line-height: 1.02;
 h1.big { font-size: 2.6rem; margin-top: 64px; }
 h2 { font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; font-size: 1.1rem; margin: 32px 0 8px; }
 p { margin: 8px 0; }
-a { color: var(--warm-3); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a { color: var(--text); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 strong { font-weight: 700; }
 
 /* ---------- controls */
@@ -106,7 +106,7 @@ button.link {
   width: auto; display: inline-block; margin: 8px 0; padding: 4px 0; background: none; box-shadow: none; border-radius: 0;
   color: var(--soft); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-2);
 }
-:focus-visible { outline: 2px solid var(--warm-3); outline-offset: 3px; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 button:focus-visible { outline-offset: 4px; }
 
 /* hold to approve: the pill fills from the left while held */
@@ -122,19 +122,26 @@ button.hold:active:not(:disabled) { transform: none; }
 .mono, pre, .addr { font-family: var(--mono); font-size: 0.84em; word-break: break-all; }
 .good { color: var(--ok); }
 .bad { color: var(--bad-text); }
-p.warn, .warn { color: var(--amber); }
-.bot { color: var(--amber); }
+.soft { color: var(--soft); }
+/* warnings are a quiet glass note, not yellow text */
+p.warn { color: var(--soft); padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 14px; background: rgba(255, 255, 255, 0.05); }
+.bot { color: var(--soft); }
+.chip {
+  display: inline-block; margin: 6px 0 0; padding: 6px 12px; font-size: 0.78rem; color: var(--soft);
+  border: 1px solid var(--line-2); border-radius: 999px; background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
 
 /* a quiet glass note */
 .box { margin: 14px 0; padding: 12px 16px; color: var(--soft); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-radius: 18px; }
-.box.warn { border-color: rgba(255, 194, 122, 0.45); }
+.box.warn { border-color: var(--line-2); }
 .box.bad { border-color: rgba(255, 107, 107, 0.55); background: rgba(255, 60, 60, 0.07); }
 .box p:first-child { margin-top: 2px; }
 .facts { padding-left: 1.1em; word-break: break-word; color: var(--soft); }
 .facts li { margin: 4px 0; }
 .facts li::marker { color: var(--muted); }
 .intent { font-size: 1.2rem; word-break: break-word; margin: 4px 0; }
-.fingerprint { font-size: 1.5rem; font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; color: var(--warm-3); margin: 8px 0 0; line-height: 1.2; }
+.fingerprint { font-size: 1.5rem; font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; color: var(--text); margin: 8px 0 0; line-height: 1.2; }
 .words { columns: 2; column-gap: 28px; padding-left: 2em; font-family: var(--mono); font-size: 0.92rem; }
 .words li::marker { color: var(--muted); font-size: 0.8em; }
 .chainlines { font-size: 0.76rem; white-space: pre-wrap; padding: 12px 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 14px; color: #c8cde0; }
@@ -147,13 +154,13 @@ details[open] > summary::before { transform: rotate(45deg); }
 ol.members { padding-left: 1.3em; }
 ol.members li { margin: 0.45em 0; }
 ol.steps li { margin: 0.4em 0; }
-ol.steps li::marker { color: var(--warm-3); font-weight: 700; }
+ol.steps li::marker { color: var(--muted); font-weight: 700; }
 
 /* ---------- review: verdict, who has signed, the glass pane */
 .topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 10px; }
 .topline .verdict { margin: 6px 0 0; }
 .verdict.stop { color: var(--bad-text); }
-.verdict.hold { color: var(--amber); }
+.verdict.hold { color: var(--soft); }
 .because { color: var(--soft); margin: 6px 0 0; }
 .signers { display: flex; align-items: center; flex: none; padding-top: 8px; }
 .signers i {
@@ -162,7 +169,7 @@ ol.steps li::marker { color: var(--warm-3); font-weight: 700; }
 }
 .signers i:first-child { margin-left: 0; }
 .signers i.me { color: var(--text); width: 34px; height: 34px; font-size: 9.5px; }
-.signers i.in { background: var(--warm-3); color: var(--ink); }
+.signers i.in { background: var(--ok); color: var(--ink); }
 .signers span { margin-left: 8px; font-size: 0.78rem; color: var(--muted); }
 
 .pane, .piece {
@@ -181,7 +188,7 @@ ol.steps li::marker { color: var(--warm-3); font-weight: 700; }
 .to { font-size: 1.08rem; font-weight: 650; font-stretch: 108%; }
 .pane .addr, .piece .addr { display: block; font-size: 0.68rem; color: rgba(255, 255, 255, 0.55); margin-top: 8px !important; }
 .claim { font-size: 1.15rem; font-weight: 600; line-height: 1.35; margin-top: 6px !important; }
-.claim .addr { font-size: 0.7em; color: var(--warm-3); }
+.claim .addr { font-size: 0.7em; color: var(--muted); }
 .claim.bad { color: #ffb0b0; }
 .reason { margin-top: 12px !important; color: var(--soft); font-size: 0.92rem; }
 .pane.waiting { border-color: rgba(255, 194, 122, 0.5); }
@@ -221,6 +228,36 @@ ul.checks li.wait .mark { background: rgba(255, 194, 122, 0.16); color: var(--am
 ul.checks .tag { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
 .tally { color: var(--muted); font-size: 0.9rem; margin: 12px 0 0; }
 .tally.all { color: var(--ok); }
+
+/* ---------- Judge Mode home: members in one glass card, the two steps in their own */
+.demo-home h1 { margin-top: 14px; }
+.demo-grid { display: grid; gap: 16px; margin-top: 22px; }
+.demo-grid .pane { margin: 0; }
+.demo-steps { display: grid; gap: 16px; align-content: start; }
+.members-pane .lead, .step .lead { margin-bottom: 10px !important; }
+.member { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.member .av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 0.85rem; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line-2); color: var(--soft); }
+.member .av.me { background: #fff; color: var(--ink); font-size: 0.72rem; border: 0; }
+.member .who { font-weight: 650; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.member .addr { display: block; font-size: 0.7rem; color: var(--muted); margin-top: 2px !important; }
+.tagchip { font-size: 0.68rem; font-weight: 500; color: var(--muted); padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; }
+.members-pane .note { margin-top: 10px !important; }
+.treasury { display: block; margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.treasury span:first-child { font-size: 0.8rem; color: var(--muted); display: block; }
+.treasury .addr { font-size: 0.74rem; }
+.treasury:hover { border-color: var(--line-2); }
+.step h2 { margin: 0 0 6px; font-size: 1.35rem; }
+.step .soft { margin-bottom: 4px !important; }
+.options { display: grid; gap: 8px; margin: 14px 0 6px; }
+label.option { display: flex; gap: 12px; align-items: center; margin: 0; padding: 11px 14px; color: var(--text); font-size: 0.95rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.04); cursor: pointer; }
+label.option.on { border-color: rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.1); }
+
+/* wide screens: use the room. The app stays phone-first; review screens stay one readable column. */
+@media (min-width: 900px) {
+  main:has(.demo-home) { max-width: 64rem; }
+  .demo-grid { grid-template-columns: 1fr 1.15fr; align-items: start; }
+  main:has(.demo-home) .glow { width: 1100px; }
+}
 
 /* ---------- the receipt */
 .pane.receipt dl { margin: 18px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 16px; border-top: 1px dashed var(--line-2); padding-top: 14px; font-size: 0.9rem; }

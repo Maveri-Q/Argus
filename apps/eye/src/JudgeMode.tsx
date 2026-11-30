@@ -64,7 +64,7 @@ export function JudgeMode({ settings, onDone, onBack }: { settings: Settings; on
   return (
     <section>
       <h1>Judge Mode</h1>
-      <p className="warn">DEMO ONLY. Testnet. Your test key is kept unencrypted in this browser. It only ever holds test QOR.</p>
+      <p className="chip">Demo only · testnet · your test key is kept in this browser without a password. It only ever holds test QOR.</p>
       <ol className="steps">
         {steps.map((s, i) => (
           <li key={i} className={s.state === "done" ? "good" : ""}>

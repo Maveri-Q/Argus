@@ -6,7 +6,7 @@ import { ChainSocket, fetchMemberSet, DEMO_TAMPERS, type DemoTamper, type Member
 import { demoPost, botNotes, FALLBACK } from "./demo.ts";
 import { EXPLORER, type Settings } from "./settings.ts";
 
-export const BOT_LABEL = "Bot: demo stand-in. Real Argus treasuries have no bots.";
+export const BOT_LABEL = "The bots are demo stand-ins. Real Argus treasuries have no bots.";
 
 export function DemoHome({ me, settings, onOpen, onPay, onLeave }: { me: MemberKeys; settings: Settings; onOpen: (id: string) => void; onPay: () => void; onLeave: () => void }) {
   const [members, setMembers] = useState<string[] | null>(null);
@@ -43,46 +43,67 @@ export function DemoHome({ me, settings, onOpen, onPay, onLeave }: { me: MemberK
   };
 
   return (
-    <section>
-      <p className="warn">DEMO ONLY. Judge Mode on testnet. Your test key is unencrypted in this browser.</p>
+    <section className="demo-home">
+      <p className="chip">Demo only · testnet · your test key is kept in this browser without a password</p>
       <h1>Your demo treasury</h1>
-      <p>2 of 3 members must sign, with ML-DSA-87.</p>
-      <ol className="members">
-        {members === null && <li className="muted">Reading the members from the chain…</li>}
-        {members?.map((a, i) => (
-          <li key={a}>
-            Member {i + 1}: {a === me.address ? <strong>You</strong> : <span className="bot">{BOT_LABEL}</span>}
-            <br /><span className="mono small muted">{a}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="mono small"><a href={`${EXPLORER}/account/${settings.treasury}`} target="_blank" rel="noreferrer">Treasury {settings.treasury}</a></p>
+      <p className="soft">2 of 3 members must sign, with ML-DSA-87.</p>
 
-      <h2>1. Send a test payment</h2>
-      <p>You propose 0.01 QOR. Your phone writes the intent, you sign, a bot checks and signs, and it goes on chain.</p>
-      <button onClick={onPay}>Send a test payment</button>
+      <div className="demo-grid">
+        <div className="pane members-pane">
+          <p className="lead">Members</p>
+          {members === null && <p className="muted">Reading the members from the chain…</p>}
+          {members?.map((a, i) => (
+            <div className="member" key={a}>
+              <i className={a === me.address ? "av me" : "av"}>{a === me.address ? "You" : i + 1}</i>
+              <div>
+                <p className="who">{a === me.address ? "You" : `Bot ${i + 1}`}{a !== me.address && <span className="tagchip">demo stand-in</span>}</p>
+                <p className="addr">{a}</p>
+              </div>
+            </div>
+          ))}
+          <p className="small muted note">{BOT_LABEL}</p>
+          <a className="treasury" href={`${EXPLORER}/account/${settings.treasury}`} target="_blank" rel="noreferrer">
+            <span>Treasury</span><span className="addr">{settings.treasury}</span>
+          </a>
+        </div>
 
-      <h2>2. Be the hacker</h2>
-      <p>A bot proposes "Pay 0.05 QOR to the Argus demo funder" and signs it. You play a hacked relay: pick what to change. The relay serves your changed version, and your phone checks it like any member's phone.</p>
-      {DEMO_TAMPERS.map((t) => (
-        <label key={t.id} className="row">
-          <input type="radio" name="tamper" checked={change === t.id} onChange={() => setChange(t.id)} />
-          <span>{t.label}</span>
-        </label>
-      ))}
-      {(change === "recipient" || change === "recipient+intent") && (
-        <label>New recipient (optional; empty = a made-up attacker address)
-          <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="qor1…" autoCapitalize="none" spellCheck={false} />
-        </label>
-      )}
-      {change === "amount" && (
-        <label>New amount (QOR)
-          <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
-        </label>
-      )}
-      <button className="danger" disabled={busy} onClick={tamper}>{busy ? "The relay is changing it…" : "Tamper with this"}</button>
-      {err && <p className="bad">{err} {FALLBACK}</p>}
-      <p className="muted small">Your address: {me.address}</p>
+        <div className="demo-steps">
+          <div className="pane step">
+            <p className="lead">Step 1</p>
+            <h2>Send a test payment</h2>
+            <p className="soft">You propose 0.01 QOR. Your phone writes down what it does, you approve, a bot checks and signs, and it goes on chain.</p>
+            <button onClick={onPay}>Send a test payment</button>
+          </div>
+
+          <div className="pane step">
+            <p className="lead">Step 2</p>
+            <h2>Be the hacker</h2>
+            <p className="soft">A bot proposes "Pay 0.05 QOR to the Argus demo funder" and signs it. You play a hacked relay: pick what to change. Your phone then checks it like any member's phone.</p>
+            <div className="options">
+              {DEMO_TAMPERS.map((t) => (
+                <label key={t.id} className={`option ${change === t.id ? "on" : ""}`}>
+                  <input type="radio" name="tamper" checked={change === t.id} onChange={() => setChange(t.id)} />
+                  <span>{t.label}</span>
+                </label>
+              ))}
+            </div>
+            {(change === "recipient" || change === "recipient+intent") && (
+              <label>New recipient (optional; empty = a made-up attacker address)
+                <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="qor1…" autoCapitalize="none" spellCheck={false} />
+              </label>
+            )}
+            {change === "amount" && (
+              <label>New amount (QOR)
+                <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
+              </label>
+            )}
+            <button className="danger" disabled={busy} onClick={tamper}>{busy ? "The relay is changing it…" : "Tamper with this"}</button>
+            {err && <p className="bad">{err} {FALLBACK}</p>}
+          </div>
+        </div>
+      </div>
+
+      <p className="muted small">Your address: <span className="mono">{me.address}</span></p>
       <button className="link" onClick={onLeave}>Leave the demo</button>
     </section>
   );
