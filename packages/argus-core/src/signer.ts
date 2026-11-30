@@ -10,6 +10,7 @@ import { ChainSocket, fetchAccount, fetchMemberSet, broadcastTx, txByHash, type 
 import { checkProposal, proposalId, proposalFingerprint, signRound1, verifyRound1, checkFinalBody, finalBodyBytes, round2SignDoc, assembleProposal, type Proposal } from "./proposal.ts";
 import { openSealedProposal, signUpload, fetchKemKey, sealRecipients, sealProposal, type SealedProposal } from "./seal.ts";
 import { checkIntent, type SignedIntent } from "./intent.ts";
+import { sharedMemberKeys } from "./multisig.ts";
 import type { SealKeyPair } from "@qorechain/qoreseal";
 import { summaryFromBytes, describeIntent, type TxSummary, formatCoin } from "./decode.ts";
 import { assessRisk, hasCritical, type Flag } from "./risk.ts";
@@ -143,6 +144,14 @@ export async function reviewProposal(opts: { id: string; relay: RelayClient; cha
     return { slot: Number(s), ok };
   }).sort((a, b) => a.slot - b.slot);
   for (const c of crossCheck) if (!c.ok) refusals.push(`Member ${c.slot + 1}'s signature does not match these bytes. Either the proposal was changed after they signed, or the signature is fake.`);
+  // One key, one signer: the chain counts a post-quantum key once, so two members who share a key are one signer.
+  // Check everyone who has signed, plus this phone.
+  if (ms) {
+    const signing = [...new Set([...crossCheck.filter((c) => c.ok).map((c) => c.slot), ...(slot >= 0 ? [slot] : [])])].sort((a, b) => a - b);
+    for (const [a, b] of sharedMemberKeys(signing.map((s) => ms.publicKeys[s] ?? new Uint8Array()))) {
+      refusals.push(`Members ${signing[a] + 1} and ${signing[b] + 1} have the same post-quantum key on chain. The chain counts them as one signer, so their two signatures count once.`);
+    }
+  }
 
   // Intent Lock: the memo must hold a member's intent, and it must say what the bytes do.
   const ic = checkIntent(summary.memo, summary.messages, p.treasury, ms?.publicKeys.length ?? 0);

@@ -27,6 +27,7 @@ import {
   MULTISIG_SIG_TYPE_URL,
   multisigDirectAuthInfo,
   ALGORITHM_ML_DSA_87,
+  sharedMemberKeys,
 } from "./multisig.ts";
 import { PQCMultisigSignature } from "./proto/multisig.ts";
 import { fingerprint, type Fingerprint } from "./fingerprint.ts";
@@ -146,7 +147,9 @@ export function checkFinalBody(p: Proposal, finalBody: Uint8Array, memberPqKeys:
   } catch (e: any) {
     return [...out, e.message];
   }
-  if (slots.length < threshold) out.push(`only ${slots.length} post-quantum signatures, ${threshold} needed`);
+  const shared = sharedMemberKeys(slots.map((s) => memberPqKeys[s]));
+  for (const [a, b] of shared) out.push(`members ${slots[a]} and ${slots[b]} share one post-quantum key, so the chain counts them once`);
+  if (slots.length - shared.length < threshold) out.push(`only ${slots.length - shared.length} different post-quantum signers, ${threshold} needed`);
   if (slots.length !== ext.signatures.length) out.push("bitmap and signature count differ");
   slots.forEach((slot, i) => {
     if (!verifyRound1(p, memberPqKeys[slot], ext.signatures[i])) out.push(`member ${slot}'s post-quantum signature does not verify`);

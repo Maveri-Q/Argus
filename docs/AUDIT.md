@@ -12,7 +12,7 @@ Last run: 29 Nov 2026. Section 9 added 30 Nov 2026.
 | Everything Argus claims, against the live chain | `npm run verify` (uses `@qorechain/qore-cli`) | **38 of 38 PASS** |
 | Contract static analysis | Slither 0.11.6, 102 detectors | **0 findings** on ArgusVault |
 | Contract tests | Foundry: 19 unit tests (3 fuzzed, 1,000 runs each) + 1 suite of 6 invariants (16,384 random calls) | **20 of 20 pass** |
-| Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, trusted lists, sealing, Intent Lock, Judge Mode bot rules and tampers | **152 of 152 pass** (20 from the second review, section 8) |
+| Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, trusted lists, sealing, Intent Lock, Judge Mode bot rules and tampers, one key one signer | **159 of 159 pass** (20 from the second review, section 8; 7 from section 9) |
 | Relay tests | vitest: sealed-proposal rules and signed uploads, Judge Mode guards and rate limits, with a fake chain and real keys | **21 of 21 pass** (5 from the second review) |
 | The live apps are the code in this repo | `scripts/release.mts check`: ML-DSA-87 release signature, reproducible rebuild, live files | see README, Signed releases |
 | Multisig bytes match QoreChain's own Go code | 19 vectors from `qorechain-core` `x/pqc/types` | **byte for byte** |
@@ -20,7 +20,7 @@ Last run: 29 Nov 2026. Section 9 added 30 Nov 2026.
 | Dependency advisories | `pnpm audit --prod` | 3, none in shipped code (see below) |
 | Second review, scored with 3 hidden bugs | 4 fresh AI agents (Opus and Sonnet), each with one area | **3 of 3 hidden bugs found**, 12 real findings, 11 fixed (section 8) |
 | QCAI AI audit (QoreChain dashboard) | as in Workshop 2 | **92/100, 2 findings, both explained** (section 7) |
-| How the chain's PQC multisig is meant to work | 5 questions answered by the QoreChain team on Discord (30 Nov) | **5 of 5 match Argus**, 1 small gap listed (section 9) |
+| How the chain's PQC multisig is meant to work | 5 questions answered by the QoreChain team on Discord (30 Nov) | **5 of 5 match Argus**, 1 small gap found and fixed (section 9) |
 
 ## 1. `npm run verify`: the live chain
 
@@ -139,9 +139,6 @@ the 2-of-3 member set, which `npm run verify` checks.
   round-2 lists under the same 4 words. That can stall a payment. It cannot get an unapproved payment signed: the
   body, memo, fee and messages are all inside the hash. Found in the second review (section 8); a test marks it as
   a known failure.
-- **Two members with the same post-quantum key.** The chain counts them once. Argus doesn't check this, so the
-  phone could say a payment is ready and the chain then refuses it. No money can move. Argus's own setup never
-  does this. Found from the QoreChain team's answers (section 9).
 - **No human audit.** These are tools, our own review, and a second review by AI agents (section 8).
 
 ## 7. QCAI AI audit (QoreChain dashboard)
@@ -226,7 +223,13 @@ replied on 30 Nov. We checked each answer against the Argus code.
 | Classical fallback | Off on testnet and mainnet (`allow_classical_fallback = false`). Only a governance vote could change it. | Argus never relies on fallback. | Yes |
 | Memo limit | 256 (`max_memo_characters`), a governance parameter on both networks, no proposal to change it. | Argus caps the intent memo at 256 **bytes**. The Cosmos SDK counts the memo with Go's `len()`, which is bytes, so this is the same limit (and never looser). | Yes |
 
-**One small gap found.** The team said two members with the same post-quantum key can't both count. Argus
-doesn't check for that. If a treasury ever registered the same key twice, the phone could show 2 signatures where
-the chain counts 1. The chain would then refuse the payment, so no money can move. It can only make a payment fail
-after the phones said it was ready. Argus's own setup never registers the same key twice. Listed in section 6.
+**One small gap found, and fixed.** The team said two members with the same post-quantum key can't both count.
+Argus didn't check for that. If a treasury ever registered the same key twice, the phone could show 2 signatures
+where the chain counts 1. The chain would then refuse the payment, so no money could move, but the phones would
+have said it was ready.
+
+Fix (30 Nov): one key, one signer.
+- The phone refuses when two members who have signed (or this phone) share a key, and says so in plain words.
+- Round 2 refuses a final body whose signatures come from fewer different keys than the threshold.
+- 7 tests in [`shared-keys.test.ts`](../packages/argus-core/test/shared-keys.test.ts). The two that matter fail on
+  the old code and pass on the new.

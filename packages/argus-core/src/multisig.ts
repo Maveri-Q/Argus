@@ -131,6 +131,24 @@ export function multisigSigners(bitmap: Uint8Array, n: number): number[] {
 }
 
 /**
+ * Members that share one post-quantum key, as pairs of member indices [first, later]. The chain counts a key once
+ * (QoreChain team, 30 Nov 2026), so two members with the same key are one signer, not two. Empty keys (a member
+ * with no usable key) are skipped: they can't sign at all.
+ */
+export function sharedMemberKeys(keys: Uint8Array[]): [number, number][] {
+  const seen = new Map<string, number>();
+  const out: [number, number][] = [];
+  keys.forEach((k, i) => {
+    if (!k || k.length === 0) return;
+    const h = Array.from(k, (b) => b.toString(16).padStart(2, "0")).join("");
+    const first = seen.get(h);
+    if (first === undefined) seen.set(h, i);
+    else out.push([first, i]);
+  });
+  return out;
+}
+
+/**
  * Go: cli.CombineMultisigSignatures (minus the verification, which callers do with the member keys).
  * Returns the extension option Any to put into TxBody.extensionOptions.
  */

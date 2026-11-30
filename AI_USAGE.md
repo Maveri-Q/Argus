@@ -453,5 +453,9 @@ Maverick pasted their reply.
 
 What the AI did: checked each answer against the code (`multisig.ts`, `signer.ts`, `intent.ts`). All 5 match. One
 detail in their answer showed a small gap: the chain counts two members with the same post-quantum key once, and
-Argus doesn't check for that. It can only make a payment fail, not move money, so it is listed as a known limit in
-docs/AUDIT.md (sections 6 and 9) rather than changed 2 days before the deadline. No code changed.
+Argus doesn't check for that. It can only make a payment fail, not move money.
+
+Then Maverick asked to fix it. The AI added a "one key, one signer" check: the phone refuses when two members who
+signed share a key, and round 2 counts different keys, not signatures. 7 new tests; the two that matter were run
+against the old code first and failed there. The AI also caught that Argus Eye would have shown this refusal as
+"This isn't the payment you opened", which is wrong, and gave it its own plain wording.

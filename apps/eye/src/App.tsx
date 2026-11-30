@@ -534,7 +534,9 @@ function eyeChecks(r: Review, name: (slot: number) => string): { ring: Ring; tex
   const crossProblem = (x: string) => /signature does not match these bytes/.test(x);
   const chainProblem = (x: string) => /chain reads this transaction differently/.test(x);
   const waitProblem = (x: string) => /has not confirmed it on their phone yet/.test(x);
-  const other = r.refusals.filter((x) => !intentProblem(x) && !crossProblem(x) && !chainProblem(x) && !waitProblem(x));
+  const sharedProblem = (x: string) => /have the same post-quantum key/.test(x);
+  const other = r.refusals.filter((x) => !intentProblem(x) && !crossProblem(x) && !chainProblem(x) && !waitProblem(x) && !sharedProblem(x));
+  const shared = r.refusals.find(sharedProblem)?.match(/Members (\d+) and (\d+)/);
   const intentBad = r.refusals.find(intentProblem);
   const bad = r.crossCheck.filter((c) => !c.ok);
   const good = r.crossCheck.filter((c) => c.ok);
@@ -553,6 +555,8 @@ function eyeChecks(r: Review, name: (slot: number) => string): { ring: Ring; tex
           : { ring: "pass", text: `${writer} wrote exactly this`, tag: "Intent Lock" },
     bad.length
       ? { ring: "fail", text: `${names(bad)}'s signature isn't on it. Someone changed it`, tag: "Cross-Check" }
+      : shared
+        ? { ring: "fail", text: `${name(Number(shared[1]) - 1)} and ${name(Number(shared[2]) - 1)} share one key, so the chain counts them once`, tag: "Cross-Check" }
       : r.waitingForProposer
         ? { ring: "wait", text: "The proposer hasn't signed it yet", tag: "Cross-Check" }
         : good.length
@@ -567,6 +571,7 @@ function eyeChecks(r: Review, name: (slot: number) => string): { ring: Ring; tex
 /** One plain line for why the phone said no. */
 function plainStop(r: Review): string {
   const c = caughtBy(r);
+  if (r.refusals.some((x) => /have the same post-quantum key/.test(x))) return "Two members share one key, so the chain counts their signatures once.";
   if (c.includes("Intent Lock") || c.includes("Cross-Check")) return "Someone changed this payment after it was written.";
   if (c.includes("Chain check")) return "The chain would read it differently from what you see here.";
   if (c.includes("Proposal id")) return "This isn't the payment in the link or code you opened.";
