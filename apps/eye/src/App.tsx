@@ -401,7 +401,8 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
               : <><p className="lead">But</p><p className="claim bad">{badSigners ? `${badSigners}'s signature isn't on it. It was changed after signing.` : plainStop(r)}</p></>}
         />
       ) : (
-        <div className={`pane ${r.waitingForProposer ? "waiting" : ""}`} aria-live="polite">
+        // The amount is dim until every check has passed and is on screen, then it lights up.
+        <div className={`pane ${r.waitingForProposer ? "waiting" : ""} ${allShown && r.ok ? "lit" : ""}`} aria-live="polite">
           <Payment lead={r.intent ? lead(writer, written) : "This payment would"} sentence={written} nameOf={withLabel} />
           {r.intent?.reason && <p className="reason">Why: {r.intent.reason}</p>}
         </div>
@@ -481,7 +482,7 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
       )}
       {stage === "done" && (
         hash ? (
-          <div className="pane receipt" aria-label="Receipt">
+          <div className="pane receipt lit" aria-label="Receipt">
             <Payment lead="On chain" sentence={written} nameOf={withLabel} />
             <dl>
               <dt>Signed</dt><dd>{r.memberSet.threshold} of {r.memberSet.publicKeys.length} members</dd>

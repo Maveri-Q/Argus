@@ -94,6 +94,7 @@ Member numbers follow the multisig's own order (sorted by address). First treasu
 | 30 Nov | the judge registers its ML-DSA-87 key | `B4D805A0BD8CC597BF32A612FE6599B8382B94327A5958ED5730C2935B0CA740` |
 | 30 Nov | the demo treasury registers its member set | `7EC740425A3BD305F4736B6744B7635A7EEE8DB456876F3C6E87AED219F9CEFB` |
 | 30 Nov | demo treasury pays the funder 0.01 QOR: judge held the new approve button, a bot signed, receipt shown. Three tampers caught with the glass crack (swap recipient, raise amount, sneaky recipient + intent; no tx) | `F28BF2FA0DA65B1B61BB95095A0EB643D48F77B7CCDC5151292A1D6AEF037F83` |
+| 30 Nov | same demo treasury pays the funder 0.01 QOR again, after the dark redesign (amount dim until the checks pass, then lit; held the white button). A recipient-swap tamper was caught (red glow, cracked pane, no tx) | `786B025777DB92E427B2004637EA98A01719203CA413CDD83D84A639AA22107C` |
 
 ## Refused attempts (attack lab)
 

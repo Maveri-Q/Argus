@@ -438,3 +438,9 @@ What the AI did:
 Mistakes the AI made, caught in testing before commit: in the sneaky tamper the cracked pane said "Bot 3 wrote"
 a note that Bot 3 never signed, and the signer circles counted Bot 3's signature even though it did not match the
 bytes. Now the pane says "It says Bot 3 wrote" and only verified signatures fill a circle.
+
+Later on 30 Nov: Maverick sent a dark payment-app reference (a number that is dim when empty, white when fine and
+red over the limit). The AI rebuilt the look around it: near-black, dark frosted glass, and the light coming only
+from the amount: dim while the phone checks, white once every check has passed, red on the slipped piece of the
+cracked pane. Fonts changed to Geist and Geist Mono (bundled). Tested again on testnet: one payment and one
+tamper (1 transaction, in docs/ADDRESSES.md).
