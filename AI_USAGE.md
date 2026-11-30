@@ -459,3 +459,19 @@ Then Maverick asked to fix it. The AI added a "one key, one signer" check: the p
 signed share a key, and round 2 counts different keys, not signatures. 7 new tests; the two that matter were run
 against the old code first and failed there. The AI also caught that Argus Eye would have shown this refusal as
 "This isn't the payment you opened", which is wrong, and gave it its own plain wording.
+
+## 30 Nov 2026: dashboard redesign and the Argus logo
+
+What Maverick asked: restyle the dashboard to match Argus Eye, add a logo, and a few small live animations.
+
+What the AI did: rebuilt the dashboard's layout and styles around the Eye's look (near-black, dark glass, Geist),
+without changing what it does. Drew the logo: an eye whose iris is three arcs, one per member, two lit (2 of 3).
+The motion is small and tied to real events: the logo blinks now and then, the block height comes live from the
+node with a pulse on each new block, the balance lights up once it is read from the chain, and signature circles
+fill as signatures arrive. All of it stops with reduced motion. Checked at 1440 and 390 wide, on a local relay
+(one test proposal, nothing on chain), then on the live site.
+
+Mistakes caught before commit: a rule meant to keep proposal titles on one line also cut off text on the proposal
+page; the loading balance briefly showed a dim "0 QOR", which could look like an empty treasury (now "···");
+the "Connecting" dot was green before it had connected; the new icon files had Windows line endings, which would
+have failed the reproducible-build check.
