@@ -13,8 +13,8 @@ import { JudgeMode } from "./JudgeMode.tsx";
 import { loadDemo, clearDemo, demoPost, botNotes, FALLBACK, type DemoState } from "./demo.ts";
 import { DemoHome } from "./DemoHome.tsx";
 import { AutoFinish } from "./AutoFinish.tsx";
-import { DEMO_TAMPERS, caughtBy } from "@argus/core";
-import { Ocellus, EyeMark, useReveal, type Ring, type EyeState } from "./Ocellus.tsx";
+import { DEMO_TAMPERS, caughtBy, intentSentence } from "@argus/core";
+import { useReveal, parsePay, withAddresses, Payment, CrackedPane, HoldButton, Signers } from "./Glass.tsx";
 
 type View = { name: "loading" } | { name: "setup" } | { name: "unlock" } | { name: "home" } | { name: "review"; id: string } | { name: "settings" } | { name: "pay" } | { name: "join" } | { name: "judge" };
 
@@ -52,9 +52,9 @@ export function App() {
 
   return (
     <main>
+      <div className="glow" aria-hidden="true" />
       <header>
-        <EyeMark />
-        <strong>Argus Eye</strong>
+        <strong className="brand">ARGUS<i>'</i></strong>
         <span className="where">testnet, {CHAIN_ID}</span>
       </header>
       {view.name === "loading" && <p>Loading…</p>}
@@ -111,8 +111,7 @@ function Setup({ onDone, onJudge }: { onDone: (k: MemberKeys) => void; onJudge: 
   if (mode === "choose")
     return (
       <section>
-        <Ocellus rings={["pass", "pass", "pass", "pass"]} state="quiet" size={150} />
-        <h1>Set up this phone</h1>
+        <h1 className="big">Set up this phone</h1>
         <p>This phone will hold your keys for one treasury. They never leave the phone.</p>
         <button onClick={() => { setPhrase(newMnemonic()); setMode("new"); }}>Create a new key</button>
         <button className="secondary" onClick={() => setMode("import")}>I have a recovery phrase</button>
@@ -163,8 +162,7 @@ function Unlock({ onDone, onReset, onJudge }: { onDone: (k: MemberKeys) => void;
   };
   return (
     <section>
-      <Ocellus rings={["pass", "pass", "pass", "pass"]} state="quiet" size={150} />
-      <h1>Unlock</h1>
+      <h1 className="big">Unlock</h1>
       <input type="password" value={pass} onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} placeholder="Passphrase" autoFocus />
       {err && <p className="bad">{err}</p>}
       <button disabled={busy} onClick={go}>{busy ? "Unlocking…" : "Unlock"}</button>
@@ -337,8 +335,8 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
     }
   };
 
-  if (err && !review) return <section><h1>Cannot open this proposal</h1><p className="bad">{err}</p>{settings.demo && <p>{FALLBACK}</p>}<button className="secondary" onClick={onClose}>Back</button></section>;
-  if (!review) return <section><h1 className="verdict">Checking</h1><Ocellus rings={["idle", "idle", "idle", "idle"]} state="scanning" /><p className="tally">This phone is fetching the proposal and checking it with QoreChain…</p></section>;
+  if (err && !review) return <section><h1>Can't open this payment</h1><p className="bad">{err}</p>{settings.demo && <p>{FALLBACK}</p>}<button className="secondary" onClick={onClose}>Back</button></section>;
+  if (!review) return <section><h1 className="verdict">Checking</h1><div className="pane checking"><p className="lead">One moment</p><p className="claim">This phone is fetching the payment and checking it with QoreChain.</p></div></section>;
   const r = review;
   const contacts = loadContacts();
   const memberName = (slot: number) => {
@@ -347,6 +345,14 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
     const n = a ? contactName(contacts, a) : undefined;
     return slot === r.slot ? "You" : n ? `${n} (member ${slot + 1})` : `Member ${slot + 1}`;
   };
+  /** A short name for the big lines: "You", "Bot 2" (demo), a contact's name, or "Member 2". */
+  const shortName = (slot: number) => {
+    const a = r.memberSet.members[slot];
+    return slot === r.slot ? "You" : settings.demo ? `Bot ${slot + 1}` : (a && contactName(contacts, a)) || `Member ${slot + 1}`;
+  };
+  /** A name for an address this phone knows. Never the proposer's own label: that could name an attacker's address. */
+  const knownName = (addr: string) =>
+    settings.demo?.funder && addr === settings.demo.funder ? "the Argus demo funder" : addr === r.proposal.treasury ? "this treasury" : contactName(contacts, addr);
   const link = `${location.origin}${location.pathname}#/p/${r.record.id}`;
   const share = async () => {
     try {
@@ -354,43 +360,68 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
       else { await navigator.clipboard.writeText(link); setNote("Link copied. Send it to the other signer."); }
     } catch { /* cancelled */ }
   };
-  const checks = eyeChecks(r, memberName);
-  const rings = checks.map((c) => c.ring);
+  const checks = eyeChecks(r, shortName);
   const attackDemo = settings.demo && botNotes.get(r.record.id)?.attack;
   const canSign = stage === "review" && r.ok && !attackDemo;
   const phraseOk = !r.critical || phrase.trim() === CRITICAL_PHRASE;
-  const eyeState: EyeState = stage === "signing" || stage === "done" ? "quiet" : r.ok ? "ready" : r.waitingForProposer ? "waiting" : "refused";
   const failed = checks.filter((c) => c.ring === "fail").length;
   const allShown = shown >= checks.length;
+  const refused = !r.ok && !r.waitingForProposer;
   const hash = sentHash || r.record.broadcast?.hash || "";
+  // What the bytes really do, made again on this phone from the decoded messages.
+  const actual = intentSentence(r.summary.messages, r.proposal.treasury) ?? r.english.join(". ");
+  const writer = r.intent ? shortName(r.intent.proposer) : "";
+  // If the writer's signature is not on these bytes, the phone cannot say they wrote the note: only that it claims so.
+  const writerSigBad = !!r.intent && r.crossCheck.some((c) => c.slot === r.intent!.proposer && !c.ok);
+  const badSigners = r.crossCheck.filter((c) => !c.ok).map((c) => shortName(c.slot)).join(" and ");
+  const lead = (who: string, s: string) => `${who} ${who === "You" ? "want" : "wants"} to ${parsePay(s) ? "send" : "do this:"}`;
+  const written = r.intent?.sentence ?? actual;
+  // The proposer's own words for the recipient, shown as their words, only when the bytes match what they wrote.
+  const withLabel = (addr: string) => knownName(addr) ?? (r.ok && r.intent?.label ? `"${r.intent.label}", in ${writer === "You" ? "your" : `${writer}'s`} words` : undefined);
+  // Only signatures this phone verified over these bytes count as "in".
+  const signedSlots = stage === "done" && signers.length ? signers : r.crossCheck.filter((c) => c.ok).map((c) => c.slot);
   return (
-    <section>
-      <h1 className={`verdict ${r.ok ? "" : r.waitingForProposer ? "hold" : "stop"}`}>
-        {stage === "done" ? (hash ? "Sent" : "Your part is done") : r.ok ? (r.iAmProposer && !r.alreadySignedRound1 ? "Is this what you meant?" : "Check, then sign") : r.waitingForProposer ? "Not ready yet" : "Do not sign"}
-      </h1>
-      {r.sealed && <p className="good small" style={{ textAlign: "center" }}>Sealed. Only this treasury's members can read it. The relay stores scrambled data.</p>}
+    <section className="review">
+      <div className="topline">
+        <h1 className={`verdict ${refused ? "stop" : r.waitingForProposer ? "hold" : ""}`}>
+          {stage === "done" ? (hash ? "Sent" : "Your part is done") : r.ok ? (r.iAmProposer && !r.alreadySignedRound1 ? "Is this what you meant?" : "Check, then approve") : r.waitingForProposer ? "Not ready yet" : "Do not approve"}
+        </h1>
+        <Signers total={r.memberSet.publicKeys.length} signed={signedSlots} me={r.slot} threshold={r.memberSet.threshold} />
+      </div>
+      {refused && allShown && stage !== "done" && <p className="because">{plainStop(r)} Your phone caught it.</p>}
+      {r.sealed && <p className="good small">Sealed. Only this treasury's members can read it. The relay stores scrambled data.</p>}
+
+      {stage !== "done" && (refused && allShown ? (
+        <CrackedPane
+          top={r.intent ? <Payment lead={writerSigBad ? `It says ${writer} wrote` : `${writer} wrote`} sentence={r.intent.sentence} nameOf={knownName} /> : <><p className="lead">Nobody wrote down</p><p className="claim">what this payment does.</p></>}
+          bottom={r.intent && actual !== r.intent.sentence
+            ? <Payment lead={parsePay(actual) ? "But it really sends" : "But it really does this:"} sentence={actual} nameOf={knownName} tone="bad" />
+            : !r.intent
+              ? <Payment lead={parsePay(actual) ? "But it would send" : "But it would do this:"} sentence={actual} nameOf={knownName} tone="bad" />
+              : <><p className="lead">But</p><p className="claim bad">{badSigners ? `${badSigners}'s signature isn't on it. It was changed after signing.` : plainStop(r)}</p></>}
+        />
+      ) : (
+        <div className={`pane ${r.waitingForProposer ? "waiting" : ""}`} aria-live="polite">
+          <Payment lead={r.intent ? lead(writer, written) : "This payment would"} sentence={written} nameOf={withLabel} />
+          {r.intent?.reason && <p className="reason">Why: {r.intent.reason}</p>}
+        </div>
+      ))}
 
       {stage !== "done" && (
-        <div className="sentence" aria-live="polite">
-          <p className="claim">{withAddresses(r.intent?.sentence ?? r.english.join(". "))}</p>
-          <p className="who">
-            {r.intent ? (r.iAmProposer ? "Your intent, made from the transaction." : `${memberName(r.intent.proposer)} wrote and signed this.`) : "Nobody signed what this does."}
-            {r.intent?.label && <> To, in their words: {r.intent.label}.</>}
-            {r.intent?.reason && <> Why: {r.intent.reason}.</>}
-          </p>
+        <>
           <ul className="checks">
             {checks.map((c, i) => (
               <li key={c.tag} className={`${c.ring} ${i < shown ? "on" : ""}`}>
-                <span className="mark" aria-hidden="true">{i >= shown ? " " : c.ring === "pass" ? "✓" : c.ring === "fail" ? "✗" : c.ring === "wait" ? "…" : "○"}</span>
-                <span>{i < shown ? withAddresses(c.text) : " "}</span>
+                <span className="mark" aria-hidden="true">{i >= shown ? "" : c.ring === "pass" ? "✓" : c.ring === "fail" ? "✕" : c.ring === "wait" ? "…" : "○"}</span>
+                <span className="text">{i < shown ? withAddresses(c.text) : " "}</span>
                 <span className="tag">{c.tag}</span>
               </li>
             ))}
           </ul>
           <p className={`tally ${allShown && r.ok ? "all" : ""}`}>
-            {!allShown ? "Reading the results from this phone…" : failed ? `${failed} of ${checks.length} checks failed, on this phone.` : r.waitingForProposer ? "Waiting for the proposer to confirm on their phone." : `Every check passed, on this phone. Nothing came from the relay on trust.`}
+            {!allShown ? "Reading the results…" : failed ? `${failed} of ${checks.length} checks failed, on this phone.` : r.waitingForProposer ? "Waiting for the proposer to confirm on their phone." : "Every check ran on this phone. Nothing was taken on trust."}
           </p>
-        </div>
+        </>
       )}
 
       {r.flags.length > 0 && stage !== "done" && (
@@ -399,26 +430,22 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
         </div>
       )}
       {canSign && r.critical && (
-        <label>To sign anyway, type <strong>{CRITICAL_PHRASE}</strong>
+        <label>To approve anyway, type <strong>{CRITICAL_PHRASE}</strong>
           <input value={phrase} onChange={(e) => setPhrase(e.target.value)} autoCapitalize="none" autoComplete="off" />
         </label>
       )}
-      {stage !== "done" && (
-        <Ocellus
-          rings={rings}
-          state={eyeState}
-          shown={shown}
-          onHeld={canSign && phraseOk && allShown ? sign : undefined}
-          holdLabel={r.iAmProposer ? "Hold the eye: yes, this is what I meant" : "Hold the eye to sign with your post-quantum key"}
+      {canSign && (
+        <HoldButton
+          onHeld={sign}
+          disabled={!phraseOk || !allShown}
+          label={!phraseOk ? "Type the phrase first" : r.iAmProposer ? "Hold: yes, I meant this" : "Hold to approve"}
         />
       )}
-      {!r.ok && allShown && !r.waitingForProposer && (
-        <div className="stop-box" role="alert">
-          <h3>Your phone caught it</h3>
-          <p>{plainStop(r)}</p>
-          <p>Nothing was signed. The money stays put.</p>
+      {refused && allShown && stage !== "done" && (
+        <>
+          <p className="caught">Nothing was signed. The money stays put.</p>
           <details><summary>Exactly what the phone found</summary>{r.refusals.map((x, i) => <p key={i} className="small">{x}</p>)}</details>
-        </div>
+        </>
       )}
       {r.waitingForProposer && <div className="box warn">{r.refusals.map((x, i) => <p key={i}>{x}</p>)}</div>}
 
@@ -433,7 +460,7 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
               <p className="small">Expected: {t.expect}</p>
             </div>
             {r.ok
-              ? <p className="good">Every check passes, which is right: nothing was changed. (No need to sign: this is the bot's proposal, not yours.)</p>
+              ? <p className="good">Every check passes, which is right: nothing was changed. (No need to approve: this is the bot's proposal, not yours.)</p>
               : <p className="good"><strong>Caught by: {caught.join(", ") || "the checks above"}.</strong> Your phone refused without trusting the relay.</p>}
             <div className={`box ${a.checksPassed ? "" : "bad"}`}>
               <p><strong>The other bot (member {a.otherBot + 1}, demo stand-in) ran the same checks: {a.checksPassed ? "passed" : "refused"}.</strong></p>
@@ -444,7 +471,6 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
         );
       })()}
 
-      {canSign && !phraseOk && <p className="tally">Type the phrase above, then hold the eye.</p>}
       {stage === "signing" && <p className="tally">Signing with ML-DSA-87, on this phone…</p>}
       {stage === "waiting" && (
         <>
@@ -455,9 +481,8 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
       )}
       {stage === "done" && (
         hash ? (
-          <div className="receipt" aria-label="Receipt">
-            <div className="paid"><span className="seal"><EyeMark size={38} /></span><h3>On chain</h3></div>
-            <p className="what">{withAddresses(r.intent?.sentence ?? r.english.join(". "))}</p>
+          <div className="pane receipt" aria-label="Receipt">
+            <Payment lead="On chain" sentence={written} nameOf={withLabel} />
             <dl>
               <dt>Signed</dt><dd>{r.memberSet.threshold} of {r.memberSet.publicKeys.length} members</dd>
               <dt>By</dt><dd>{signers.length ? signers.map((s) => memberName(s)).join(", ") : "the members"} <span className="tick">✓</span></dd>
@@ -466,7 +491,7 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
               <dt>Chain</dt><dd>{CHAIN_ID} (testnet)</dd>
               <dt>Transaction</dt><dd><a className="mono" href={`${EXPLORER}/tx/${hash}`} target="_blank" rel="noreferrer">{hash.slice(0, 10)}…{hash.slice(-6)}</a></dd>
             </dl>
-            <p className="small" style={{ marginTop: 14 }}>{note}</p>
+            <p className="small muted">{note}</p>
           </div>
         ) : <p className="tally all">{note}</p>
       )}
@@ -500,7 +525,9 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
   );
 }
 
-/** The four checks, in the order of the rings (outside in). Built only from the finished review. */
+type Ring = "idle" | "pass" | "fail" | "wait";
+
+/** The four checks, in order. Built only from the finished review. */
 function eyeChecks(r: Review, name: (slot: number) => string): { ring: Ring; text: string; tag: string }[] {
   const intentProblem = (x: string) => /signed intent says|intent claims|match it to an intent|No signed intent/i.test(x);
   const crossProblem = (x: string) => /signature does not match these bytes/.test(x);
@@ -508,43 +535,41 @@ function eyeChecks(r: Review, name: (slot: number) => string): { ring: Ring; tex
   const waitProblem = (x: string) => /has not confirmed it on their phone yet/.test(x);
   const other = r.refusals.filter((x) => !intentProblem(x) && !crossProblem(x) && !chainProblem(x) && !waitProblem(x));
   const intentBad = r.refusals.find(intentProblem);
-  const actual = intentBad?.match(/the transaction does this: "(.*)"\.$/)?.[1];
   const bad = r.crossCheck.filter((c) => !c.ok);
   const good = r.crossCheck.filter((c) => c.ok);
+  const names = (cs: { slot: number }[]) => cs.map((c) => name(c.slot)).join(" and ");
+  const writer = r.intent ? name(r.intent.proposer) : "";
   return [
     other.length
-      ? { ring: "fail", text: "but it is not the proposal you opened, or not for your treasury", tag: "proposal id" }
-      : { ring: "pass", text: "it is the proposal you opened, for your treasury", tag: "proposal id" },
+      ? { ring: "fail", text: "This isn't the payment you opened", tag: "Proposal id" }
+      : { ring: "pass", text: "It's the payment you opened", tag: "Proposal id" },
     !r.intent
-      ? { ring: "fail", text: "but nobody signed what it does", tag: "Intent Lock" }
+      ? { ring: "fail", text: "Nobody wrote down what it does", tag: "Intent Lock" }
       : intentBad
-        ? { ring: "fail", text: actual ? `but the bytes do this: ${actual}` : "but the bytes do something else", tag: "Intent Lock" }
-        : { ring: "pass", text: "the bytes do exactly that", tag: "Intent Lock" },
+        ? { ring: "fail", text: `It doesn't do what ${writer === "You" ? "you" : writer} wrote`, tag: "Intent Lock" }
+        : bad.some((c) => c.slot === r.intent!.proposer)
+          ? { ring: "pass", text: "The written note matches what it does", tag: "Intent Lock" }
+          : { ring: "pass", text: `${writer} wrote exactly this`, tag: "Intent Lock" },
     bad.length
-      ? { ring: "fail", text: `but ${bad.map((c) => name(c.slot)).join(" and ")}'s signature is not on these bytes`, tag: "Cross-Check" }
+      ? { ring: "fail", text: `${names(bad)}'s signature isn't on it. Someone changed it`, tag: "Cross-Check" }
       : r.waitingForProposer
-        ? { ring: "wait", text: "the proposer has not signed it yet", tag: "Cross-Check" }
+        ? { ring: "wait", text: "The proposer hasn't signed it yet", tag: "Cross-Check" }
         : good.length
-          ? { ring: "pass", text: `${good.map((c) => name(c.slot)).join(" and ")} signed these exact bytes`, tag: "Cross-Check" }
-          : { ring: "idle", text: "nobody has signed yet. You would be first", tag: "Cross-Check" },
+          ? { ring: "pass", text: `Nobody changed it since ${names(good)} signed`, tag: "Cross-Check" }
+          : { ring: "idle", text: "Nobody has signed yet. You'd be first", tag: "Cross-Check" },
     r.chainAgrees
-      ? { ring: "pass", text: "QoreChain reads them the same way", tag: "chain check" }
-      : { ring: "fail", text: "but QoreChain reads them differently", tag: "chain check" },
+      ? { ring: "pass", text: "The chain reads it the same way", tag: "Chain check" }
+      : { ring: "fail", text: "The chain reads it differently", tag: "Chain check" },
   ];
 }
 
-/** One plain line for the stop box. */
+/** One plain line for why the phone said no. */
 function plainStop(r: Review): string {
   const c = caughtBy(r);
-  if (c.includes("Intent Lock") || c.includes("Cross-Check")) return "Someone changed this after it was written and signed.";
-  if (c.includes("Chain check")) return "The chain would read these bytes differently from what you see here.";
-  if (c.includes("Proposal id")) return "This is not the proposal in the link or code you opened.";
-  return "A check failed. Read what the phone found below.";
-}
-
-/** Addresses inside a sentence, shown in full, in monospace, so they can be read character by character. */
-function withAddresses(s: string) {
-  return s.split(/(qor1[0-9a-z]{38,}|0x[0-9a-fA-F]{40})/).map((part, i) => (i % 2 ? <span key={i} className="addr">{part}</span> : part));
+  if (c.includes("Intent Lock") || c.includes("Cross-Check")) return "Someone changed this payment after it was written.";
+  if (c.includes("Chain check")) return "The chain would read it differently from what you see here.";
+  if (c.includes("Proposal id")) return "This isn't the payment in the link or code you opened.";
+  return "A check failed.";
 }
 
 // ---------- settings

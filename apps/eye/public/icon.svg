@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#04161a"/><g fill="none" stroke-width="4.5"><circle cx="32" cy="32" r="24" stroke="#9a6432"/><circle cx="32" cy="32" r="18" stroke="#d2aa45"/><circle cx="32" cy="32" r="12" stroke="#22b8a8"/></g><circle cx="32" cy="32" r="8" fill="#070a2a" stroke="#2d63c8" stroke-width="2.5"/><circle cx="35" cy="29" r="2" fill="#ece5d2"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="g" cx="0.42" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#ffb36b"/><stop offset="0.5" stop-color="#ff7a59"/><stop offset="1" stop-color="#8a6bff"/>
+    </radialGradient>
+    <filter id="b"><feGaussianBlur stdDeviation="34"/></filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#070b1a"/>
+  <circle cx="256" cy="256" r="150" fill="url(#g)" filter="url(#b)" opacity="0.95"/>
+  <rect x="136" y="166" width="240" height="180" rx="40" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.45" stroke-width="5"/>
+  <path d="M206 258l34 34 68-72" fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

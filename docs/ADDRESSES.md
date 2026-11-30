@@ -90,6 +90,10 @@ Member numbers follow the multisig's own order (sorted by address). First treasu
 | 29 Nov | the judge registers its ML-DSA-87 key | `1880FFC3DEBC1FF5B6C54A0324D0BBBE5398644E608B09621702637748766098` |
 | 29 Nov | the demo treasury registers its member set | `E29628FB6F4BAD815B2B7FF9AD545802EDCE34A4F314F83B78F41079D53486A7` |
 | 29 Nov | demo treasury pays the funder 0.01 QOR: judge held the eye to sign, a bot signed, receipt shown. Two "swap the recipient" tampers both caught (Intent Lock and Cross-Check, no tx) | `E26697883D764B95BE59131719F6BF52E62784B92ED58208A1297097554237E7` |
+| 30 Nov | **Judge Mode by hand in the glass redesign** (local build at localhost:5173, phone size, deployed relay): funder funds a new judge `qor1wh9sqzfw6c656l4lr4qhdtsn5u936gy3yj9m70` and demo treasury `qor1fj8avwj0dsfj73hvjj5qz2vc5uv80wupr607qy` | `F318B72DB9DA5B1AAA5BCE190F2098749F77518B536264D4A3E08ECC640646B4` |
+| 30 Nov | the judge registers its ML-DSA-87 key | `B4D805A0BD8CC597BF32A612FE6599B8382B94327A5958ED5730C2935B0CA740` |
+| 30 Nov | the demo treasury registers its member set | `7EC740425A3BD305F4736B6744B7635A7EEE8DB456876F3C6E87AED219F9CEFB` |
+| 30 Nov | demo treasury pays the funder 0.01 QOR: judge held the new approve button, a bot signed, receipt shown. Three tampers caught with the glass crack (swap recipient, raise amount, sneaky recipient + intent; no tx) | `F28BF2FA0DA65B1B61BB95095A0EB643D48F77B7CCDC5151292A1D6AEF037F83` |
 
 ## Refused attempts (attack lab)
 

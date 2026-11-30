@@ -418,3 +418,23 @@ What the AI did:
 
 Mistakes the AI made: one scripted edit dropped part of the CRITICAL-phrase input. The type check caught it at
 once and it was put back by hand before anything was committed.
+
+## 30 Nov 2026: Argus Eye glass redesign
+
+What Maverick did: turned down the peacock eye and several mockups, sent 4 references (the Metic and Spade
+websites and two Cosmos wallet shots), picked the fonts and picked "cracked glass" for the attack screen.
+
+What the AI did:
+- Studied the references (the two Mobbin links needed a login, so the real Metic and Spade sites were used) and
+  drew the mockups. Replaced the eye with a frosted glass pane over a soft glow (apps/eye/src/Glass.tsx) and new
+  styles. Fonts are Archivo and Geist Mono, bundled with the app so the phone loads nothing from font servers.
+- When a check fails the pane cracks: the top piece is what the proposer wrote, the piece that slips is what the
+  bytes really do, made again on the phone from the decoded messages. It cracks only after the checks are done.
+- Approve is now a white "hold to approve" button. The signing logic is unchanged.
+- Tested by hand on testnet at phone size: Judge Mode setup, a payment signed with the new button, the receipt,
+  and three tampers (recipient, amount, sneaky recipient + intent), all caught. The 4 transactions are in
+  docs/ADDRESSES.md.
+
+Mistakes the AI made, caught in testing before commit: in the sneaky tamper the cracked pane said "Bot 3 wrote"
+a note that Bot 3 never signed, and the signer circles counted Bot 3's signature even though it did not match the
+bytes. Now the pane says "It says Bot 3 wrote" and only verified signatures fill a circle.
