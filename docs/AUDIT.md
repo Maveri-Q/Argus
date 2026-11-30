@@ -3,7 +3,7 @@
 What we checked, with which tools, and what is still open. Every result below can be reproduced from this
 repo. The raw outputs are in [`docs/audit/`](audit/). Testnet only.
 
-Last run: 29 Nov 2026.
+Last run: 29 Nov 2026. Section 9 added 30 Nov 2026.
 
 ## Summary
 
@@ -20,6 +20,7 @@ Last run: 29 Nov 2026.
 | Dependency advisories | `pnpm audit --prod` | 3, none in shipped code (see below) |
 | Second review, scored with 3 hidden bugs | 4 fresh AI agents (Opus and Sonnet), each with one area | **3 of 3 hidden bugs found**, 12 real findings, 11 fixed (section 8) |
 | QCAI AI audit (QoreChain dashboard) | as in Workshop 2 | **92/100, 2 findings, both explained** (section 7) |
+| How the chain's PQC multisig is meant to work | 5 questions answered by the QoreChain team on Discord (30 Nov) | **5 of 5 match Argus**, 1 small gap listed (section 9) |
 
 ## 1. `npm run verify`: the live chain
 
@@ -138,6 +139,9 @@ the 2-of-3 member set, which `npm run verify` checks.
   round-2 lists under the same 4 words. That can stall a payment. It cannot get an unapproved payment signed: the
   body, memo, fee and messages are all inside the hash. Found in the second review (section 8); a test marks it as
   a known failure.
+- **Two members with the same post-quantum key.** The chain counts them once. Argus doesn't check this, so the
+  phone could say a payment is ready and the chain then refuses it. No money can move. Argus's own setup never
+  does this. Found from the QoreChain team's answers (section 9).
 - **No human audit.** These are tools, our own review, and a second review by AI agents (section 8).
 
 ## 7. QCAI AI audit (QoreChain dashboard)
@@ -205,3 +209,24 @@ checked against it; one node is trusted for the member set.
 **Mistake we made while setting this up.** The first attempt to make the reviewers' copy failed, and the hidden
 bugs were briefly written into the real repo instead. They were undone from git at once. Nothing was committed or
 deployed with them.
+
+## 9. Checked against the QoreChain team's answers (30 Nov 2026)
+
+Argus was built on what we learned by testing on `qorechain-diana` and reading the chain's Go code. On 29 Nov
+Maverick asked the QoreChain team on Discord 5 questions about how the PQC multisig is *meant* to work. They
+replied on 30 Nov. We checked each answer against the Argus code.
+
+**This is not a code review.** The team answered questions about their chain. They did not read Argus's code.
+
+| Question | Their answer | Argus | Match |
+|---|---|---|---|
+| What does each member sign? | `"qorechain-pqc-multisig-v1"`, then BE64 length + chain id, BE64 account number, BE64 sequence, BE32 length + address, BE32 length + B0, BE32 length + A0. B0 is the body without the hybrid and multisig extensions. A0 is the auth info without signer infos, so fee and gas are covered. Builder: `MultisigSignBytes` in `x/pqc/types/multisig.go`. | `multisigSignBytes`, `multisigBodyB0`, `multisigAuthInfoA0` in [`multisig.ts`](../packages/argus-core/src/multisig.ts) build exactly this, and the Go test vectors match. | Yes |
+| Signer order | Bitmap: member i is byte i/8, mask `1 << (i % 8)`. Exactly ceil(n/8) bytes. Signatures in ascending member order. Each is checked against the member's *current* key. | `multisigBitmap` and `multisigSigners` do this and refuse a padded bitmap. Phones read the current keys from the chain at every review. | Yes |
+| Registering the member set | Classical signatures alone, if every message is a registration. Members prove possession of unproven keys in that message. After that, every transaction needs threshold PQ signatures, **including replacing the set**. Classical keys alone can never change it. | The README table says the setup is classical only. Argus shows any member-set change as "Replace the member set" with the key hashes and algorithm. | Yes |
+| Classical fallback | Off on testnet and mainnet (`allow_classical_fallback = false`). Only a governance vote could change it. | Argus never relies on fallback. | Yes |
+| Memo limit | 256 (`max_memo_characters`), a governance parameter on both networks, no proposal to change it. | Argus caps the intent memo at 256 **bytes**. The Cosmos SDK counts the memo with Go's `len()`, which is bytes, so this is the same limit (and never looser). | Yes |
+
+**One small gap found.** The team said two members with the same post-quantum key can't both count. Argus
+doesn't check for that. If a treasury ever registered the same key twice, the phone could show 2 signatures where
+the chain counts 1. The chain would then refuse the payment, so no money can move. It can only make a payment fail
+after the phones said it was ready. Argus's own setup never registers the same key twice. Listed in section 6.

@@ -444,3 +444,14 @@ red over the limit). The AI rebuilt the look around it: near-black, dark frosted
 from the amount: dim while the phone checks, white once every check has passed, red on the slipped piece of the
 cracked pane. Fonts changed to Geist and Geist Mono (bundled). Tested again on testnet: one payment and one
 tamper (1 transaction, in docs/ADDRESSES.md).
+
+## 30 Nov 2026: QoreChain team's answers checked
+
+What happened: the QoreChain team answered, on Discord, the 5 questions the AI drafted on 29 Nov about how the PQC
+multisig is meant to work (sign bytes, signer order, member-set registration, classical fallback, memo limit).
+Maverick pasted their reply.
+
+What the AI did: checked each answer against the code (`multisig.ts`, `signer.ts`, `intent.ts`). All 5 match. One
+detail in their answer showed a small gap: the chain counts two members with the same post-quantum key once, and
+Argus doesn't check for that. It can only make a payment fail, not move money, so it is listed as a known limit in
+docs/AUDIT.md (sections 6 and 9) rather than changed 2 days before the deadline. No code changed.
