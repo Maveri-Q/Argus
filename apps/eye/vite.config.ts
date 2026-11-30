@@ -11,7 +11,9 @@ function offlineCopy(): Plugin {
     generateBundle(_, bundle) {
       const files = ["/", "/manifest.webmanifest", "/icon.svg"];
       const h = createHash("sha256");
-      for (const [name, item] of Object.entries(bundle)) {
+      // Sorted by name: assets (fonts) are emitted in a different order on each build, and the release check
+      // needs the same sw.js from the same commit.
+      for (const [name, item] of Object.entries(bundle).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
         if (name.endsWith(".map")) continue;
         files.push("/" + name);
         h.update(name).update(item.type === "chunk" ? item.code : item.source);
