@@ -16,30 +16,34 @@ const EXPLORERS: Record<string, string> = { ethereum: "https://etherscan.io", ar
 
 function Result({ x }: { x: XRay }) {
   const cls = x.verdict === "DO NOT SIGN" || x.verdict === "REVIEW" ? "bad" : x.verdict === "CHECK CAREFULLY" ? "warn" : "good";
+  const [head, ...tail] = VERDICT_TEXT[x.verdict].split(": ");
   return (
-    <>
-      <p className={cls}><strong>Argus: {VERDICT_TEXT[x.verdict]}</strong></p>
-      <ul>{x.english.map((e, i) => <li key={i} className="mono">{e}</li>)}</ul>
+    <div className={`verdict ${cls}`}>
+      <p className="vtitle">{head}</p>
+      {tail.length > 0 && <p className="vwhy">{tail.join(": ")}</p>}
+      <ul className="bytes">{x.english.map((e, i) => <li key={i} className="mono">{e}</li>)}</ul>
       {x.flags.map((f, i) => (
-        <p key={i} className={f.level === "CRITICAL" ? "bad" : "warn"}><strong>{f.level}: {f.title}.</strong> {f.why}</p>
+        <p key={i} className={`flag ${f.level === "CRITICAL" ? "bad" : "warn"}`}><strong>{f.level}: {f.title}.</strong> {f.why}</p>
       ))}
-    </>
+    </div>
   );
 }
 
 function HackCard({ h }: { h: (typeof HACKS)[number] }) {
   const ex = EXPLORERS[h.chain];
   return (
-    <section>
-      <h3>{h.name} <span className="muted">· {h.tx.time.slice(0, 10)} · lost {h.loss} (<a href={h.lossSource} target="_blank" rel="noreferrer">rekt.news</a>)</span></h3>
-      <p><strong>What the signers saw:</strong> {h.shown}</p>
+    <section className="pane hack">
+      <p className="lead">{h.tx.time.slice(0, 10)} · {h.chain}</p>
+      <h3>{h.name}</h3>
+      <p className="lost">Lost {h.loss} <a className="small" href={h.lossSource} target="_blank" rel="noreferrer">(rekt.news)</a></p>
+      <p className="saw"><span className="muted small">What the signers saw</span>{h.shown}</p>
       {h.safeTransactions.map((t, i) => (
         <div key={i}>
-          <p className="muted small">What they actually signed (Safe <span className="mono">{t.safe}</span>):</p>
+          <p className="muted small">What they actually signed (Safe <span className="addr">{t.safe}</span>)</p>
           <Result x={xraySafeTx(t)} />
         </div>
       ))}
-      <p className="small">
+      <p className="small links">
         <a href={`${ex}/tx/${h.hash}`} target="_blank" rel="noreferrer">Transaction on {h.chain}</a>
         {h.sources.filter((s) => !s.startsWith(ex)).map((s) => <span key={s}> · <a href={s} target="_blank" rel="noreferrer">{new URL(s).hostname}</a></span>)}
       </p>
@@ -82,13 +86,16 @@ export function XRayPage() {
   };
 
   return (
-    <>
-      <section>
-        <h2>Safe X-Ray</h2>
-        <p>Paste an Ethereum Safe transaction. Argus reads the real bytes, not what a website says they are. The rules are fixed code, the same ones the Argus phone uses.</p>
-        <div className="tabs">
-          <button className={mode === "calldata" ? "" : "secondary"} onClick={() => setMode("calldata")}>execTransaction input data</button>
-          <button className={mode === "fields" ? "" : "secondary"} onClick={() => setMode("fields")}>Safe transaction fields</button>
+    <div className="xray">
+      <div className="xhead">
+        <h1>Safe X-Ray</h1>
+        <p className="soft">Paste an Ethereum Safe transaction. Argus reads the real bytes, not what a website says they are. The rules are fixed code, the same ones the Argus phone uses.</p>
+      </div>
+      <section className="pane tool">
+        <div className="toolgrid"><div>
+        <div className="seg">
+          <button className={mode === "calldata" ? "on" : ""} onClick={() => setMode("calldata")}>execTransaction input data</button>
+          <button className={mode === "fields" ? "on" : ""} onClick={() => setMode("fields")}>Safe transaction fields</button>
         </div>
         {mode === "calldata" ? (
           <label>Input data (from Etherscan, "Input Data", view as original)<textarea rows={5} value={calldata} onChange={(e) => setCalldata(e.target.value)} placeholder="0x6a761202…" spellCheck={false} /></label>
@@ -106,6 +113,11 @@ export function XRayPage() {
           </>
         )}
         <label>Safe address (optional)<input value={safe} onChange={(e) => setSafe(e.target.value.trim())} placeholder="0x…" /></label>
+        <button className="primary" onClick={run}>X-Ray it</button>
+        {err && <p className="bad">{err}</p>}
+        {x && <Result x={x} />}
+        </div>
+        <aside>
         <details open={!book}>
           <summary>Your team's trusted list ({list.entries.length} {list.entries.length === 1 ? "address" : "addresses"})</summary>
           <p className="small">Set this up once. Add your own wallets, the people you pay and the contracts you use. One per line: the address, then a name.
@@ -122,15 +134,15 @@ export function XRayPage() {
             <li>Safe's own official libraries (MultiSend, SignMessageLib, CreateCall, migrations), from safe-global/safe-deployments.</li>
           </ul>
         </details>
-        <button onClick={run}>X-Ray it</button>
-        {err && <p className="bad">{err}</p>}
-        {x && <Result x={x} />}
+        </aside></div>
       </section>
 
-      <h2>Hack Replay</h2>
-      <p>The real transactions behind three of the biggest multisig hacks. Each time, the signers' screens showed something harmless. Here is what Argus says about the bytes they actually signed.</p>
-      <p className="good"><strong>Argus says DO NOT SIGN for {HACKS.filter((h) => h.safeTransactions.every((t) => xraySafeTx(t).verdict === "DO NOT SIGN")).length} of {HACKS.length} real attack transactions.</strong></p>
-      {HACKS.map((h) => <HackCard key={h.id} h={h} />)}
-    </>
+      <div className="xhead replay">
+        <h1>Hack Replay</h1>
+        <p className="soft">The real transactions behind three of the biggest multisig hacks. Each time, the signers' screens showed something harmless. Here is what Argus says about the bytes they actually signed.</p>
+        <p className="score"><span className="num">{HACKS.filter((h) => h.safeTransactions.every((t) => xraySafeTx(t).verdict === "DO NOT SIGN")).length} of {HACKS.length}</span> real attack transactions get DO NOT SIGN.</p>
+      </div>
+      <div className="hacks">{HACKS.map((h) => <HackCard key={h.id} h={h} />)}</div>
+    </div>
   );
 }

@@ -4,7 +4,7 @@
   "description": "Check and sign Argus treasury transactions with your post-quantum key.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#070b1a",
-  "theme_color": "#070b1a",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

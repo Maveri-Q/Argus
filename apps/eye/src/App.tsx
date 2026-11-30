@@ -15,6 +15,7 @@ import { DemoHome } from "./DemoHome.tsx";
 import { AutoFinish } from "./AutoFinish.tsx";
 import { DEMO_TAMPERS, caughtBy, intentSentence } from "@argus/core";
 import { useReveal, parsePay, withAddresses, Payment, CrackedPane, HoldButton, Signers } from "./Glass.tsx";
+import { Logo } from "./Logo.tsx";
 
 type View = { name: "loading" } | { name: "setup" } | { name: "unlock" } | { name: "home" } | { name: "review"; id: string } | { name: "settings" } | { name: "pay" } | { name: "join" } | { name: "judge" };
 
@@ -54,7 +55,7 @@ export function App() {
     <main>
       <div className="glow" aria-hidden="true" />
       <header>
-        <strong className="brand">ARGUS<i>'</i></strong>
+        <strong className="brand"><Logo size={22} /><span>Argus</span></strong>
         <span className="where">testnet, {CHAIN_ID}</span>
       </header>
       {view.name === "loading" && <p>Loading…</p>}

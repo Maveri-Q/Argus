@@ -47,10 +47,14 @@ main:has(.pane.cracked) .glow { opacity: 1; }
 
 /* header */
 header { display: flex; align-items: center; gap: 10px; padding: 16px 0 6px; }
-.brand { font-weight: 650; letter-spacing: -0.03em; font-size: 1.12rem; display: inline-flex; align-items: center; gap: 2px; }
-.brand::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--text); margin-right: 8px; box-shadow: 0 0 12px rgba(255, 255, 255, 0.6); }
-.brand i { display: none; }
-main:has(.pane.cracked) .brand::before { background: var(--red); box-shadow: 0 0 12px var(--red-glow); }
+.brand { font-weight: 650; letter-spacing: -0.03em; font-size: 1.12rem; display: inline-flex; align-items: center; gap: 9px; }
+/* the Argus mark: an eye whose iris is three arcs, one per member (two lit: 2 of 3). It blinks now and then. */
+.logo { color: var(--text); overflow: visible; transition: color 0.6s ease; }
+.logo .lid { transform-box: fill-box; transform-origin: center; animation: blink 9s infinite; }
+.logo .halo { animation: halo 4.5s ease-in-out infinite; }
+@keyframes blink { 0%, 95.4%, 100% { transform: scaleY(1); } 96.4% { transform: scaleY(0.08); } 97.6% { transform: scaleY(1); } }
+@keyframes halo { 50% { opacity: 0.35; } }
+main:has(.pane.cracked) .logo { color: var(--red); filter: drop-shadow(0 0 8px var(--red-glow)); }
 header .where { margin-left: auto; font-size: 0.75rem; color: var(--soft); background: var(--chip); padding: 5px 10px; border-radius: 999px; }
 
 h1 { font-weight: 650; font-size: 1.85rem; line-height: 1.08; letter-spacing: -0.035em; margin: 22px 0 8px; text-wrap: balance; }
