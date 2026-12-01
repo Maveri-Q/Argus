@@ -34,6 +34,8 @@ function fakeChain(txs: Record<string, { code: number; rawLog: string; sender: s
     treasury: async (a) => { if (a !== TREASURY) throw new Error("not a treasury"); return t; },
     broadcast: async () => ({ status: 500, body: "not used" }),
     checkCard: async () => "",
+    member: async () => { throw new Error("not used"); },
+    newTreasury: async () => null,
     txResult: async (h) => txs[h] ?? null,
   };
 }

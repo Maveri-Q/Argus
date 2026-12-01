@@ -484,3 +484,15 @@ stays on their phone; the AI never saw it. The AI sent their address 1 test QOR 
 member set is tied to the treasury's address), funded and registered it. Maverick proposed 0.1 QOR to the friend on
 the dashboard; the friend approved on their phone; alice reviewed with the same phone code and signed both rounds;
 Maverick sent it. Block 11,072,860, code 0. All transactions are in docs/ADDRESSES.md.
+
+## 1 Dec 2026: start a treasury with no script
+
+What happened: Maverick asked why a friend had to send their address to the AI before they could join. Until then,
+a new treasury needed a builder script (`scripts/22-friend-treasury.ts`). The AI built the missing path:
+a setup proposal in the core library (`setup.ts`: classical-only signatures for the one registration message, every
+key read from the chain, address rebuilt on each phone), relay endpoints for setups and invite links (a member joins
+by signing with their ML-DSA-87 key, checked on chain), a "New treasury" page on the dashboard and the invite and
+setup screens in Argus Eye. 16 new tests. It then ran it live: the invite was made in the real dashboard, and
+alice's and dave's test keys stood in for phones through `scripts/23-new-treasury.ts`, which calls the Eye's functions.
+Setup tx 9EA75B09…, code 0. What was not tested live: the Eye's own screens with a real phone (the AI does not load
+member recovery phrases into a browser). Maverick and the friend can test that on their phones.

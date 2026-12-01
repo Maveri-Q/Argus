@@ -20,7 +20,7 @@ describe("F1 per-visitor demo limit", () => {
   it("cannot be dodged by sending a made-up X-Forwarded-For (Cloudflare gives the real address in cf-connecting-ip)", async () => {
     const store = memStore();
     store.m.set(`demo:ip:${today()}:203.0.113.7`, String(DEMO_LIMITS.perIpPerDay)); // this visitor is at the limit
-    const noChain: Chain = { treasury: async () => { throw new Error("x"); }, broadcast: async () => { throw new Error("x"); }, checkCard: async () => "x", txResult: async () => null };
+    const noChain: Chain = { treasury: async () => { throw new Error("x"); }, broadcast: async () => { throw new Error("x"); }, checkCard: async () => "x", txResult: async () => null, member: async () => { throw new Error("x"); }, newTreasury: async () => null };
     const app = createApp({ store, chain: noChain, demo: { keys: async () => ({ funder, bots: [b1, b2] }), rpc: "http://127.0.0.1:1" } });
     const r = await app.request("/demo/start", {
       method: "POST",
@@ -50,7 +50,7 @@ const proposalWith = (uqor: number, title?: string) => buildProposal({
 });
 const mkApp = (txs: Record<string, any> = {}) => createApp({
   store: memStore(),
-  chain: { treasury: async () => treasuryOnChain, broadcast: async () => ({ status: 500, body: "" }), checkCard: async () => "", txResult: async (h) => txs[h] ?? null },
+  chain: { treasury: async () => treasuryOnChain, broadcast: async () => ({ status: 500, body: "" }), checkCard: async () => "", txResult: async (h) => txs[h] ?? null, member: async () => { throw new Error("x"); }, newTreasury: async () => null },
 });
 const post = (a: ReturnType<typeof createApp>, path: string, body: unknown) =>
   a.request(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });

@@ -12,7 +12,7 @@ Last run: 29 Nov 2026. Section 9 added 30 Nov 2026.
 | Everything Argus claims, against the live chain | `npm run verify` (uses `@qorechain/qore-cli`) | **38 of 38 PASS** |
 | Contract static analysis | Slither 0.11.6, 102 detectors | **0 findings** on ArgusVault |
 | Contract tests | Foundry: 19 unit tests (3 fuzzed, 1,000 runs each) + 1 suite of 6 invariants (16,384 random calls) | **20 of 20 pass** |
-| Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, trusted lists, sealing, Intent Lock, Judge Mode bot rules and tampers, one key one signer | **159 of 159 pass** (20 from the second review, section 8; 7 from section 9) |
+| Core library tests | vitest: multisig bytes, Go vectors, decoder, chain text check, X-Ray, trusted lists, sealing, Intent Lock, Judge Mode bot rules and tampers, one key one signer | **169 of 169 pass** (20 from the second review, section 8; 7 from section 9; 10 for new-treasury setups) |
 | Relay tests | vitest: sealed-proposal rules and signed uploads, Judge Mode guards and rate limits, with a fake chain and real keys | **21 of 21 pass** (5 from the second review) |
 | The live apps are the code in this repo | `scripts/release.mts check`: ML-DSA-87 release signature, reproducible rebuild, live files | see README, Signed releases |
 | Multisig bytes match QoreChain's own Go code | 19 vectors from `qorechain-core` `x/pqc/types` | **byte for byte** |

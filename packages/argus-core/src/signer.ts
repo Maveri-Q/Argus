@@ -64,6 +64,11 @@ export class RelayClient {
   get = (id: string): Promise<RelayRecord> => this.req("GET", `/proposals/${id}`);
   list = (treasury: string): Promise<any[]> => this.req("GET", `/treasuries/${treasury}/proposals`);
   create = (proposal: Proposal): Promise<{ id: string }> => this.req("POST", "/proposals", { proposal });
+  createSetup = (proposal: Proposal): Promise<{ id: string }> => this.req("POST", "/setups", { proposal });
+  createRoom = (): Promise<{ id: string; key: string }> => this.req("POST", "/rooms");
+  room = (id: string): Promise<import("./setup.ts").Room> => this.req("GET", `/rooms/${id}`);
+  joinRoom = (id: string, address: string, signature: Uint8Array) => this.req("POST", `/rooms/${id}/join`, { address, signature: toBase64(signature) });
+  closeRoom = (id: string, key: string, threshold: number): Promise<import("./setup.ts").Room> => this.req("POST", `/rooms/${id}/close`, { key, threshold });
   postPq = (id: string, slot: number, sig: Uint8Array, auth?: Uint8Array) => this.req("POST", `/proposals/${id}/pq`, { slot, signature: toBase64(sig), ...(auth ? { auth: toBase64(auth) } : {}) });
   postClassical = (id: string, slot: number, sig: Uint8Array, auth?: Uint8Array) => this.req("POST", `/proposals/${id}/classical`, { slot, signature: toBase64(sig), ...(auth ? { auth: toBase64(auth) } : {}) });
   broadcast = (id: string) => this.req("POST", `/proposals/${id}/broadcast`);

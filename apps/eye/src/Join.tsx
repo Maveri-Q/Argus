@@ -92,7 +92,7 @@ export function Join({ me, settings, onBack }: { me: MemberKeys; settings: Setti
           {all && (
             <div className="box">
               <p className="good"><strong>This phone is ready to join.</strong></p>
-              <p>Send your address to the treasury's members. They add you with a change that 2 of them approve. To sign treasury payments after that, open the links they send you.</p>
+              <p>To start a new treasury, the organiser makes an invite link on the dashboard. Open it on this phone and tap "Add me". You do not need to send anyone your address.</p>
             </div>
           )}
         </>

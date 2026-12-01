@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { XRayPage } from "./XRay.tsx";
 import { Logo } from "./Logo.tsx";
+import { NewTreasuryPage } from "./NewTreasury.tsx";
 import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
 import { fromBase64, toHex, fromBech32, fromHex } from "@cosmjs/encoding";
 import { pubkeyToAddress, encodeSecp256k1Pubkey } from "@cosmjs/amino";
@@ -14,7 +15,7 @@ import { createPublicClient, http, defineChain, encodeFunctionData, parseAbi, is
 import {
   ChainSocket, fetchAccount, fetchMemberSet, fetchBalances, RelayClient, buildProposal, proposalFingerprint,
   sealForMembers, proposalId, decodeMessage, intentSentence, intentMemo, parseIntentMemo,
-  summaryFromBytes, describeIntent, assessRisk, formatCoin, txByHash, DEFAULT_RPC_WS,
+  summaryFromBytes, describeIntent, assessRisk, formatCoin, txByHash, DEFAULT_RPC_WS, isSetup,
   type ChainAccount, type ChainMemberSet, type RelayRecord, type Proposal,
 } from "@argus/core";
 
@@ -66,6 +67,7 @@ export function App() {
   const [err, setErr] = useState("");
   const [open, setOpen] = useState<string | null>(location.hash.match(/#\/p\/([0-9a-f]{64})/)?.[1] ?? null);
   const [xray, setXray] = useState(location.hash === "#/xray");
+  const [creating, setCreating] = useState(location.hash === "#/new");
   const [tick, setTick] = useState(0);
   const relay = useMemo(() => new RelayClient(RELAY), []);
 
@@ -77,6 +79,7 @@ export function App() {
     const f = () => {
       setOpen(location.hash.match(/#\/p\/([0-9a-f]{64})/)?.[1] ?? null);
       setXray(location.hash === "#/xray");
+      setCreating(location.hash === "#/new");
     };
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
@@ -89,13 +92,14 @@ export function App() {
     <header className="top">
       <a className="brand" href="#/" aria-label="Argus, home"><Logo /><span>Argus</span></a>
       <nav className="tabs">
-        <a href="#/" className={xray ? "" : "on"}>Treasury</a>
+        <a href="#/" className={xray || creating ? "" : "on"}>Treasury</a>
+        <a href="#/new" className={creating ? "on" : ""}>New treasury</a>
         <a href="#/xray" className={xray ? "on" : ""}>Safe X-Ray</a>
       </nav>
       <LiveBlock />
     </header>
     <main>
-      {xray ? <XRayPage /> : <>
+      {xray ? <XRayPage /> : creating ? <NewTreasuryPage relay={relay} eye={EYE} explorer={EXPLORER} onOpenTreasury={(a) => { setTreasuryAddr(a); go(null); }} /> : <>
       {err && <p className="bad box">{err}</p>}
       {open ? (
         <ProposalPage id={open} relay={relay} t={t} onBack={() => { go(null); setTick((x) => x + 1); }} />
@@ -439,6 +443,18 @@ function ProposalPage({ id, relay, t, onBack }: { id: string; relay: RelayClient
   };
 
   if (!rec) return <section className="proposal"><button className="link" onClick={onBack}>Back to the treasury</button><p className="soft">{err || "Loading the proposal…"}</p></section>;
+  if (isSetup(rec.proposal))
+    return (
+      <section className="proposal">
+        <button className="link" onClick={onBack}>Back to the treasury</button>
+        <div className="ptop"><h1>Treasury setup</h1><p className="soft">Registers every member's post-quantum key. Members sign it in Argus Eye.</p></div>
+        <div className="pane">
+          <p>{Object.keys(rec.classical).length} of {rec.proposal.classicalSigners.length} signatures.</p>
+          {rec.broadcast && <p className={rec.broadcast.code === 0 ? "done" : "bad"}>{rec.broadcast.code === 0 ? "On chain. " : "Failed. "}<a href={`${EXPLORER}/tx/${rec.broadcast.hash}`} target="_blank" rel="noreferrer">See it on the explorer</a></p>}
+          <a className="addr" href={link} target="_blank" rel="noreferrer">{link}</a>
+        </div>
+      </section>
+    );
   const threshold = t?.members?.threshold ?? 2;
   const pqDone = Object.keys(rec.pq).map(Number);
   const finalDone = Object.keys(rec.classical).map(Number);

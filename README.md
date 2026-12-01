@@ -314,11 +314,31 @@ public link, with a key only that phone holds. We never saw it.
 Two people, two devices, each checking the payment for themselves before signing. alice still signs from the
 builder's laptop (`scripts/22-friend-treasury.ts`), running the same review code as the phone.
 
+## Start your own treasury (1 Dec)
+
+No script, and no one sends anyone their address.
+
+1. The organiser opens **New treasury** on the dashboard and makes an invite link.
+2. Each member opens the link in Argus Eye and taps **Add me**. The phone signs with its ML-DSA-87 key, and the
+   relay checks that against the chain. No one can add a stranger, or add someone in their name.
+3. The organiser closes the list and picks how many signatures a payment needs.
+4. On a member's phone: **Send 0.50 QOR** gives the new address its first QOR. **Start the setup** builds one
+   transaction that registers every member's post-quantum key. Every phone rebuilds the treasury address from the
+   members' keys on chain before it signs, and checks the keys are the members' own. The last signature sends it.
+
+After that, every payment needs post-quantum signatures, like the treasuries above. The rules are in
+[`packages/argus-core/src/setup.ts`](packages/argus-core/src/setup.ts), with 10 core tests and 6 relay tests.
+
+Tested live on 1 Dec: an invite made on the dashboard, alice and dave added themselves, alice funded and started
+the setup, both signed ([9EA75B09…](https://explore.qore.network/tx/9EA75B0966411231551601CF51A12F9C3EC53F2155CE05E251B770F9CE5A7460),
+code 0). New 2-of-2 treasury: `qor1n5esqg9zg3feex0muyfcyz3wp93xhghu8yvd5v`. alice and dave are test keys on the
+builder's laptop, so `scripts/23-new-treasury.ts` stood in for their phones. It calls the same functions Argus Eye does.
+
 ## Proof
 
 - `npm run verify`: 38 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every
   treasury transaction again, from the raw bytes on chain.
-- `pnpm test`: 180 TypeScript tests (25 of them from the second review). `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
+- `pnpm test`: 196 TypeScript tests (25 of them from the second review). `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
 - [docs/AUDIT.md](docs/AUDIT.md): Slither (0 findings), Foundry, a QoreScan CBOM, dependency advisories, a
   self-review checklist and known limits.
 - A second review by 4 fresh AI agents, scored with 3 bugs we hid in their copy: **they found 3 of 3**, plus 12

@@ -9,7 +9,7 @@
 // cannot fake the chain's answers.
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { fromBase64, toBase64, toHex, fromBech32 } from "@cosmjs/encoding";
+import { fromBase64, toBase64, toHex, fromHex, fromBech32 } from "@cosmjs/encoding";
 import { Secp256k1, Secp256k1Signature, sha256 } from "@cosmjs/crypto";
 import { SignDoc } from "cosmjs-types/cosmos/tx/v1beta1/tx";
 import {
@@ -21,6 +21,16 @@ import {
   assembleProposal,
   ML_DSA_87_SIGNATURE_SIZE,
   verifyUpload,
+  isSetup,
+  setupId,
+  checkSetupProposal,
+  verifySetupSignature,
+  assembleSetup,
+  planTreasury,
+  verifyRoomJoin,
+  ROOM_ID,
+  SETUP_MAX_MEMBERS,
+  type Room,
   type Proposal,
   type SealedProposal,
 } from "@argus/core";
@@ -102,6 +112,7 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     let p: Proposal;
     try {
       p = (await readJson(c)).proposal;
+      if (isSetup(p)) throw new Error("a setup goes to /setups");
       fromBech32(p.treasury, 90);
     } catch (e: any) {
       return bad(c, "bad proposal: " + e.message);
@@ -118,6 +129,117 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     });
     return c.json({ id });
   });
+
+  // ---- setups: a new treasury registers its member set. Classical signatures only (see packages/argus-core/src/setup.ts).
+  app.post("/setups", async (c) => {
+    let p: Proposal;
+    try {
+      p = (await readJson(c)).proposal;
+      if (!isSetup(p) || !Array.isArray(p.setup.members) || p.setup.members.length > 10) throw new Error("not a setup");
+      fromBech32(p.treasury, 90);
+    } catch (e: any) {
+      return bad(c, "bad setup: " + e.message);
+    }
+    const acc = await chain.newTreasury(p.treasury);
+    if (!acc) return bad(c, "This treasury has no QOR yet, so it is not on chain. Send it some QOR first.");
+    const members = await Promise.all(p.setup.members.map((a) => chain.member(a)));
+    const problems = checkSetupProposal(p, { chainId: CHAIN_ID, ...acc, members });
+    if (problems.length) return bad(c, problems.join("; "));
+    const id = setupId(p);
+    await locked(`t:${p.treasury}`, async () => {
+      if (await load(id)) return;
+      await save({ id, proposal: p, treasury: p.treasury, sequence: p.sequence, createdAt: new Date().toISOString(), pq: {}, classical: {} });
+      await addToList(p.treasury, id);
+    });
+    return c.json({ id });
+  });
+
+  // A setup member's signature: checked against their classical key on chain, then the tx is built once all are in.
+  const postSetupSig = async (c: any, r: Record) => {
+    const p = r.proposal!;
+    if (!isSetup(p)) throw new Error("not a setup");
+    let slot: number, sig: Uint8Array;
+    try {
+      const j = await readJson(c);
+      slot = Number(j.slot);
+      sig = fromBase64(j.signature);
+    } catch (e: any) {
+      return bad(c, "bad request: " + e.message);
+    }
+    if (!p.classicalSigners.includes(slot)) return bad(c, "this member is not one of the agreed signers");
+    if (sig.length !== 64) return bad(c, "not a 64-byte secp256k1 signature");
+    const m = await chain.member(p.setup.members[slot]);
+    if (!m.classical || !(await verifySetupSignature(p, m.classical, sig))) return bad(c, "signature does not verify for this member");
+    r.classical[String(slot)] = toBase64(sig);
+    if (p.classicalSigners.every((s) => r.classical[String(s)])) {
+      const sigs = new Map(p.classicalSigners.map((s) => [s, fromBase64(r.classical[String(s)])] as const));
+      r.txBytes = toBase64(assembleSetup(p, sigs));
+    }
+    await save(r);
+    return c.json({ ok: true, classical: Object.keys(r.classical).length, ready: Boolean(r.txBytes) });
+  };
+
+  // ---- invite rooms (see packages/argus-core/src/setup.ts). The organiser's key is a random secret only they hold;
+  // the relay keeps its hash. A member joins by signing with their post-quantum key, checked against the chain.
+  const loadRoom = async (id: string) => {
+    const s = await store.get(`r:${id}`);
+    return s ? (JSON.parse(s) as Room & { keyHash: string }) : null;
+  };
+  const publicRoom = ({ keyHash: _k, ...r }: Room & { keyHash: string }): Room => r;
+  app.post("/rooms", async (c) => {
+    const rand = (n: number) => toHex(crypto.getRandomValues(new Uint8Array(n)));
+    const id = rand(16), key = rand(32);
+    await store.put(`r:${id}`, JSON.stringify({ id, createdAt: new Date().toISOString(), members: [], plan: null, keyHash: toHex(sha256(fromHex(key))) }));
+    return c.json({ id, key });
+  });
+  app.get("/rooms/:id", async (c) => {
+    const r = ROOM_ID.test(c.req.param("id")) ? await loadRoom(c.req.param("id")) : null;
+    return r ? c.json(publicRoom(r)) : bad(c, "no such invite", 404);
+  });
+  app.post("/rooms/:id/join", (c) => locked(`r:${c.req.param("id")}`, async () => {
+    const r = ROOM_ID.test(c.req.param("id")) ? await loadRoom(c.req.param("id")) : null;
+    if (!r) return bad(c, "no such invite", 404);
+    let address: string, sig: Uint8Array;
+    try {
+      const j = await readJson(c);
+      address = String(j.address);
+      sig = fromBase64(j.signature);
+      fromBech32(address, 90);
+    } catch (e: any) {
+      return bad(c, "bad request: " + e.message);
+    }
+    if (r.members.includes(address)) return c.json(publicRoom(r));
+    if (r.plan) return bad(c, "The organiser has closed the member list. Ask them for a new invite.", 409);
+    if (r.members.length >= SETUP_MAX_MEMBERS) return bad(c, `This invite is full (${SETUP_MAX_MEMBERS} members).`, 409);
+    const m = await chain.member(address);
+    if (m.problem || !m.pq) return bad(c, `${address} ${m.problem}`);
+    if (sig.length !== ML_DSA_87_SIGNATURE_SIZE || !verifyRoomJoin(CHAIN_ID, r.id, address, m.pq, sig))
+      return bad(c, "this request is not signed by that member's post-quantum key", 403);
+    r.members.push(address);
+    await store.put(`r:${r.id}`, JSON.stringify(r));
+    return c.json(publicRoom(r));
+  }));
+  app.post("/rooms/:id/close", (c) => locked(`r:${c.req.param("id")}`, async () => {
+    const r = ROOM_ID.test(c.req.param("id")) ? await loadRoom(c.req.param("id")) : null;
+    if (!r) return bad(c, "no such invite", 404);
+    let key: string, threshold: number;
+    try {
+      const j = await readJson(c);
+      key = String(j.key);
+      threshold = Number(j.threshold);
+    } catch (e: any) {
+      return bad(c, "bad request: " + e.message);
+    }
+    let ok = false;
+    try { ok = toHex(sha256(fromHex(key))) === r.keyHash; } catch { ok = false; }
+    if (!ok) return bad(c, "only the organiser can close this invite", 403);
+    if (r.plan) return c.json(publicRoom(r));
+    const plan = planTreasury(await Promise.all(r.members.map((a) => chain.member(a))), threshold);
+    if (!plan.key) return bad(c, plan.problems.join(" "));
+    r.plan = { members: plan.key.memberOrder, threshold, treasury: plan.key.address };
+    await store.put(`r:${r.id}`, JSON.stringify(r));
+    return c.json(publicRoom(r));
+  }));
 
   app.get("/proposals/:id", async (c) => {
     const r = await load(c.req.param("id"));
@@ -233,6 +355,7 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     const r = await load(c.req.param("id"));
     if (!r) return bad(c, "no such proposal", 404);
     if (r.sealed) return postSealedSig(c, r, "pq");
+    if (isSetup(r.proposal)) return bad(c, "a setup has no post-quantum round: the treasury has no post-quantum keys yet", 409);
     const proposal = r.proposal!;
     if (r.finalBody) return bad(c, "enough post-quantum signatures already; the final body is fixed", 409);
     let slot: number, sig: Uint8Array;
@@ -261,6 +384,7 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     const r = await load(c.req.param("id"));
     if (!r) return bad(c, "no such proposal", 404);
     if (r.sealed) return postSealedSig(c, r, "classical");
+    if (isSetup(r.proposal)) return postSetupSig(c, r);
     const proposal = r.proposal!;
     if (!r.finalBody) return bad(c, "round 1 is not finished", 409);
     let slot: number, sig: Uint8Array;

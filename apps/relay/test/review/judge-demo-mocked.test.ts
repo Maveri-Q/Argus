@@ -21,7 +21,7 @@ const { createApp } = await import("../../src/app.ts");
 const store = () => { const m = new Map<string, string>(); return { m, get: async (k: string) => m.get(k) ?? null, put: async (k: string, v: string) => void m.set(k, v) }; };
 let funder: any, b1: any, b2: any, judge: any;
 beforeAll(async () => { [funder, b1, b2, judge] = await Promise.all([0, 1, 2, 3].map(() => memberFromMnemonic(generateMnemonic(256)))); });
-const chain: any = { treasury: async () => { throw new Error("x"); }, broadcast: async () => { throw new Error("x"); }, checkCard: async () => "x", txResult: async () => null };
+const chain: any = { treasury: async () => { throw new Error("x"); }, broadcast: async () => { throw new Error("x"); }, checkCard: async () => "x", txResult: async () => null, member: async () => { throw new Error("x"); }, newTreasury: async () => null };
 const mk = (s: any) => createApp({ store: s, chain, demo: { keys: async () => ({ funder, bots: [b1, b2] }), rpc: "http://127.0.0.1:1" } });
 const post = (a: any, p: string, b: unknown) => a.request(p, { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.1" }, body: JSON.stringify(b) });
 

@@ -12,6 +12,8 @@ const noChain: Chain = {
   treasury: async () => { throw new Error("no chain in this test"); },
   broadcast: async () => { throw new Error("no chain in this test"); },
   checkCard: async () => "no chain in this test",
+  member: async () => { throw new Error("no chain in this test"); },
+  newTreasury: async () => null,
   txResult: async () => null,
 };
 const memStore = (): Store & { m: Map<string, string> } => {

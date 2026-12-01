@@ -67,7 +67,7 @@ against the member keys the chain holds. The refused attacks are in no block. Th
 
 Also, no keys needed:
 ```
-pnpm test                    # 180 TypeScript tests (multisig bytes vs QoreChain's Go code, decoder, X-Ray, trusted lists, sealing, relay)
+pnpm test                    # 196 TypeScript tests (multisig bytes vs QoreChain's Go code, decoder, X-Ray, trusted lists, sealing, relay)
 npm run attack:tamper        # a hacked dashboard swaps the recipient: 3 of 3 checks catch it
 npm run attack:hacks         # Bybit, WazirX, Radiant x2: DO NOT SIGN for 4 of 4
 ```

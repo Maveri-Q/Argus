@@ -16,12 +16,20 @@ import { AutoFinish } from "./AutoFinish.tsx";
 import { DEMO_TAMPERS, caughtBy, intentSentence } from "@argus/core";
 import { useReveal, parsePay, withAddresses, Payment, CrackedPane, HoldButton, Signers } from "./Glass.tsx";
 import { Logo } from "./Logo.tsx";
+import { RoomView, SetupSign } from "./NewTreasury.tsx";
+import { isSetup } from "@argus/core";
 
-type View = { name: "loading" } | { name: "setup" } | { name: "unlock" } | { name: "home" } | { name: "review"; id: string } | { name: "settings" } | { name: "pay" } | { name: "join" } | { name: "judge" };
+type View = { name: "loading" } | { name: "setup" } | { name: "unlock" } | { name: "home" } | { name: "review"; id: string } | { name: "settings" } | { name: "pay" } | { name: "join" } | { name: "judge" } | { name: "room"; id: string };
 
 /** The proposal id from a scanned link (…#/p/<64 hex>) or a pasted id. */
 export function idFromText(t: string): string | null {
   const m = t.trim().match(/(?:#\/p\/)?([0-9a-f]{64})\s*$/i);
+  return m ? m[1].toLowerCase() : null;
+}
+
+/** The invite id from a link (…#/room/<32 hex>). */
+export function roomFromText(t: string): string | null {
+  const m = t.trim().match(/#\/room\/([0-9a-f]{32})\s*$/i);
   return m ? m[1].toLowerCase() : null;
 }
 
@@ -33,23 +41,27 @@ export function App() {
   // Judge Mode: this browser proposes for its demo treasury. Saved settings are left alone.
   const settings: Settings = demo?.treasury ? { ...saved, treasury: demo.treasury, demo: { funder: demo.funder ?? "" } } : saved;
   const [pendingId, setPendingId] = useState<string | null>(idFromText(location.hash));
+  const [pendingRoom, setPendingRoom] = useState<string | null>(roomFromText(location.hash));
 
   useEffect(() => {
     const d = loadDemo();
     if (d?.treasury) deriveMember(d.mnemonic).then((k) => { setMe(k); setView({ name: "home" }); }, () => setView({ name: "setup" }));
     else loadVault().then((v) => setView(v ? { name: "unlock" } : { name: "setup" }), () => setView({ name: "setup" }));
-    const onHash = () => setPendingId(idFromText(location.hash));
+    const onHash = () => { setPendingId(idFromText(location.hash)); setPendingRoom(roomFromText(location.hash)); };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   useEffect(() => {
     if (me && pendingId) setView({ name: "review", id: pendingId });
-  }, [me, pendingId]);
+    else if (me && pendingRoom && !demo) setView({ name: "room", id: pendingRoom });
+  }, [me, pendingId, pendingRoom]);
 
   const unlocked = (k: MemberKeys) => {
     setMe(k);
-    setView(pendingId ? { name: "review", id: pendingId } : { name: "home" });
+    setView(pendingId ? { name: "review", id: pendingId } : pendingRoom && !loadDemo()?.treasury ? { name: "room", id: pendingRoom } : { name: "home" });
   };
+  const goHome = () => { history.replaceState(null, "", location.pathname); setPendingId(null); setPendingRoom(null); setView({ name: "home" }); };
+  const switchTreasury = (t: string) => { const s = { ...saved, treasury: t }; saveSettings(s); setSettings(s); };
 
   return (
     <main>
@@ -73,12 +85,32 @@ export function App() {
         <NewPayment me={me} settings={settings} onCreated={(id) => { location.hash = `#/p/${id}`; setPendingId(id); }} onBack={() => setView({ name: "home" })} />
       )}
       {view.name === "review" && me && (
-        <ReviewView key={view.id} id={view.id} me={me} settings={settings} onClose={() => { history.replaceState(null, "", location.pathname); setPendingId(null); setView({ name: "home" }); }} />
+        <ReviewOrSetup key={view.id} id={view.id} me={me} settings={settings} onUseTreasury={switchTreasury} onClose={goHome} />
+      )}
+      {view.name === "room" && me && (
+        <RoomView key={view.id} roomId={view.id} me={me} settings={settings} onUseTreasury={switchTreasury} onJoin={() => setView({ name: "join" })} onBack={goHome} />
       )}
       {view.name === "settings" && (
         <SettingsView settings={settings} onSave={(s) => { saveSettings(s); setSettings(s); setView({ name: "home" }); }} onBack={() => setView({ name: "home" })} />
       )}
     </main>
+  );
+}
+
+/** A link to a treasury setup opens the setup screen; anything else is a payment review. */
+function ReviewOrSetup({ id, me, settings, onUseTreasury, onClose }: { id: string; me: MemberKeys; settings: Settings; onUseTreasury: (t: string) => void; onClose: () => void }) {
+  const [kind, setKind] = useState<"?" | "setup" | "payment">("?");
+  useEffect(() => {
+    new RelayClient(settings.relay).get(id).then((r) => setKind(isSetup(r.proposal) ? "setup" : "payment"), () => setKind("payment"));
+  }, [id]);
+  if (kind === "?") return <section><p>Opening…</p></section>;
+  if (kind === "payment") return <ReviewView id={id} me={me} settings={settings} onClose={onClose} />;
+  return (
+    <section>
+      <h1>New treasury</h1>
+      <SetupSign id={id} me={me} settings={settings} onUseTreasury={onUseTreasury} />
+      <button className="secondary" onClick={onClose}>Back</button>
+    </section>
   );
 }
 
@@ -185,6 +217,7 @@ function Home({ me, settings, onOpen, onSettings, onPay, onJoin, onLeaveDemo }: 
   const [err, setErr] = useState("");
   if (settings.demo) return <DemoHome me={me} settings={settings} onOpen={onOpen} onPay={onPay} onLeave={onLeaveDemo} />;
   const open = (t: string) => {
+    if (roomFromText(t)) { location.hash = `#/room/${roomFromText(t)}`; return; }
     const id = idFromText(t);
     if (!id) return setErr("That is not an Argus proposal link.");
     onOpen(id);

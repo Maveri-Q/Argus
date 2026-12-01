@@ -286,3 +286,12 @@ ul.bytes li { margin: 3px 0; word-break: break-all; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* New treasury */
+ol.steps { margin: 6px 0 4px; padding-left: 1.2em; color: var(--soft); }
+ol.steps li { padding: 8px 0; line-height: 1.5; }
+ol.steps li strong { color: var(--text); }
+ol.steps li.ok::marker { color: var(--green); }
+ol.steps li.ok strong { color: var(--green); }
+.pane .addr.mono { overflow-wrap: anywhere; font-size: 0.85rem; }
+.facts-list li { overflow-wrap: anywhere; margin: 6px 0; }
