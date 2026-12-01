@@ -100,6 +100,7 @@ Member numbers follow the multisig's own order (sorted by address). First treasu
 | 1 Dec | alice funds a new treasury with the friend, `qor1pzwyh2zld5ry6n0c2ag33xc9f8szepk3l7eg2m` (alice, friend, carol), with 3 QOR (`scripts/22-friend-treasury.ts`) | `CE0A10B006FE86767376D6A2D8AE82B9384ED4DC914AEFA75366BCF1BD7EEEB6` |
 | 1 Dec | that treasury registers its ML-DSA-87 member set, 2 of 3, friend in (classical bootstrap, alice + carol) | `F7D801E289D71B1DCEEEF732236D2EEA590D2F5B0BBCFB392E3C9C91CE1259FB` |
 | 1 Dec | that treasury pays the friend 0.1 QOR: the friend proposed it and approved on their own phone, alice reviewed and signed (`scripts/22-friend-treasury.ts sign`), sent from the dashboard. Two people, two devices | `2BAE8FF0C6B449C4360523D6615D8C0A5109BB8B91B8B1AC6B2A94DEF4B34AE8` |
+| 1 Dec | alice tops up the Judge Mode funder with 10 QOR before judging (1.84 -> 11.84 QOR; `scripts/21-judge-mode.ts topup`) | `3C138C5FE0A6A97C21257D36B9B896C53CFFE89DA59ADCA82B1C1047006FAE39` |
 
 ## Refused attempts (attack lab)
 

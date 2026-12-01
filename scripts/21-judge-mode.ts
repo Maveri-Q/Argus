@@ -4,6 +4,7 @@
 //                                            secrets/demo.json and never printed. alice sends the funder 10 QOR
 //                                            and each bot 0.5 QOR, then each bot registers its ML-DSA-87 key.
 //   npx tsx scripts/21-judge-mode.ts status   addresses and balances (read-only)
+//   npx tsx scripts/21-judge-mode.ts topup [QOR]  alice sends the funder more test QOR (default 10, at most 20)
 //   npx tsx scripts/21-judge-mode.ts secrets  put the 3 phrases into the relay Worker's secrets (wrangler secret put,
 //                                            piped through stdin, never printed or written anywhere else)
 //   npx tsx scripts/21-judge-mode.ts run [relay URL]
@@ -162,8 +163,15 @@ try {
     } finally {
       server?.close();
     }
+  } else if (cmd === "topup") {
+    // alice tops up the demo funder before judging, so Judge Mode does not run dry. Capped at 20 QOR.
+    const n = Number(process.argv[3] ?? "10");
+    if (!(n > 0 && n <= 20)) throw new Error("usage: topup [QOR, at most 20]");
+    const k = await keys(false);
+    console.log(`funder had ${Number(await qor(k.funder.address)) / 1e6} QOR`);
+    console.log(`alice sent the demo funder ${n} QOR: ${await aliceSends(k.funder.address, BigInt(Math.round(n * 1e6)), "argus judge mode: top up the demo funder (DEMO ONLY)")}`);
   } else {
-    console.log("usage: tsx scripts/21-judge-mode.ts setup | status | secrets | run [relay URL]");
+    console.log("usage: tsx scripts/21-judge-mode.ts setup | status | secrets | topup [QOR] | run [relay URL]");
   }
 } finally {
   chain.close();
