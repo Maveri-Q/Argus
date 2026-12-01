@@ -238,8 +238,9 @@ try {
   await check("Safe X-Ray", "Real normal Safe txs: same false-alarm count as the README", () => {
     const items = JSON.parse(readFileSync("fixtures/normal-safe-txs.json", "utf8")).items;
     const stop = items.filter((i: any) => xraySafeTx(i.safeTx).verdict === "DO NOT SIGN").length;
-    must(items.length === 51 && stop === 6, `${stop} of ${items.length}`);
-    return `DO NOT SIGN on ${stop} of ${items.length} (all 6 are owner changes)`;
+    const review = items.filter((i: any) => xraySafeTx(i.safeTx).verdict === "REVIEW").length;
+    must(items.length === 51 && stop === 0 && review === 6, `DO NOT SIGN ${stop}, REVIEW ${review} of ${items.length}`);
+    return `DO NOT SIGN on ${stop} of ${items.length}; REVIEW on ${review} (the owner and threshold changes)`;
   });
 } finally {
   c.close();

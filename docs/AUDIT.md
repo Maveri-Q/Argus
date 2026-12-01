@@ -38,7 +38,7 @@ Last run: 29 Nov 2026. Section 9 added 30 Nov 2026.
 - the 4 refused attacks are in no block;
 - ArgusVault's `owner()` is the treasury;
 - all 3 members' QoreSeal cards match their keys on chain;
-- the X-Ray still stops 4 of 4 real hacks and stops 6 of 51 real normal Safe transactions (all owner changes).
+- the X-Ray still stops 4 of 4 real hacks and gives DO NOT SIGN on 0 of 51 real normal Safe transactions (the 6 owner and threshold changes get REVIEW).
 
 ## 2. Contract: ArgusVault
 

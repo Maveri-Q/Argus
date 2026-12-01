@@ -171,7 +171,7 @@ delegatecall would be ignored. So Argus:
 
 **Your team's trusted list.** On the X-Ray page, the team adds its own addresses once: their wallets, the people
 they pay, the contracts they use. Payments to these lose the "not on your trusted list" note. Adding or swapping
-in an owner who is on the list becomes CHECK CAREFULLY instead of DO NOT SIGN. The list never softens a
+in an owner who is on the list becomes CHECK CAREFULLY instead of REVIEW. The list never softens a
 delegatecall into an unknown contract or a threshold change.
 
 We took **51 real, successful Safe transactions from Ethereum mainnet, from 38 different Safes**, with no hand-picking
