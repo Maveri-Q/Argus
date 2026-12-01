@@ -242,7 +242,9 @@ export function SetupSign({ id, me, settings, onUseTreasury }: { id: string; me:
       <p>Register the post-quantum keys of {r.members.length} members. After this, every payment needs {r.threshold} post-quantum signatures.</p>
       <p className="muted small">Treasury</p>
       <p className="mono small">{r.proposal.treasury}</p>
-      <p className="muted small">Fee {r.fee}. Code to compare with the others: <strong>{r.fingerprint.words.join(" ")}</strong></p>
+      <p className="muted small">Check that these 4 words are the same on every member's phone</p>
+      <p className="fingerprint">{r.fingerprint.words.join(" ")}</p>
+      <p className="muted small">Fee {r.fee}.</p>
       <p className="small">Signing: {r.proposal.classicalSigners.map((s) => `${short(r.members[s])}${s === r.slot ? " (you)" : ""}${r.record.classical[String(s)] ? " ✓" : ""}`).join(", ")}</p>
 
       {r.done ? (
