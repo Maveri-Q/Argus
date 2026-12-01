@@ -1,3 +1,5 @@
+<img src="docs/img/logo.svg" width="72" alt="Argus logo: an eye">
+
 # Argus
 
 **A post-quantum multisig treasury that signers can't be tricked into signing.**
@@ -7,6 +9,10 @@ plain sentence and signs it (**Intent Lock**). Every other phone decodes the raw
 the same bytes, checks them against that signed sentence, and verifies every earlier signature over those exact
 bytes (**Cross-Check**). Any mismatch and the phone refuses. Then 2 of 3 members must agree, and the chain checks
 every post-quantum signature.
+
+| Your phone checks a payment, then you sign | Someone changed it after it was written: the phone refuses |
+|---|---|
+| <img src="docs/img/eye-review.jpg" width="300" alt="Argus Eye: every check passed, hold to sign"> | <img src="docs/img/eye-caught.jpg" width="300" alt="Argus Eye: do not approve, the payment was changed"> |
 
 Built for the "Build Before Q-Day" hackathon. Testnet only (`qorechain-diana`). Apache-2.0.
 
@@ -92,6 +98,10 @@ For a sealed proposal, step 7 is done by the last phone to sign, because only ph
 Byte formats are checked against QoreChain's own Go code: [`test-vectors/`](test-vectors) holds 19 vectors made by
 `qorechain-core`'s `x/pqc/types`, and the TypeScript must match every byte.
 
+The dashboard: the treasury, its members' post-quantum keys, and a new proposal. Every number is read from the chain.
+
+<img src="docs/img/dashboard.jpg" alt="Argus dashboard: treasury balance, members and new proposal form">
+
 ## Attack lab: what we tried to break
 
 | # | Attack | Result | Run |
@@ -121,6 +131,8 @@ It gives one of four answers:
 | **REVIEW: changes who controls the wallet** | Adds, swaps or removes a Safe owner, or changes the threshold. Teams do this on purpose; attackers who took over do it too. Same friction as DO NOT SIGN (on the phone: type the phrase), different name |
 | **CHECK CAREFULLY** | Unusual: an unknown function, an unlimited approval, a known automation contract |
 | **LOOKS ROUTINE** | Nothing found |
+
+<img src="docs/img/xray-hacks.jpg" alt="Hack Replay: Bybit and WazirX transactions get DO NOT SIGN">
 
 ### Real attacks: 4 of 4 stopped
 
@@ -234,6 +246,10 @@ the deployed relay, a new key to a confirmed payment in 21.8 seconds (`npx tsx s
 https://argus-relay.argus-qday.workers.dev`); and clicked through on the public Argus Eye as a stranger, payment
 confirmed 65 seconds after the first click. Transactions in [docs/ADDRESSES.md](docs/ADDRESSES.md).
 
+| Your demo treasury | A payment on chain, 2 of 3 post-quantum signatures |
+|---|---|
+| <img src="docs/img/eye-judge-home.jpg" width="300" alt="Judge Mode: your demo treasury with two bots"> | <img src="docs/img/eye-sent.jpg" width="300" alt="Judge Mode: sent, on chain"> |
+
 ## Lost phone recovery (done for real, 28 Nov)
 
 bob "lost his phone". alice and carol replaced him with dave and carried on. bob's key was never used.
@@ -311,6 +327,8 @@ public link, with a key only that phone holds. We never saw it.
 | A new 2-of-3 treasury (alice, the friend, carol) registers its member set | alice + carol (classical bootstrap) | [F7D801E2…](https://explore.qore.network/tx/F7D801E289D71B1DCEEEF732236D2EEA590D2F5B0BBCFB392E3C9C91CE1259FB) |
 | It pays the friend 0.1 QOR. The friend proposed it and checked it on their phone; alice checked it too | the friend + alice, ML-DSA-87 | [2BAE8FF0…](https://explore.qore.network/tx/2BAE8FF0C6B449C4360523D6615D8C0A5109BB8B91B8B1AC6B2A94DEF4B34AE8) |
 
+<img src="docs/img/payment.jpg" alt="The friend's payment on the dashboard: 2 of 2 signatures, on chain">
+
 Two people, two devices, each checking the payment for themselves before signing. alice still signs from the
 builder's laptop (`scripts/22-friend-treasury.ts`), running the same review code as the phone.
 
@@ -325,6 +343,10 @@ No script, and no one sends anyone their address.
 4. On a member's phone: **Send 0.50 QOR** gives the new address its first QOR. **Start the setup** builds one
    transaction that registers every member's post-quantum key. Every phone rebuilds the treasury address from the
    members' keys on chain before it signs, and checks the keys are the members' own. The last signature sends it.
+
+| The invite: members add themselves | Done: set up on chain |
+|---|---|
+| <img src="docs/img/new-treasury-invite.jpg" alt="New treasury: two members joined, close the list"> | <img src="docs/img/new-treasury-done.jpg" alt="New treasury: first QOR and setup done"> |
 
 After that, every payment needs post-quantum signatures, like the treasuries above. The rules are in
 [`packages/argus-core/src/setup.ts`](packages/argus-core/src/setup.ts), with 10 core tests and 6 relay tests.

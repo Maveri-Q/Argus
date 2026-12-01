@@ -394,8 +394,15 @@ function ProposalList({ t, relay, onOpen }: { t: Treasury | null; relay: RelayCl
   );
 }
 
-function ProposalPage({ id, relay, t, onBack }: { id: string; relay: RelayClient; t: Treasury | null; onBack: () => void }) {
+function ProposalPage({ id, relay, t: openTreasury, onBack }: { id: string; relay: RelayClient; t: Treasury | null; onBack: () => void }) {
   const [rec, setRec] = useState<RelayRecord | null>(null);
+  // Names, threshold and member count come from the proposal's own treasury, which may not be the one open on the page.
+  const [t, setT] = useState<Treasury | null>(null);
+  useEffect(() => {
+    if (!rec?.treasury) return;
+    if (openTreasury?.address === rec.treasury) setT(openTreasury);
+    else loadTreasury(rec.treasury).then(setT, () => setT(null));
+  }, [rec?.treasury, openTreasury?.address]);
   const [qr, setQr] = useState("");
   const [err, setErr] = useState("");
   const [result, setResult] = useState<string>("");

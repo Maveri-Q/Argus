@@ -105,6 +105,9 @@ Member numbers follow the multisig's own order (sorted by address). First treasu
 | 1 Dec | alice sends Maverick's own phone `qor1tku4mv3927z0qhww87a56r90vdktgtkentkcvm` 1 QOR for fees, so it can join (`scripts/19-join.ts fund`) | `C25FB204975D996481791F7C3B2053F9BA1E889657C6CC3FC77760D097835473` |
 | 1 Dec | Two real phones, no script: Maverick made an invite on the live dashboard; Maverick's phone and the friend's phone each tapped "Add me"; Maverick's phone sends the new 2-of-2 treasury `qor10h89wlvrqt32r40scrf0sshzvukurpfwq3qhs7` 0.5 QOR ("Send 0.50 QOR") | `67A5952024A5CCE686DE0C00D7036CF296828FF3C8C1045E50611FC97B582263` |
 | 1 Dec | that treasury registers its member set: Maverick's phone started the setup, both phones reviewed and signed it in Argus Eye, the last signature sent it. Block 11,076,284 | `ADC397465A5AFF35634F71541A66338B87A450AC505B8ACE800261B449F16A82` |
+| 1 Dec | **Judge Mode on a fresh browser** (phone-sized, never used Argus; for the README pictures). Funder sends the judge and the new demo treasury `qor1n00r9smjm4cf492m04hg0hqenpujyk6sga9tu4` test QOR | `CB2CBCA16498A499E2565D8320907BFD4B0655E45CB55D81E5B689A1E5B8760D` |
+| 1 Dec | that demo treasury registers its member set (the judge's key and the two bots) | `151BB7A2DD9A963BD5DC91B772E64C14A147A17DB7CCC03AD106CEF27B634A43` |
+| 1 Dec | after "Be the hacker" (Swap the recipient: the phone refused, nothing signed), the honest test payment: 0.01 QOR to the funder, signed by the judge's browser and a bot | `EA852D14ABE427B3C52EE394BC3F3A9F3A7EBF400ED89422353E132B0A81A4A4` |
 | 1 Dec | alice tops up the Judge Mode funder with 10 QOR before judging (1.84 -> 11.84 QOR; `scripts/21-judge-mode.ts topup`) | `3C138C5FE0A6A97C21257D36B9B896C53CFFE89DA59ADCA82B1C1047006FAE39` |
 
 ## Refused attempts (attack lab)
