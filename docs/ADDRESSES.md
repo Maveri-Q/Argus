@@ -95,6 +95,11 @@ Member numbers follow the multisig's own order (sorted by address). First treasu
 | 30 Nov | the demo treasury registers its member set | `7EC740425A3BD305F4736B6744B7635A7EEE8DB456876F3C6E87AED219F9CEFB` |
 | 30 Nov | demo treasury pays the funder 0.01 QOR: judge held the new approve button, a bot signed, receipt shown. Three tampers caught with the glass crack (swap recipient, raise amount, sneaky recipient + intent; no tx) | `F28BF2FA0DA65B1B61BB95095A0EB643D48F77B7CCDC5151292A1D6AEF037F83` |
 | 30 Nov | same demo treasury pays the funder 0.01 QOR again, after the dark redesign (amount dim until the checks pass, then lit; held the white button). A recipient-swap tamper was caught (red glow, cracked pane, no tx) | `786B025777DB92E427B2004637EA98A01719203CA413CDD83D84A639AA22107C` |
+| 1 Dec | alice sends 1 QOR for fees to a friend's phone (a second real person), `qor18ryjek2cyxr378k4zykgv7paap9ym6u5r4zlwt`, before they join | `7323A4485DAE7205DE7602B789116A9D01A85A8FCE24619FAAEAFCB859F6F8CC` |
+| 1 Dec | the friend joined from their own phone in Argus Eye (ML-DSA-87 key, ML-KEM-1024 key, card), with their own keys; see the explorer for their address | (their phone's txs) |
+| 1 Dec | alice funds a new treasury with the friend, `qor1pzwyh2zld5ry6n0c2ag33xc9f8szepk3l7eg2m` (alice, friend, carol), with 3 QOR (`scripts/22-friend-treasury.ts`) | `CE0A10B006FE86767376D6A2D8AE82B9384ED4DC914AEFA75366BCF1BD7EEEB6` |
+| 1 Dec | that treasury registers its ML-DSA-87 member set, 2 of 3, friend in (classical bootstrap, alice + carol) | `F7D801E289D71B1DCEEEF732236D2EEA590D2F5B0BBCFB392E3C9C91CE1259FB` |
+| 1 Dec | that treasury pays the friend 0.1 QOR: the friend proposed it and approved on their own phone, alice reviewed and signed (`scripts/22-friend-treasury.ts sign`), sent from the dashboard. Two people, two devices | `2BAE8FF0C6B449C4360523D6615D8C0A5109BB8B91B8B1AC6B2A94DEF4B34AE8` |
 
 ## Refused attempts (attack lab)
 

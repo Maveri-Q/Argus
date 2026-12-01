@@ -300,16 +300,32 @@ signs the proposal id, a hash of the scrambled data, the round, the member numbe
 The relay checks that against the member's key on chain and refuses anyone else. Live-chain test:
 `npx tsx scripts/18-signed-uploads.ts` (10 of 10, nothing sent).
 
+## A second real person (1 Dec)
+
+Until 1 Dec every key belonged to one builder. Then a friend set up Argus Eye on their own phone, from the
+public link, with a key only that phone holds. We never saw it.
+
+| Step | Who | Transaction |
+|---|---|---|
+| The friend's phone joins: ML-DSA-87 key, ML-KEM-1024 key, card ("Join a treasury") | the friend, on their phone | on their address, `qor18ryjek2cyxr378k4zykgv7paap9ym6u5r4zlwt` |
+| A new 2-of-3 treasury (alice, the friend, carol) registers its member set | alice + carol (classical bootstrap) | [F7D801E2…](https://explore.qore.network/tx/F7D801E289D71B1DCEEEF732236D2EEA590D2F5B0BBCFB392E3C9C91CE1259FB) |
+| It pays the friend 0.1 QOR. The friend proposed it and checked it on their phone; alice checked it too | the friend + alice, ML-DSA-87 | [2BAE8FF0…](https://explore.qore.network/tx/2BAE8FF0C6B449C4360523D6615D8C0A5109BB8B91B8B1AC6B2A94DEF4B34AE8) |
+
+Two people, two devices, each checking the payment for themselves before signing. alice still signs from the
+builder's laptop (`scripts/22-friend-treasury.ts`), running the same review code as the phone.
+
 ## Proof
 
 - `npm run verify`: 38 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every
   treasury transaction again, from the raw bytes on chain.
-- `pnpm test`: 173 TypeScript tests (25 of them from the second review). `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
+- `pnpm test`: 180 TypeScript tests (25 of them from the second review). `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
 - [docs/AUDIT.md](docs/AUDIT.md): Slither (0 findings), Foundry, a QoreScan CBOM, dependency advisories, a
   self-review checklist and known limits.
 - A second review by 4 fresh AI agents, scored with 3 bugs we hid in their copy: **they found 3 of 3**, plus 12
   real problems. 11 are fixed, each with a test; one is a stated limit. It is not a human audit.
   [docs/AUDIT.md, section 8](docs/AUDIT.md#8-second-review-4-ai-reviewers-scored-with-hidden-bugs-29-nov-2026).
+- The QoreChain team answered 5 questions on how their PQC multisig is meant to work. All 5 match what Argus
+  does; one detail showed a small gap, now fixed. [docs/AUDIT.md, section 9](docs/AUDIT.md#9-checked-against-the-qorechain-teams-answers-30-nov-2026).
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): what each defence stops and what it does not.
 
 ## Run it yourself

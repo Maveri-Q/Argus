@@ -475,3 +475,12 @@ Mistakes caught before commit: a rule meant to keep proposal titles on one line 
 page; the loading balance briefly showed a dim "0 QOR", which could look like an empty treasury (now "···");
 the "Connecting" dot was green before it had connected; the new icon files had Windows line endings, which would
 have failed the reproducible-build check.
+
+## 1 Dec 2026: a second real person signs
+
+What happened: Maverick's friend set up Argus Eye on their own phone from the public link and joined. Their key
+stays on their phone; the AI never saw it. The AI sent their address 1 test QOR for fees, wrote
+`scripts/22-friend-treasury.ts` (a new 2-of-3 treasury with alice, the friend and carol; a new treasury because the
+member set is tied to the treasury's address), funded and registered it. Maverick proposed 0.1 QOR to the friend on
+the dashboard; the friend approved on their phone; alice reviewed with the same phone code and signed both rounds;
+Maverick sent it. Block 11,072,860, code 0. All transactions are in docs/ADDRESSES.md.
