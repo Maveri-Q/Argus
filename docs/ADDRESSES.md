@@ -102,6 +102,7 @@ Member numbers follow the multisig's own order (sorted by address). First treasu
 | 1 Dec | that treasury pays the friend 0.1 QOR: the friend proposed it and approved on their own phone, alice reviewed and signed (`scripts/22-friend-treasury.ts sign`), sent from the dashboard. Two people, two devices | `2BAE8FF0C6B449C4360523D6615D8C0A5109BB8B91B8B1AC6B2A94DEF4B34AE8` |
 | 1 Dec | New treasury with no script: alice and dave add themselves to a dashboard invite; alice sends the new 2-of-2 treasury `qor1n5esqg9zg3feex0muyfcyz3wp93xhghu8yvd5v` its first 0.5 QOR ("Send 0.50 QOR", `scripts/23-new-treasury.ts fund`) | `12413127F66B9DFBC1FBB9188C4B70085F48F0BE343AEA5E775474194E9763EF` |
 | 1 Dec | that treasury registers its member set from a setup proposal: alice and dave each review it and sign (`scripts/23-new-treasury.ts sign`, the Eye's own calls); dave's signature sends it. Block 11,074,182, gas 192,317 | `9EA75B0966411231551601CF51A12F9C3EC53F2155CE05E251B770F9CE5A7460` |
+| 1 Dec | alice sends Maverick's own phone `qor1tku4mv3927z0qhww87a56r90vdktgtkentkcvm` 1 QOR for fees, so it can join (`scripts/19-join.ts fund`) | `C25FB204975D996481791F7C3B2053F9BA1E889657C6CC3FC77760D097835473` |
 | 1 Dec | alice tops up the Judge Mode funder with 10 QOR before judging (1.84 -> 11.84 QOR; `scripts/21-judge-mode.ts topup`) | `3C138C5FE0A6A97C21257D36B9B896C53CFFE89DA59ADCA82B1C1047006FAE39` |
 
 ## Refused attempts (attack lab)
