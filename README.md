@@ -334,6 +334,12 @@ the setup, both signed ([9EA75B09…](https://explore.qore.network/tx/9EA75B0966
 code 0). New 2-of-2 treasury: `qor1n5esqg9zg3feex0muyfcyz3wp93xhghu8yvd5v`. alice and dave are test keys on the
 builder's laptop, so `scripts/23-new-treasury.ts` stood in for their phones. It calls the same functions Argus Eye does.
 
+Then with two real phones, the same day: Maverick made an invite on the live dashboard. His phone and his friend's
+phone each tapped "Add me". His phone sent the first 0.5 QOR ([67A59520…](https://explore.qore.network/tx/67A5952024A5CCE686DE0C00D7036CF296828FF3C8C1045E50611FC97B582263))
+and started the setup, and both phones signed it ([ADC39746…](https://explore.qore.network/tx/ADC397465A5AFF35634F71541A66338B87A450AC505B8ACE800261B449F16A82),
+block 11,076,284, code 0). New 2-of-2 treasury `qor10h89wlvrqt32r40scrf0sshzvukurpfwq3qhs7`. No script and no
+builder key touched it.
+
 ## Proof
 
 - `npm run verify`: 38 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every

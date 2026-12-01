@@ -495,4 +495,4 @@ by signing with their ML-DSA-87 key, checked on chain), a "New treasury" page on
 setup screens in Argus Eye. 16 new tests. It then ran it live: the invite was made in the real dashboard, and
 alice's and dave's test keys stood in for phones through `scripts/23-new-treasury.ts`, which calls the Eye's functions.
 Setup tx 9EA75B09…, code 0. What was not tested live: the Eye's own screens with a real phone (the AI does not load
-member recovery phrases into a browser). Maverick and the friend can test that on their phones.
+member recovery phrases into a browser). Maverick and the friend can test that on their phones. Later that day they did: two real phones made a 2-of-2 treasury from a live invite, setup tx ADC39746…, code 0. The AI only sent Maverick's new phone address 1 test QOR for fees and checked the chain afterwards.
