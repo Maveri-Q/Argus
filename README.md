@@ -22,6 +22,11 @@ Two more things that set Argus apart:
 - **[Proof page](https://argus-dashboard.argus-qday.workers.dev/#/proof).** One tap, and your browser downloads
   every transaction the treasury signed from QoreChain and checks every ML-DSA-87 signature itself.
 
+**Used by real people, on their own phones.** A friend set up Argus Eye on their phone, joined a treasury and
+signed a real testnet payment ([details](#a-second-real-person-1-dec)). Then two real phones started a new
+treasury from a live invite, with no script and no builder key ([details](#start-your-own-treasury-1-dec)).
+Every step is a real transaction on chain.
+
 Built for the "Build Before Q-Day" hackathon. Testnet only (`qorechain-diana`). Apache-2.0.
 
 **Live:** [dashboard](https://argus-dashboard.argus-qday.workers.dev) ·
@@ -548,6 +553,13 @@ No template or scaffold was used.
 
 Tools used outside the code: [Foundry](https://github.com/foundry-rs/foundry),
 [Slither](https://github.com/crytic/slither) (AGPL-3.0, run separately, not bundled).
+
+## Thanks
+
+Thank you to the QoreChain team for the testnet, the faucet, the kits and docs, and the workshops. Thank you too
+for answering our 5 questions about the post-quantum multisig on Discord. Your answers helped us find and fix a
+gap ([AUDIT, section 9](docs/AUDIT.md#9-checked-against-the-qorechain-teams-answers-30-nov-2026)). And thank you
+to the friend who tested Argus on their own phone.
 
 ## How this was built
 
