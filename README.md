@@ -29,7 +29,7 @@ Built for the "Build Before Q-Day" hackathon. Testnet only (`qorechain-diana`). 
 [Safe X-Ray and Hack Replay](https://argus-dashboard.argus-qday.workers.dev/#/xray) ·
 [Proof: check every signature in your browser](https://argus-dashboard.argus-qday.workers.dev/#/proof)
 
-**Watch:** [the demo video, 2 minutes 20](https://youtu.be/tN61TIVgJt8).
+**Watch:** [the demo video, 2 minutes 20](https://youtu.be/RrIrcZz5Cac).
 **Try it in a minute, no wallet needed:** open [Argus Eye](https://argus-eye.argus-qday.workers.dev) and tap
 **Try it as a judge (demo)** ([what happens](#judge-mode-try-it-alone-in-about-a-minute-demo-only)).
 
