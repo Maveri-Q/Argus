@@ -21,6 +21,8 @@ import {
   assembleProposal,
   ML_DSA_87_SIGNATURE_SIZE,
   verifyUpload,
+  verifyAlarm,
+  ALARM_LIMITS,
   isSetup,
   setupId,
   checkSetupProposal,
@@ -33,7 +35,9 @@ import {
   type Room,
   type Proposal,
   type SealedProposal,
+  type Alarm,
 } from "@argus/core";
+import { pubkeyToAddress, encodeSecp256k1Pubkey } from "@cosmjs/amino";
 import type { Chain } from "./chain.ts";
 import { addDemoRoutes, type DemoKeys } from "./demo.ts";
 import { CHAIN_ID } from "./chain.ts";
@@ -56,6 +60,7 @@ export interface Record {
   classical: { [slot: string]: string }; // base64 64-byte secp256k1 signatures
   txBytes?: string; // base64, ready to broadcast
   broadcast?: { hash: string; code: number; rawLog?: string };
+  alarms?: { [slot: string]: Alarm }; // Team Tamper Alarm: a member's phone refused this as changed (signed by that member)
 }
 
 const MAX_BODY = 64 * 1024;
@@ -249,7 +254,7 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
   app.get("/treasuries/:addr/proposals", async (c) => {
     const ids: string[] = JSON.parse((await store.get(`t:${c.req.param("addr")}`)) ?? "[]");
     const recs = (await Promise.all(ids.map(load))).filter(Boolean) as Record[];
-    return c.json(recs.map((r) => ({ id: r.id, sealed: Boolean(r.sealed), title: r.proposal?.title ?? null, sequence: r.sequence ?? r.proposal?.sequence, createdAt: r.createdAt, pq: Object.keys(r.pq).length, classical: Object.keys(r.classical).length, broadcast: r.broadcast ?? null })));
+    return c.json(recs.map((r) => ({ id: r.id, sealed: Boolean(r.sealed), title: r.proposal?.title ?? null, sequence: r.sequence ?? r.proposal?.sequence, createdAt: r.createdAt, pq: Object.keys(r.pq).length, classical: Object.keys(r.classical).length, broadcast: r.broadcast ?? null, alarms: Object.keys(r.alarms ?? {}).length })));
   });
 
   // ---- recipient cards (QoreSeal). Public. Checked here against the chain to refuse junk; phones check again.
@@ -377,6 +382,38 @@ export function createApp(opts: { store: Store; chain: Chain; origins?: string[]
     }
     await save(r);
     return c.json({ ok: true, pq: Object.keys(r.pq).length, threshold: t.threshold, finalBody: r.finalBody ?? null });
+  }));
+
+  // ---- Team Tamper Alarm. A member's phone refused this proposal because it was changed, and says so, signed
+  // with its ML-DSA-87 key. Checked here against that member's key on chain, so nobody else can raise one.
+  // Phones and the dashboard check the signature again themselves. One alarm per member per proposal.
+  app.post("/proposals/:id/alarms", (c) => locked(c.req.param("id"), async () => {
+    const r = await load(c.req.param("id"));
+    if (!r) return bad(c, "no such proposal", 404);
+    let a: Alarm;
+    try {
+      a = (await readJson(c)).alarm;
+      if (!a || typeof a !== "object") throw new Error("no alarm");
+    } catch (e: any) {
+      return bad(c, "bad request: " + e.message);
+    }
+    if (a.proposalId !== r.id) return bad(c, "this alarm is for another proposal");
+    if (a.treasury !== r.treasury) return bad(c, "this alarm is for another treasury");
+    if (a.chainId !== CHAIN_ID) return bad(c, "this alarm is for another chain");
+    if (!Array.isArray(a.reasons) || a.reasons.length === 0 || a.reasons.length > ALARM_LIMITS.reasons) return bad(c, "an alarm needs 1 to 8 reasons");
+    const at = Date.parse(String(a.createdAt));
+    if (!Number.isFinite(at) || Math.abs(Date.now() - at) > 15 * 60_000) return bad(c, "the alarm's time is not now");
+    let t;
+    try { t = await chain.treasury(r.treasury); } catch (e: any) { return bad(c, e.message, 409); }
+    const slot = Number(a.slot);
+    if (!Number.isInteger(slot) || slot < 0 || slot >= t.memberPqKeys.length) return bad(c, "no such member");
+    let reporter = "";
+    try { reporter = pubkeyToAddress(encodeSecp256k1Pubkey(t.memberClassicalKeys[slot]), "qor"); } catch { reporter = ""; }
+    if (reporter && reporter !== a.reporter) return bad(c, "that member is not at this slot", 403);
+    if (!verifyAlarm(a, t.memberPqKeys[slot])) return bad(c, "the alarm is not signed by this member's post-quantum key", 403);
+    r.alarms = { ...(r.alarms ?? {}), [String(slot)]: a };
+    await save(r);
+    return c.json({ ok: true, alarms: Object.keys(r.alarms).length });
   }));
 
   // ---- round 2: classical signatures over the final body

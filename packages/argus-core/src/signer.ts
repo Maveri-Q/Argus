@@ -16,6 +16,7 @@ import { summaryFromBytes, describeIntent, type TxSummary, formatCoin } from "./
 import { assessRisk, hasCritical, type Flag } from "./risk.ts";
 import { checkWithChain, type Screen } from "./textual.ts";
 import type { Fingerprint } from "./fingerprint.ts";
+import { signAlarm, verifyAlarm, tamperReasons, type Alarm } from "./alarm.ts";
 
 export const CRITICAL_PHRASE = "I understand the risk";
 
@@ -41,6 +42,7 @@ export interface RelayRecord {
   classical: Record<string, string>;
   txBytes?: string;
   broadcast?: { hash: string; code: number; rawLog?: string };
+  alarms?: Record<string, Alarm>;
 }
 
 export class RelayClient {
@@ -74,8 +76,32 @@ export class RelayClient {
   broadcast = (id: string) => this.req("POST", `/proposals/${id}/broadcast`);
   createSealed = (sealed: SealedProposal): Promise<{ id: string }> => this.req("POST", "/sealed", { sealed });
   reportBroadcast = (id: string, hash: string) => this.req("POST", `/proposals/${id}/broadcasted`, { hash });
+  postAlarm = (alarm: Alarm) => this.req("POST", `/proposals/${alarm.proposalId}/alarms`, { alarm });
   card = (address: string): Promise<{ card: any }> => this.req("GET", `/cards/${address}`);
   putCard = (address: string, card: unknown) => this.req("PUT", `/cards/${address}`, { card });
+}
+
+/**
+ * Team Tamper Alarm: if this phone refused the proposal because it was changed, sign an alarm with this member's
+ * ML-DSA-87 key and send it to the relay, so the other members see it. Returns the alarm, or null when the
+ * refusal is not a sign of tampering or this phone is not a registered member. Never signs the payment itself.
+ */
+export async function raiseAlarm(r: Review, me: MemberKeys, relay: RelayClient, chainId: string): Promise<Alarm | null> {
+  const reasons = tamperReasons(r.refusals);
+  if (!reasons.length || r.slot < 0) return null;
+  if (toHex(r.memberSet.publicKeys[r.slot] ?? new Uint8Array()) !== toHex(me.pqPublicKey)) return null;
+  const alarm = signAlarm({ chainId, treasury: r.proposal.treasury, proposalId: r.record.id, slot: r.slot, reporter: me.address, reasons }, me.pqSecretKey);
+  await relay.postAlarm(alarm);
+  return alarm;
+}
+
+/**
+ * Alarms on a proposal that this device checked itself against the member keys on chain. The relay's word is not
+ * enough: an alarm that does not verify is dropped. (A hacked relay can still hide alarms, never forge one.)
+ */
+export function checkedAlarms(record: RelayRecord, memberPqKeys: Uint8Array[], treasury = record.treasury ?? record.proposal?.treasury): Alarm[] {
+  return Object.values(record.alarms ?? {}).filter((a) =>
+    a && a.proposalId === record.id && a.treasury === treasury && verifyAlarm(a, memberPqKeys[a.slot]));
 }
 
 export interface Review {
@@ -104,6 +130,8 @@ export interface Review {
   crossCheck: { slot: number; ok: boolean }[];
   /** The only thing missing is the proposer's own confirmation. Not a reason to distrust the proposal. */
   waitingForProposer: boolean;
+  /** Team Tamper Alarm: other members' phones refused this as changed, each checked here against their key on chain. */
+  alarms: Alarm[];
 }
 
 /** Run every check. Never throws for a bad proposal: it returns ok=false with the reasons. */
@@ -196,6 +224,7 @@ export async function reviewProposal(opts: { id: string; relay: RelayClient; cha
     iAmProposer,
     crossCheck,
     waitingForProposer: waitingForProposer && refusals.length === 1,
+    alarms: ms ? checkedAlarms(record, ms.publicKeys, p.treasury).filter((a) => a.slot !== slot) : [],
   };
 }
 
