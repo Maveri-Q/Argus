@@ -17,3 +17,4 @@ export * from "./join.ts";
 export * from "./demo.ts";
 export * from "./setup.ts";
 export * from "./alarm.ts";
+export * from "./proof.ts";

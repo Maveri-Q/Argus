@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { XRayPage } from "./XRay.tsx";
 import { Logo } from "./Logo.tsx";
 import { NewTreasuryPage } from "./NewTreasury.tsx";
+import { ProofPage } from "./Proof.tsx";
 import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
 import { fromBase64, toHex, fromBech32, fromHex } from "@cosmjs/encoding";
 import { pubkeyToAddress, encodeSecp256k1Pubkey } from "@cosmjs/amino";
@@ -68,6 +69,7 @@ export function App() {
   const [open, setOpen] = useState<string | null>(location.hash.match(/#\/p\/([0-9a-f]{64})/)?.[1] ?? null);
   const [xray, setXray] = useState(location.hash === "#/xray");
   const [creating, setCreating] = useState(location.hash === "#/new");
+  const [proof, setProof] = useState(location.hash === "#/proof");
   const [tick, setTick] = useState(0);
   const relay = useMemo(() => new RelayClient(RELAY), []);
 
@@ -80,6 +82,7 @@ export function App() {
       setOpen(location.hash.match(/#\/p\/([0-9a-f]{64})/)?.[1] ?? null);
       setXray(location.hash === "#/xray");
       setCreating(location.hash === "#/new");
+      setProof(location.hash === "#/proof");
     };
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
@@ -92,14 +95,15 @@ export function App() {
     <header className="top">
       <a className="brand" href="#/" aria-label="Argus, home"><Logo /><span>Argus</span></a>
       <nav className="tabs">
-        <a href="#/" className={xray || creating ? "" : "on"}>Treasury</a>
+        <a href="#/" className={xray || creating || proof ? "" : "on"}>Treasury</a>
         <a href="#/new" className={creating ? "on" : ""}>New treasury</a>
         <a href="#/xray" className={xray ? "on" : ""}>Safe X-Ray</a>
+        <a href="#/proof" className={proof ? "on" : ""}>Proof</a>
       </nav>
       <LiveBlock />
     </header>
     <main>
-      {xray ? <XRayPage /> : creating ? <NewTreasuryPage relay={relay} eye={EYE} explorer={EXPLORER} onOpenTreasury={(a) => { setTreasuryAddr(a); go(null); }} /> : <>
+      {proof ? <ProofPage chainId={CHAIN_ID} explorer={EXPLORER} current={treasuryAddr} /> : xray ? <XRayPage /> : creating ? <NewTreasuryPage relay={relay} eye={EYE} explorer={EXPLORER} onOpenTreasury={(a) => { setTreasuryAddr(a); go(null); }} /> : <>
       {err && <p className="bad box">{err}</p>}
       {open ? (
         <ProposalPage id={open} relay={relay} t={t} onBack={() => { go(null); setTick((x) => x + 1); }} />
