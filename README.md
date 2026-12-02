@@ -47,6 +47,36 @@ read. And every one of those signer keys is ECDSA, which a large enough quantum 
 
 ## How Argus works
 
+In plain words:
+
+1. **A member proposes a payment.** On the dashboard or on their own phone. The dashboard and the relay hold no keys.
+2. **Each member's phone reads the raw bytes itself.** It checks them against the sentence the proposer's phone
+   signed ("Pay 500 QOR to qor1…").
+3. **The phone asks QoreChain to read the same bytes.** They must match, or the phone refuses.
+4. **The phone checks everyone who signed before.** Every earlier ML-DSA-87 signature must be over these exact bytes.
+5. **2 of 3 members sign with ML-DSA-87.** QoreChain checks every post-quantum signature, then the payment goes through.
+
+```mermaid
+sequenceDiagram
+    participant D as Dashboard (no keys)
+    participant R as Relay (public data only)
+    participant P as Members' phones (hold the keys)
+    participant Q as QoreChain
+    D->>R: 1. Proposed payment (unsigned bytes)
+    R->>P: The bytes, nothing trusted
+    P->>P: 2. Decode the bytes, check the signed sentence
+    P->>Q: 3. Read the same bytes
+    Q-->>P: Must match
+    P->>P: 4. Verify every earlier signature
+    P->>R: 5. ML-DSA-87 signature (round 1)
+    P->>R: Classical signature over the final body (round 2)
+    D->>Q: Send the transaction
+    Q->>Q: Checks 2 of 3 ML-DSA-87 and 2 of 3 classical
+```
+
+<details>
+<summary>The full detail (who does what, step by step)</summary>
+
 ```
  Dashboard (laptop)            Relay (Cloudflare)              Members' phones (Argus Eye)          QoreChain
  holds no keys                 stores public data only         hold the keys
@@ -69,6 +99,8 @@ read. And every one of those signer keys is ECDSA, which a large enough quantum 
 ```
 
 For a sealed proposal, step 7 is done by the last phone to sign, because only phones can read it.
+
+</details>
 
 - **No trust in the dashboard or relay.** The phone works from the raw bytes and the chain's own reading.
 - **Intent Lock.** Payments are made on the proposer's phone: pick a contact, type an amount, and the phone writes
