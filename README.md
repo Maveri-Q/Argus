@@ -20,18 +20,27 @@ Built for the "Build Before Q-Day" hackathon. Testnet only (`qorechain-diana`). 
 [phone signer (Argus Eye)](https://argus-eye.argus-qday.workers.dev) ·
 [Safe X-Ray and Hack Replay](https://argus-dashboard.argus-qday.workers.dev/#/xray)
 
+**Watch:** [the 2-minute demo video](https://youtu.be/tN61TIVgJt8).
+**Try it in a minute, no wallet needed:** open [Argus Eye](https://argus-eye.argus-qday.workers.dev) and tap
+**Try it as a judge (demo)** ([what happens](#judge-mode-try-it-alone-in-about-a-minute-demo-only)).
+
 **Judges:** start with [JUDGES.md](JUDGES.md), a 5-minute route. **Check us:** `npm run verify` (38 of 38 PASS).
 
 | | |
 |---|---|
 | Treasury (2 of 3, ML-DSA-87: alice, dave, carol) | `qor1s83yl4rzxwky3fuv8spk8qz9csrtqufg37h2mz` |
-| First treasury (alice, carol, bob), retired 28 Nov after bob lost his phone | `qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg` |
+| First treasury (alice, carol, bob), retired 28 Nov in a lost-phone drill | `qor10jdehlgjksh24eq03lhtfmz50cvlmxxvs3rxhg` |
 | ArgusVault, an EVM contract the treasury owns | `0x9b5a797e9ed298f808e32912ed77516d67b238b7` |
 | Every address and transaction | [docs/ADDRESSES.md](docs/ADDRESSES.md) |
+
+alice, bob, carol and dave are test members. Their keys live on the builder's laptop. The friend's phone, the
+two-phone treasury and Judge Mode use keys made on separate devices.
 
 ## The problem
 
 The three biggest multisig thefts had one thing in common: **what the signers saw was not what they signed.**
+
+Safe is the most used multisig wallet on Ethereum.
 
 - **Bybit, Feb 2025, $1.43B.** The Safe website the signers used had been tampered with. It showed a normal
   transfer. The signers approved a `delegatecall` that handed the wallet to the attacker.
@@ -111,7 +120,8 @@ For a sealed proposal, step 7 is done by the last phone to sign, because only ph
 - **Cross-Check.** Before a member signs, their phone verifies every earlier post-quantum signature against that
   member's key on chain, over the exact bytes this phone decoded: "alice signed exactly these bytes. Verified."
   In Bybit, every signer's screen was fooled the same way, so comparing words by voice would not have helped.
-  These checks are automatic. The 4 check words remain as an optional extra.
+  These checks are automatic. The 4 check words (4 words every phone shows for the same payment, for members to
+  compare out loud) remain as an optional extra.
 - **Post-quantum on chain.** The treasury has a registered member set: 3 ML-DSA-87 keys, threshold 2
   (`MsgRegisterPQCMultisig`). Every transaction must carry a `PQCMultisigSignature` with 2 valid ML-DSA-87
   signatures, or the chain refuses it. Holding every classical key is not enough (attack 2, code 325).
@@ -138,7 +148,7 @@ The dashboard: the treasury, its members' post-quantum keys, and a new proposal.
 
 | # | Attack | Result | Run |
 |---|---|---|---|
-| 1 | A hacked dashboard swaps the recipient | Caught 3 of 3 ways: different words, the chain reads it differently, round 2 refuses a swapped body | `npm run attack:tamper` |
+| 1 | A hacked dashboard swaps the recipient | Caught 3 of 3 ways: different check words, the chain reads it differently, round 2 refuses a swapped body | `npm run attack:tamper` |
 | 2 | Q-Day: the attacker has all 3 classical keys | Refused on chain, code 325 | `npm run attack:qday` (needs member keys) |
 | 3 | Only 1 of 2 post-quantum signatures | Refused on chain, code 323 | `npm run attack:threshold` (needs member keys) |
 | 4 | Replay an old approved transaction | Refused: sequence mismatch | `npm run attack:replay` |
@@ -166,7 +176,7 @@ It gives one of four answers:
 
 <img src="docs/img/xray-hacks.jpg" alt="Hack Replay: Bybit and WazirX transactions get DO NOT SIGN">
 
-### Real attacks: 4 of 4 stopped
+### Real attacks: 4 of 4 get DO NOT SIGN
 
 Bytes fetched from mainnet nodes by `scripts/fetch-hack-fixtures.mts` into `fixtures/hacks/`. Run `npm run attack:hacks`.
 
@@ -282,9 +292,9 @@ confirmed 65 seconds after the first click. Transactions in [docs/ADDRESSES.md](
 |---|---|
 | <img src="docs/img/eye-judge-home.jpg" width="300" alt="Judge Mode: your demo treasury with two bots"> | <img src="docs/img/eye-sent.jpg" width="300" alt="Judge Mode: sent, on chain"> |
 
-## Lost phone recovery (done for real, 28 Nov)
+## Lost phone recovery (a drill with real transactions, 28 Nov)
 
-bob "lost his phone". alice and carol replaced him with dave and carried on. bob's key was never used.
+We pretended bob "lost his phone". alice and carol replaced him with dave and carried on. bob's key was never used.
 
 Why not just swap bob out? On QoreChain the post-quantum member set is tied to the treasury's classical multisig
 key: member i of the PQ set must be classical member i's own account (`x/pqc/types/multisig.go`, error 328). And an

@@ -89,7 +89,7 @@ the live sites and compares again. Details in the [README](README.md#signed-rele
 | Treasury calls its EVM contract (cross-VM) | [B3D28263…](https://explore.qore.network/tx/B3D282635D9F6C540AC78E2F92751C6786723BAF39CA63A0682ED32690B03444) |
 | Two devices, signed on a real phone | [B1B1E245…](https://explore.qore.network/tx/B1B1E24549FCF35EC773605C8E2749542E0D83CBD3D464928AEDAFE3884EA46A) |
 | Sealed proposal (QoreSeal), sent by the phone itself | [35683B9B…](https://explore.qore.network/tx/35683B9BE1913955512369DA401E67818AA32C7378F85C3291214BAA1CECB7AE) |
-| Lost phone recovery: the new treasury (alice, dave, carol) takes the vault | [7AFA5C4E…](https://explore.qore.network/tx/7AFA5C4E328EBE394F2264529FAEF5686E548FB3B8E7ABD76E6A6A913E8D7E78) ([all 5 steps](README.md#lost-phone-recovery-done-for-real-28-nov)) |
+| Lost phone recovery: the new treasury (alice, dave, carol) takes the vault | [7AFA5C4E…](https://explore.qore.network/tx/7AFA5C4E328EBE394F2264529FAEF5686E548FB3B8E7ABD76E6A6A913E8D7E78) ([all 5 steps](README.md#lost-phone-recovery-a-drill-with-real-transactions-28-nov)) |
 
 Refused attacks (Q-Day, below threshold, member swap) and every address: [docs/ADDRESSES.md](docs/ADDRESSES.md).
 
