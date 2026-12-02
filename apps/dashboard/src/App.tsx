@@ -15,7 +15,7 @@ import { createPublicClient, http, defineChain, encodeFunctionData, parseAbi, is
 import {
   ChainSocket, fetchAccount, fetchMemberSet, fetchBalances, RelayClient, buildProposal, proposalFingerprint,
   sealForMembers, proposalId, decodeMessage, intentSentence, intentMemo, parseIntentMemo,
-  summaryFromBytes, describeIntent, assessRisk, formatCoin, txByHash, DEFAULT_RPC_WS, isSetup,
+  summaryFromBytes, describeIntent, assessRisk, formatCoin, txByHash, DEFAULT_RPC_WS, isSetup, checkedAlarms,
   type ChainAccount, type ChainMemberSet, type RelayRecord, type Proposal,
 } from "@argus/core";
 
@@ -383,7 +383,7 @@ function ProposalList({ t, relay, onOpen }: { t: Treasury | null; relay: RelayCl
             <li key={p.id}>
               <button className="row" onClick={() => onOpen(p.id)}>
                 <span className="seq">#{p.sequence}</span>
-                <span className="what">{p.title ?? readLocal(p.id)?.title ?? (p.sealed ? "Sealed proposal" : p.id.slice(0, 12))}{p.sealed && <span className="tag">sealed</span>}</span>
+                <span className="what">{p.title ?? readLocal(p.id)?.title ?? (p.sealed ? "Sealed proposal" : p.id.slice(0, 12))}{p.sealed && <span className="tag">sealed</span>}{p.alarms > 0 && <span className="tag alarm">alarm</span>}</span>
                 <span className={`state ${state}`}>{state === "open" ? `${p.pq} PQ · ${p.classical} final` : state === "sent" ? "Sent" : state === "failed" ? "Failed" : "Old"}</span>
               </button>
             </li>
@@ -471,6 +471,9 @@ function ProposalPage({ id, relay, t: openTreasury, onBack }: { id: string; rela
   const pay = it ? parsePay(it.sentence) : null;
   const members = t?.memberAddrs.length ?? 3;
   const sent = Boolean(hash) && (rec.broadcast ? rec.broadcast.code === 0 : /^In block/.test(result));
+  // Team Tamper Alarm: only alarms this page checked itself against the member keys on chain are shown.
+  const alarms = t?.members ? checkedAlarms(rec, t.members.publicKeys, rec.treasury) : [];
+  const unchecked = t?.members ? Object.keys(rec.alarms ?? {}).length - alarms.length : 0;
   return (
     <section className="proposal">
       <button className="link" onClick={onBack}>Back to the treasury</button>
@@ -478,6 +481,14 @@ function ProposalPage({ id, relay, t: openTreasury, onBack }: { id: string; rela
         <h1>{view?.p.title ?? (rec.sealed ? "Sealed proposal" : "Proposal")}</h1>
         <p className="soft">Transaction #{rec.sequence ?? view?.p.sequence}{rec.sealed ? " · sealed with QoreSeal, only the members' phones can read it" : ""}</p>
       </div>
+      {alarms.length > 0 && (
+        <div className="alarm-banner" role="alert">
+          <p className="atitle">Tamper alarm: {alarms.length === 1 ? `member ${alarms[0].slot + 1}'s phone` : `${alarms.length} members' phones`} refused this payment as changed.</p>
+          {alarms.map((a) => <p key={a.slot} className="small">Member {a.slot + 1} ({a.reporter.slice(0, 12)}…), {new Date(a.createdAt).toUTCString().slice(5, 22)} UTC: {a.reasons[0]}</p>)}
+          <p className="small soft">This page checked each alarm's ML-DSA-87 signature against that member's key on chain. The relay cannot fake one. Do not send this payment.</p>
+        </div>
+      )}
+      {unchecked > 0 && <p className="small soft">{unchecked} alarm{unchecked > 1 ? "s" : ""} from the relay did not check out against the keys on chain, so {unchecked > 1 ? "they are" : "it is"} not shown.</p>}
       <div className="pgrid">
         <div className={`pane what ${sent ? "lit" : ""}`}>
           {view ? (

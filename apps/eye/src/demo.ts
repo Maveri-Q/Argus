@@ -51,5 +51,6 @@ export const botNotes = new Map<string, {
 }>();
 
 /** Shown after any Judge Mode error, so a judge always has something else to try. */
-export const FALLBACK_URL = "https://argus-dashboard.argus-qday.workers.dev/#/xray";
+export const DASHBOARD_URL = "https://argus-dashboard.argus-qday.workers.dev";
+export const FALLBACK_URL = `${DASHBOARD_URL}/#/xray`;
 export const FALLBACK = "Meanwhile, try Hack Replay: the real Bybit, WazirX and Radiant transactions, checked by Argus (argus-dashboard.argus-qday.workers.dev, Safe X-Ray & Hack Replay).";

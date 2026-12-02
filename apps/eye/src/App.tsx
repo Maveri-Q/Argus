@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ChainSocket, DEFAULT_RPC_WS, RelayClient, reviewProposal, approveRound1, approveRound2, CRITICAL_PHRASE,
-  type MemberKeys, type Review,
+  raiseAlarm, checkedAlarms, type MemberKeys, type Review, type Alarm,
 } from "@argus/core";
 import { loadVault, saveVault, unlockVault, wipeVault } from "./vault.ts";
 import { deriveMember, newMnemonic, isValidMnemonic } from "./keys.ts";
@@ -10,7 +10,7 @@ import { NewPayment } from "./NewPayment.tsx";
 import { Join } from "./Join.tsx";
 import { loadContacts, contactName } from "./contacts.ts";
 import { JudgeMode } from "./JudgeMode.tsx";
-import { loadDemo, clearDemo, demoPost, botNotes, FALLBACK, type DemoState } from "./demo.ts";
+import { loadDemo, clearDemo, demoPost, botNotes, FALLBACK, DASHBOARD_URL, type DemoState } from "./demo.ts";
 import { DemoHome } from "./DemoHome.tsx";
 import { AutoFinish } from "./AutoFinish.tsx";
 import { DEMO_TAMPERS, caughtBy, intentSentence } from "@argus/core";
@@ -282,6 +282,17 @@ function Scanner({ onResult, onCancel }: { onResult: (t: string) => void; onCanc
 
 // ---------- review and sign
 
+/** Other members' phones refused this payment as changed. Each alarm was checked on this phone against that member's key on chain. */
+function AlarmBanner({ alarms, name }: { alarms: Alarm[]; name: (slot: number) => string }) {
+  return (
+    <div className="box bad alarm" role="alert">
+      <p><strong>Alarm: {alarms.map((a) => name(a.slot)).join(" and ")} {alarms.length > 1 ? "say" : "says"} this payment was changed.</strong></p>
+      {alarms.map((a) => <p key={a.slot} className="small">{name(a.slot)}'s phone refused it: {a.reasons[0]}</p>)}
+      <p className="small">Checked on this phone: signed with their ML-DSA-87 key on chain. Your own checks below still decide.</p>
+    </div>
+  );
+}
+
 function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys; settings: Settings; onClose: () => void }) {
   const [review, setReview] = useState<Review | null>(null);
   const [err, setErr] = useState("");
@@ -294,6 +305,24 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
   // How many check results are on screen. The checks have all finished by then; this only paces the telling.
   const shown = useReveal(4, review?.record.id ?? "", !!review);
   const [signers, setSigners] = useState<number[]>([]);
+  // Team Tamper Alarm: when this phone refuses a changed payment, it tells the other members (signed, ML-DSA-87).
+  const [alarm, setAlarm] = useState<{ state: "sending" | "sent" | "failed"; checked?: boolean; msg?: string } | null>(null);
+  useEffect(() => {
+    if (!review || review.ok || review.waitingForProposer) return;
+    let off = false;
+    setAlarm({ state: "sending" });
+    raiseAlarm(review, me, relay, CHAIN_ID)
+      .then(async (a) => {
+        if (off) return;
+        if (!a) return setAlarm(null);
+        // Read it back from the relay and check the signature here, as the other members' phones will.
+        const rec = await relay.get(review.record.id).catch(() => null);
+        const checked = !!rec && checkedAlarms(rec, review.memberSet.publicKeys, review.proposal.treasury).some((x) => x.slot === review.slot);
+        if (!off) setAlarm({ state: "sent", checked });
+      })
+      .catch((e) => !off && setAlarm({ state: "failed", msg: e.message }));
+    return () => { off = true; };
+  }, [review]);
   useEffect(() => {
     if (stage !== "done" || !review) return;
     relay.get(review.record.id).then((rec) => setSigners(Object.keys(rec.pq).map(Number).sort((a, b) => a - b)), () => {});
@@ -422,6 +451,7 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
         </h1>
         <Signers total={r.memberSet.publicKeys.length} signed={signedSlots} me={r.slot} threshold={r.memberSet.threshold} />
       </div>
+      {r.alarms.length > 0 && <AlarmBanner alarms={r.alarms} name={shortName} />}
       {refused && allShown && stage !== "done" && <p className="because">{plainStop(r)} Your phone caught it.</p>}
       {r.sealed && <p className="good small">Sealed. Only this treasury's members can read it. The relay stores scrambled data.</p>}
 
@@ -479,6 +509,17 @@ function ReviewView({ id, me, settings, onClose }: { id: string; me: MemberKeys;
       {refused && allShown && stage !== "done" && (
         <>
           <p className="caught">Nothing was signed. The money stays put.</p>
+          {alarm && (
+            <div className={`box ${alarm.state === "failed" ? "warn" : "bad"} alarm-sent`} role="status">
+              {alarm.state === "sending" && <p>Warning the other members…</p>}
+              {alarm.state === "sent" && <>
+                <p><strong>Your phone warned the other members.</strong> It signed an alarm with your ML-DSA-87 key. The relay took it only after checking that key on chain.</p>
+                <p className="small">{alarm.checked ? "Read back and checked on this phone: the alarm is there and the signature is yours." : "Sent. This phone could not read it back yet."} {settings.demo ? "The dashboard now shows a red banner on this payment:" : "Their phones and the dashboard now show a red banner on this payment."}</p>
+                {settings.demo && <p className="small"><a href={`${DASHBOARD_URL}/#/p/${r.record.id}`} target="_blank" rel="noreferrer">See the alarm on the dashboard</a></p>}
+              </>}
+              {alarm.state === "failed" && <p>Could not send the alarm: {alarm.msg} Tell the other members yourself. Your phone still signed nothing.</p>}
+            </div>
+          )}
           <details><summary>Exactly what the phone found</summary>{r.refusals.map((x, i) => <p key={i} className="small">{x}</p>)}</details>
         </>
       )}

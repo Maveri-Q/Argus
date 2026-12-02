@@ -135,6 +135,8 @@ p.warn { color: var(--soft); padding: 10px 14px; border-radius: 14px; background
 .box { margin: 14px 0; padding: 12px 16px; color: var(--soft); border-radius: 18px; }
 .box.warn { border-color: rgba(255, 179, 64, 0.3); }
 .box.bad { border-color: rgba(255, 69, 58, 0.35); background: rgba(255, 69, 58, 0.06); }
+.box.alarm { border: 1px solid var(--red); background: rgba(255, 69, 58, 0.14); color: var(--text, #fff); box-shadow: 0 0 32px rgba(255, 59, 48, 0.18); }
+.box.alarm strong { color: var(--red-text); }
 .box p:first-child { margin-top: 2px; }
 .facts { padding-left: 1.1em; word-break: break-word; color: var(--soft); }
 .facts li { margin: 4px 0; }
