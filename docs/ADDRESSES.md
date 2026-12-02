@@ -109,6 +109,9 @@ Member numbers follow the multisig's own order (sorted by address). First treasu
 | 1 Dec | that demo treasury registers its member set (the judge's key and the two bots) | `151BB7A2DD9A963BD5DC91B772E64C14A147A17DB7CCC03AD106CEF27B634A43` |
 | 1 Dec | after "Be the hacker" (Swap the recipient: the phone refused, nothing signed), the honest test payment: 0.01 QOR to the funder, signed by the judge's browser and a bot | `EA852D14ABE427B3C52EE394BC3F3A9F3A7EBF400ED89422353E132B0A81A4A4` |
 | 1 Dec | alice tops up the Judge Mode funder with 10 QOR before judging (1.84 -> 11.84 QOR; `scripts/21-judge-mode.ts topup`) | `3C138C5FE0A6A97C21257D36B9B896C53CFFE89DA59ADCA82B1C1047006FAE39` |
+| 2 Dec | **Team Tamper Alarm, live on the public Argus Eye** (a fresh browser). Funder sends the judge `qor1dhzr3rc9dpdu22g3pmnqfzj4rvjznaq43usx4p` and the new demo treasury `qor1uj5y2ppv44yh4epufj9ve7k33m96eh28kf6fe9` test QOR | `765EBC878CCFAE64740D79454088698CD34D8EC5DB03D6935321C04EB8A11944` |
+| 2 Dec | the judge registers its ML-DSA-87 key | `D3E007621F6EB60018F4172177F56D97BFB9818970D053F1E0EDF1FE378284DE` |
+| 2 Dec | that demo treasury registers its member set. Then "Be the hacker", Raise the amount: the phone refused (Intent Lock, Cross-Check), signed an alarm with the judge's ML-DSA-87 key, the relay checked it against that key on chain, and the dashboard showed the red banner after checking it again. The alarm is off chain: no transaction | `B6877AF32C71BA1C427B5FE17F083752635C097D1CA5056589D679DDECB92445` |
 
 ## Refused attempts (attack lab)
 

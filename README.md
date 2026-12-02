@@ -18,7 +18,8 @@ Built for the "Build Before Q-Day" hackathon. Testnet only (`qorechain-diana`). 
 
 **Live:** [dashboard](https://argus-dashboard.argus-qday.workers.dev) ·
 [phone signer (Argus Eye)](https://argus-eye.argus-qday.workers.dev) ·
-[Safe X-Ray and Hack Replay](https://argus-dashboard.argus-qday.workers.dev/#/xray)
+[Safe X-Ray and Hack Replay](https://argus-dashboard.argus-qday.workers.dev/#/xray) ·
+[Proof: check every signature in your browser](https://argus-dashboard.argus-qday.workers.dev/#/proof)
 
 **Watch:** [the 2-minute demo video](https://youtu.be/tN61TIVgJt8).
 **Try it in a minute, no wallet needed:** open [Argus Eye](https://argus-eye.argus-qday.workers.dev) and tap
@@ -278,7 +279,9 @@ a test key. You get a new 2-of-3 treasury on testnet: you and two bots. Then:
    recipient, the amount, or the recipient *and* the intent sentence (the sneaky one). Or change nothing, as a
    control. The relay serves your version and your phone fetches it fresh and checks it. It says which check caught
    it: Intent Lock and Cross-Check for a plain swap, Cross-Check alone for the sneaky one, and nothing at all for the
-   control, because nothing was changed. You did the tampering, so it is not staged.
+   control, because nothing was changed. You did the tampering, so it is not staged. When your phone refuses, it
+   also raises the [Team Tamper Alarm](#team-tamper-alarm-one-phone-warns-the-others): open the dashboard link it
+   shows and the payment has a red banner.
 
 Bots are labelled on every screen where members are listed: "Bot: demo stand-in. Real Argus treasuries have no
 bots." They run the same checks as a phone, then stricter rules: one small payment, proposed by you. If Judge Mode
@@ -291,6 +294,39 @@ confirmed 65 seconds after the first click. Transactions in [docs/ADDRESSES.md](
 | Your demo treasury | A payment on chain, 2 of 3 post-quantum signatures |
 |---|---|
 | <img src="docs/img/eye-judge-home.jpg" width="300" alt="Judge Mode: your demo treasury with two bots"> | <img src="docs/img/eye-sent.jpg" width="300" alt="Judge Mode: sent, on chain"> |
+
+## Team Tamper Alarm: one phone warns the others
+
+When a phone refuses a payment because it was changed, it does not stay quiet. It signs a short alarm report with
+the member's ML-DSA-87 key: which payment, which member, and what the phone found. The relay takes the alarm only
+after checking that signature against the member's key on chain. Then:
+
+- every other member's phone shows a red banner on that payment, and
+- the dashboard shows it too, in the list and on the payment's page.
+
+Both check the alarm's signature again themselves, against the keys on chain. They never take the relay's word.
+
+**What it proves, and its limit.** A hacked relay cannot forge an alarm: it would need a member's post-quantum
+secret key. A hacked relay *can* hide an alarm by not serving it. That never makes a phone sign a changed payment,
+because each phone still runs every check itself. The alarm is an early warning for the team, not the defence.
+Only changes count as alarms (Intent Lock, Cross-Check, the chain check, a changed id, a shared key). An ordinary
+refusal, like an old payment whose transaction number has passed, does not raise one.
+
+Code: [`alarm.ts`](packages/argus-core/src/alarm.ts), the relay route `POST /proposals/:id/alarms`
+([`app.ts`](apps/relay/src/app.ts)), 13 tests. Tested live on 2 Dec on the public Argus Eye in Judge Mode
+([ADDRESSES](docs/ADDRESSES.md)).
+
+## Proof page: check every signature in your browser
+
+Open [Proof](https://argus-dashboard.argus-qday.workers.dev/#/proof) and tap **Check every signature**. Your
+browser asks QoreChain for every transaction the treasury ever signed, then rebuilds the exact bytes the members
+signed and verifies each ML-DSA-87 signature itself. No Argus server is asked, and there is no list from us: the
+chain tags each transaction with the treasury's address and number, and the page asks for every number in turn.
+
+Result on 2 Dec: current treasury 4 of 4 signatures in about 4 seconds; first treasury 16 of 16. Where a payment
+carries an Intent Lock sentence, the page also checks that the bytes do what it says and that its writer signed.
+It is the same check as `npm run verify`, in the browser. Code: [`proof.ts`](packages/argus-core/src/proof.ts),
+tested on a real transaction saved from the chain.
 
 ## Lost phone recovery (a drill with real transactions, 28 Nov)
 
@@ -407,8 +443,9 @@ builder key touched it.
 ## Proof
 
 - `npm run verify`: 38 read-only checks against the live chain. It verifies every ML-DSA-87 signature in every
-  treasury transaction again, from the raw bytes on chain.
-- `pnpm test`: 196 TypeScript tests (25 of them from the second review). `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
+  treasury transaction again, from the raw bytes on chain. The [Proof page](https://argus-dashboard.argus-qday.workers.dev/#/proof)
+  does the same in your browser.
+- `pnpm test`: 213 TypeScript tests (25 of them from the second review). `npm run test:contracts`: 20 Foundry tests, including 6 invariants.
 - [docs/AUDIT.md](docs/AUDIT.md): Slither (0 findings), Foundry, a QoreScan CBOM, dependency advisories, a
   self-review checklist and known limits.
 - A second review by 4 fresh AI agents, scored with 3 bugs we hid in their copy: **they found 3 of 3**, plus 12

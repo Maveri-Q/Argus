@@ -196,6 +196,16 @@ Two lists make the X-Ray quieter on normal transactions. Neither can make an att
 - Tested: `packages/argus-core/test/trusted.test.ts`. The 4 real hacks stay DO NOT SIGN even when every address in
   them is on the list.
 
+## Team Tamper Alarm (2 Dec)
+
+| Attack | What happens |
+|---|---|
+| A hacked relay forges an alarm to scare the team or block a payment | Refused. An alarm is signed with the member's ML-DSA-87 key. The relay checks it against the key on chain, and every phone and the dashboard check it again. Without the secret key there is no alarm. |
+| A hacked relay hides an alarm (does not serve it) | Possible. The other phones do not see the warning. They still run every check themselves, so a changed payment is still refused. The alarm is a warning, not the defence. |
+| An old alarm is copied onto a new payment | Refused. The signature covers the payment's id, the treasury, the chain, the member's slot and the time. The relay also refuses an alarm whose time is more than 15 minutes off. |
+| A dishonest member raises a false alarm | Possible: an alarm is that member's signed word. It shows who raised it, and each phone's own checks still decide. |
+| Alarm spam fills the relay | One alarm per member per payment; a new one replaces the old. At most 8 reasons of 300 characters. |
+
 ## A lost or stolen phone
 
 A 2-of-3 treasury survives one lost phone: the other two can still sign. But it now has no spare, and if the phone

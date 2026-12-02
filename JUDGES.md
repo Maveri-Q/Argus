@@ -12,15 +12,16 @@ No wallet or sign-up is needed for anything below.
 |---|---|
 | **Works as described** (25%) | [Judge Mode](https://argus-eye.argus-qday.workers.dev): your own 2-of-3 treasury in about a minute. [Dashboard](https://argus-dashboard.argus-qday.workers.dev): the live treasury and its history. [Two real phones](README.md#a-second-real-person-1-dec) and a [lost-phone drill](README.md#lost-phone-recovery-a-drill-with-real-transactions-28-nov), all real testnet transactions. |
 | **QoreChain tech usage** (25%) | ML-DSA-87 keys on chain (MsgRegisterPQCKeyV2), a registered PQ member set (MsgRegisterPQCMultisig), payments with PQCMultisigSignature, the treasury owning an EVM contract (cross-VM call), and the chain's textual readback of the bytes. List: [README](README.md#qorechain-kits-used). Transactions: [docs/ADDRESSES.md](docs/ADDRESSES.md). |
-| **Post-quantum correctness and security** (20%) | Every payment needs 2 of 3 ML-DSA-87 signatures, and the chain checks them. Refused on the live chain: classical keys only, below threshold, member swap ([ADDRESSES](docs/ADDRESSES.md)). `npm run verify` re-checks every signature from the chain. [What PQ covers, and what it does not](README.md#what-post-quantum-covers-here-exactly). [Threat model](docs/THREAT_MODEL.md), [audit](docs/AUDIT.md). |
-| **Originality** (15%) | The phone decodes the raw bytes itself and asks the chain to read the same bytes, so a hacked screen or server cannot fool it. [Safe X-Ray](README.md#safe-x-ray-tested-on-real-attacks-and-on-real-normal-transactions): the real Bybit, WazirX and Radiant attacks get DO NOT SIGN, and 0 of 51 normal payments are blocked. |
+| **Post-quantum correctness and security** (20%) | Every payment needs 2 of 3 ML-DSA-87 signatures, and the chain checks them. Refused on the live chain: classical keys only, below threshold, member swap ([ADDRESSES](docs/ADDRESSES.md)). [Proof page](https://argus-dashboard.argus-qday.workers.dev/#/proof): one tap and your browser verifies every ML-DSA-87 signature the treasury ever made, from the chain. `npm run verify` does the same in Node. [What PQ covers, and what it does not](README.md#what-post-quantum-covers-here-exactly). [Threat model](docs/THREAT_MODEL.md), [audit](docs/AUDIT.md). |
+| **Originality** (15%) | The phone decodes the raw bytes itself and asks the chain to read the same bytes, so a hacked screen or server cannot fool it. [Safe X-Ray](README.md#safe-x-ray-tested-on-real-attacks-and-on-real-normal-transactions): the real Bybit, WazirX and Radiant attacks get DO NOT SIGN, and 0 of 51 normal payments are blocked. [Team Tamper Alarm](README.md#team-tamper-alarm-one-phone-warns-the-others): a phone that catches a change warns the others with a signed ML-DSA-87 report the relay cannot forge. |
 | **Clarity, UX and docs** (15%) | This page, the [2-minute video](https://youtu.be/tN61TIVgJt8), plain words on every phone screen, and [signed releases](#is-the-live-app-the-code-in-this-repo) so you can check the live app is this code. |
 
 ## 0. Try it as a member (about a minute)
 
 Open [Argus Eye](https://argus-eye.argus-qday.workers.dev) and tap **Try it as a judge (demo)**. You get your own
 test treasury with two bots as the other members. Send a test payment. Then **be the hacker**: pick what to
-change in a payment a bot signed, and watch your own phone catch it (and pass the one you did not change). DEMO ONLY, testnet. Details: [README](README.md#judge-mode-try-it-alone-in-about-a-minute-demo-only).
+change in a payment a bot signed, and watch your own phone catch it (and pass the one you did not change). Your phone
+then warns the team with a signed **Tamper Alarm**: tap "See the alarm on the dashboard" for the red banner. DEMO ONLY, testnet. Details: [README](README.md#judge-mode-try-it-alone-in-about-a-minute-demo-only).
 
 ## 1. Look at it live (1 minute)
 
@@ -77,7 +78,7 @@ against the member keys the chain holds. The refused attacks are in no block. Th
 
 Also, no keys needed:
 ```
-pnpm test                    # 196 TypeScript tests (multisig bytes vs QoreChain's Go code, decoder, X-Ray, trusted lists, sealing, relay)
+pnpm test                    # 213 TypeScript tests (multisig bytes vs QoreChain's Go code, decoder, X-Ray, trusted lists, sealing, relay)
 npm run attack:tamper        # a hacked dashboard swaps the recipient: 3 of 3 checks catch it
 npm run attack:hacks         # Bybit, WazirX, Radiant x2: DO NOT SIGN for 4 of 4
 ```

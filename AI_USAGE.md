@@ -496,3 +496,20 @@ setup screens in Argus Eye. 16 new tests. It then ran it live: the invite was ma
 alice's and dave's test keys stood in for phones through `scripts/23-new-treasury.ts`, which calls the Eye's functions.
 Setup tx 9EA75B09…, code 0. What was not tested live: the Eye's own screens with a real phone (the AI does not load
 member recovery phrases into a browser). Maverick and the friend can test that on their phones. Later that day they did: two real phones made a 2-of-2 treasury from a live invite, setup tx ADC39746…, code 0. The AI only sent Maverick's new phone address 1 test QOR for fees and checked the chain afterwards.
+
+## 2 Dec 2026: Team Tamper Alarm, Proof page, scoring map
+
+What happened: Maverick asked for features that set Argus apart. The AI built three, with his go-ahead:
+- **Team Tamper Alarm.** When a phone refuses a changed payment, it signs an alarm with the member's ML-DSA-87 key.
+  The relay checks it against the key on chain; other phones and the dashboard check it again and show a red banner.
+  13 new tests. Tested live on the public Argus Eye in Judge Mode (Raise the amount): refused, alarm signed, read
+  back and checked on the phone, banner on the dashboard.
+- **Proof page.** The dashboard finds every transaction a treasury signed by asking the chain for each transaction
+  number (`tx.acc_seq`), then verifies every ML-DSA-87 signature in the browser. Before building it, the AI checked
+  that this search finds exactly the transactions listed in ADDRESSES (9 and 3; it did). 4 new tests on a real
+  transaction saved from the chain. Result in the browser: 16 of 16 and 4 of 4.
+- **Scoring map** in JUDGES.md: each judging criterion and where to see the proof.
+
+What the AI got wrong and fixed: the first Proof tab label ("Check it yourself") wrapped onto three lines on a phone,
+so the tab is now "Proof". Not tested live: a real second phone seeing the banner (Judge Mode's other members are
+bots). The banner code on the phone uses the same check the dashboard ran live.
