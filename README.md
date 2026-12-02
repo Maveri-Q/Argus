@@ -14,6 +14,14 @@ every post-quantum signature.
 |---|---|
 | <img src="docs/img/eye-review.jpg" width="300" alt="Argus Eye: every check passed, hold to sign"> | <img src="docs/img/eye-caught.jpg" width="300" alt="Argus Eye: do not approve, the payment was changed"> |
 
+Two more things that set Argus apart:
+
+- **[Team Tamper Alarm](#team-tamper-alarm-one-phone-warns-the-others).** The phone that catches a changed payment
+  warns the other members with an alarm signed by its ML-DSA-87 key. A hacked relay cannot fake one.
+  [See a real one](https://argus-dashboard.argus-qday.workers.dev/#/p/9bee5e08cad984b228bf45e6c9f0649fce73002dbcfa72b212e866da989cd50d).
+- **[Proof page](https://argus-dashboard.argus-qday.workers.dev/#/proof).** One tap, and your browser downloads
+  every transaction the treasury signed from QoreChain and checks every ML-DSA-87 signature itself.
+
 Built for the "Build Before Q-Day" hackathon. Testnet only (`qorechain-diana`). Apache-2.0.
 
 **Live:** [dashboard](https://argus-dashboard.argus-qday.workers.dev) ·
@@ -21,7 +29,7 @@ Built for the "Build Before Q-Day" hackathon. Testnet only (`qorechain-diana`). 
 [Safe X-Ray and Hack Replay](https://argus-dashboard.argus-qday.workers.dev/#/xray) ·
 [Proof: check every signature in your browser](https://argus-dashboard.argus-qday.workers.dev/#/proof)
 
-**Watch:** [the 2-minute demo video](https://youtu.be/tN61TIVgJt8).
+**Watch:** [the demo video, 2 minutes 20](https://youtu.be/tN61TIVgJt8).
 **Try it in a minute, no wallet needed:** open [Argus Eye](https://argus-eye.argus-qday.workers.dev) and tap
 **Try it as a judge (demo)** ([what happens](#judge-mode-try-it-alone-in-about-a-minute-demo-only)).
 
@@ -40,8 +48,7 @@ two-phone treasury and Judge Mode use keys made on separate devices.
 ## The problem
 
 The three biggest multisig thefts had one thing in common: **what the signers saw was not what they signed.**
-
-Safe is the most used multisig wallet on Ethereum.
+All three used Safe, the most used multisig wallet on Ethereum.
 
 - **Bybit, Feb 2025, $1.43B.** The Safe website the signers used had been tampered with. It showed a normal
   transfer. The signers approved a `delegatecall` that handed the wallet to the attacker.
@@ -301,7 +308,7 @@ When a phone refuses a payment because it was changed, it does not stay quiet. I
 the member's ML-DSA-87 key: which payment, which member, and what the phone found. The relay takes the alarm only
 after checking that signature against the member's key on chain. Then:
 
-- every other member's phone shows a red banner on that payment, and
+- every other member's phone shows a red banner when they open that payment, and
 - the dashboard shows it too, in the list and on the payment's page.
 
 Both check the alarm's signature again themselves, against the keys on chain. They never take the relay's word.
@@ -314,14 +321,17 @@ refusal, like an old payment whose transaction number has passed, does not raise
 
 Code: [`alarm.ts`](packages/argus-core/src/alarm.ts), the relay route `POST /proposals/:id/alarms`
 ([`app.ts`](apps/relay/src/app.ts)), 13 tests. Tested live on 2 Dec on the public Argus Eye in Judge Mode
-([ADDRESSES](docs/ADDRESSES.md)).
+([ADDRESSES](docs/ADDRESSES.md)). The alarm from that test, checked by the dashboard:
+[open it](https://argus-dashboard.argus-qday.workers.dev/#/p/9bee5e08cad984b228bf45e6c9f0649fce73002dbcfa72b212e866da989cd50d).
+To make your own, use Judge Mode: **Be the hacker**, pick a change, then tap **See the alarm on the dashboard**.
 
 ## Proof page: check every signature in your browser
 
 Open [Proof](https://argus-dashboard.argus-qday.workers.dev/#/proof) and tap **Check every signature**. Your
 browser asks QoreChain for every transaction the treasury ever signed, then rebuilds the exact bytes the members
-signed and verifies each ML-DSA-87 signature itself. No Argus server is asked, and there is no list from us: the
-chain tags each transaction with the treasury's address and number, and the page asks for every number in turn.
+signed and verifies each ML-DSA-87 signature itself. The data comes from QoreChain's public node, not from an
+Argus server, and there is no list from us: the chain tags each transaction with the treasury's address and number,
+and the page asks for every number in turn.
 
 Result on 2 Dec: current treasury 4 of 4 signatures in about 4 seconds; first treasury 16 of 16. Where a payment
 carries an Intent Lock sentence, the page also checks that the bytes do what it says and that its writer signed.
@@ -483,9 +493,9 @@ Contract tests need [Foundry](https://getfoundry.sh): `npm run test:contracts`.
 ## Repo map
 
 ```
-packages/argus-core   multisig bytes, proposals, decoder, chain check, risk rules, X-Ray, sealing (the library)
+packages/argus-core   multisig bytes, proposals, decoder, chain check, risk rules, X-Ray, sealing, alarms, proof (the library)
 apps/eye              phone signer (React PWA). Holds the keys
-apps/dashboard        treasury view, proposals, X-Ray (React). Holds no keys
+apps/dashboard        treasury view, proposals, X-Ray, Proof page (React). Holds no keys
 apps/relay            stores proposals and signatures (Hono on a Cloudflare Worker + Durable Object)
 contracts             ArgusVault (Solidity, Foundry tests and invariants)
 scripts               setup, attack lab, verify, fixture fetchers
